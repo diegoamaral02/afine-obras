@@ -209,6 +209,43 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
     window.open(`https://www.google.com/maps?q=${gps.lat},${gps.lng}`, "_blank");
   }
 
+  const [baixandoLote, setBaixandoLote] = useState(false);
+
+  async function baixarTodasEmZip() {
+    if (!fotos.length) return;
+    setBaixandoLote(true);
+    try {
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      await Promise.all(fotos.map(async (foto, i) => {
+        const src = foto.url || foto.base64;
+        let blob;
+        if (src.startsWith("data:")) {
+          const res = await fetch(src);
+          blob = await res.blob();
+        } else {
+          const res = await fetch(src);
+          blob = await res.blob();
+        }
+        const ext = (foto.nome || "jpg").split(".").pop() || "jpg";
+        const nome = foto.caption
+          ? `${String(i+1).padStart(2,"0")}_${foto.caption.replace(/[^a-zA-Z0-9À-ú ]/g,"_").slice(0,40)}.${ext}`
+          : `foto_${String(i+1).padStart(2,"0")}.${ext}`;
+        zip.file(nome, blob);
+      }));
+      const blob = await zip.generateAsync({ type:"blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fotos_${new Date().toISOString().slice(0,10)}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      alert("Erro ao criar arquivo ZIP: " + e.message);
+    }
+    setBaixandoLote(false);
+  }
+
   const count  = fotos.length;
   const ok     = MIN === 0 || count >= MIN;
   const faltam = Math.max(0, MIN - count);
@@ -219,12 +256,20 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         <label style={{ fontSize:12, fontWeight:600, color:"#4A4A4A" }}>
           Fotos {MIN > 0 && <span style={{ color:"var(--vermelho)" }}>*</span>}
         </label>
-        {MIN > 0 && (
-          <span style={{ fontSize:12, fontWeight:600, color: ok ? "var(--verde)" : "var(--vermelho)" }}>
-            {count}/{MIN} {ok ? "✓" : `(faltam ${faltam})`}
-          </span>
-        )}
-        {MIN === 0 && <span style={{ fontSize:12, color:"#7A7A7A" }}>{count} foto{count !== 1 ? "s" : ""}</span>}
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          {count > 0 && (
+            <button onClick={baixarTodasEmZip} disabled={baixandoLote}
+              style={{fontSize:11,fontWeight:600,background:"#1A6B8A",color:"#fff",border:"none",borderRadius:6,padding:"3px 10px",cursor:"pointer",opacity:baixandoLote?0.7:1}}>
+              {baixandoLote ? "⏳ Gerando ZIP..." : `⬇ Baixar todas (${count})`}
+            </button>
+          )}
+          {MIN > 0 && (
+            <span style={{ fontSize:12, fontWeight:600, color: ok ? "var(--verde)" : "var(--vermelho)" }}>
+              {count}/{MIN} {ok ? "✓" : `(faltam ${faltam})`}
+            </span>
+          )}
+          {MIN === 0 && <span style={{ fontSize:12, color:"#7A7A7A" }}>{count} foto{count !== 1 ? "s" : ""}</span>}
+        </div>
       </div>
 
       {MIN > 0 && !ok && (
