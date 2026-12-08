@@ -1106,22 +1106,22 @@ export default function MateriaisGlobal() {
           {!loading && filtered.length===0 && <div className="empty-state"><div className="empty-icon">📦</div><p>Nenhum material cadastrado</p></div>}
           {!loading && filtered.length>0 && (
             <>
-            <div className="table-wrap">
-              <table style={{fontSize:13}}>
+            <div style={{overflowX:"auto",width:"100%"}}>
+              <table style={{fontSize:12,minWidth:900,width:"100%",borderCollapse:"collapse"}}>
                 <thead><tr>
-                  <th>Material</th>
-                  <th className="col-hide-md">Categoria</th>
-                  <th>Un.</th>
-                  <th>Saldo</th>
-                  <th>Status</th>
-                  <th className="col-hide-md">Validade</th>
-                  <th className="col-hide-md">Mínimo</th>
-                  <th className="col-hide-lg">Entradas</th>
-                  <th className="col-hide-lg">Saídas</th>
-                  <th className="col-hide-lg">Sobra obras</th>
-                  <th className="col-hide-lg">Custo médio</th>
-                  <th className="col-hide-xl">Valor total</th>
-                  <th className="col-hide-xl">Localização</th>
+                  <th style={{minWidth:160,whiteSpace:"nowrap"}}>Material</th>
+                  <th style={{minWidth:80,whiteSpace:"nowrap"}}>Categoria</th>
+                  <th style={{minWidth:45,whiteSpace:"nowrap"}}>Un.</th>
+                  <th style={{minWidth:55,whiteSpace:"nowrap"}}>Saldo</th>
+                  <th style={{minWidth:70,whiteSpace:"nowrap"}}>Status</th>
+                  <th style={{minWidth:85,whiteSpace:"nowrap"}}>Validade</th>
+                  <th style={{minWidth:60,whiteSpace:"nowrap"}}>Mínimo</th>
+                  <th style={{minWidth:65,whiteSpace:"nowrap"}}>Entradas</th>
+                  <th style={{minWidth:55,whiteSpace:"nowrap"}}>Saídas</th>
+                  <th style={{minWidth:90,whiteSpace:"nowrap"}}>Sobra obras</th>
+                  <th style={{minWidth:90,whiteSpace:"nowrap"}}>Custo médio</th>
+                  <th style={{minWidth:85,whiteSpace:"nowrap"}}>Valor total</th>
+                  <th style={{minWidth:100,whiteSpace:"nowrap"}}>Localização</th>
                 </tr></thead>
                 <tbody>
                   {matPagina.map(m=>{
@@ -1136,51 +1136,52 @@ export default function MateriaisGlobal() {
                     const validadeProxima = m.validade && m.validade >= hoje && m.validade <= em30dias;
                     return (
                       <tr key={m.id}>
-                        <td style={{minWidth:140}}>
+                        <td style={{minWidth:160}}>
                           <div style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}
-                            onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();setMenuAcoes({item:m,x:r.left,y:r.bottom+4});}}>
+                            onClick={e=>{e.stopPropagation();setMenuAcoes({item:m});}}>
                             {m.imagemReferencia ? (
                               <img src={m.imagemReferencia} alt={m.nome}
-                                style={{width:30,height:30,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0}}/>
+                                style={{width:28,height:28,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0}}/>
                             ) : (
-                              <span style={{width:30,height:30,borderRadius:5,border:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,background:"var(--cinza-lt)"}}>📦</span>
+                              <span style={{width:28,height:28,borderRadius:5,border:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,background:"var(--cinza-lt)"}}>📦</span>
                             )}
-                            <strong style={{fontSize:13,color:"var(--azul)",textDecoration:"underline dotted"}}>{m.nome}</strong>
+                            <strong style={{fontSize:12,color:"var(--azul)",textDecoration:"underline dotted",whiteSpace:"normal"}}>{m.nome}</strong>
                           </div>
                         </td>
-                        <td className="col-hide-md" style={{fontSize:12}}>{m.categoria||"–"}</td>
-                        <td style={{fontSize:12}}>{m.un}</td>
-                        <td style={{fontWeight:700,color:zerado?"var(--vermelho)":critico?"var(--laranja)":"var(--verde)",fontSize:14}}>{m.saldo}</td>
+                        <td style={{fontSize:11}}>{m.categoria||"–"}</td>
+                        <td style={{fontSize:11}}>{m.un}</td>
+                        <td style={{fontWeight:700,color:zerado?"var(--vermelho)":critico?"var(--laranja)":"var(--verde)",fontSize:13}}>{m.saldo}</td>
                         <td>
                           {zerado ? <span className="badge badge-red">Zerado</span>
                            : critico ? <span className="badge badge-amber">Crítico</span>
                            : <span className="badge badge-green">OK</span>}
                         </td>
-                        <td className="col-hide-md" style={{fontSize:12}}>
+                        <td style={{fontSize:11}}>
                           {m.validade ? (
                             <span style={{
-                              padding:"2px 7px",borderRadius:10,fontSize:11,fontWeight:600,
+                              padding:"2px 6px",borderRadius:8,fontSize:10,fontWeight:600,
                               background: validadeVencida ? "var(--vermelho-lt)" : validadeProxima ? "#fff3e0" : "var(--cinza-lt)",
                               color: validadeVencida ? "var(--vermelho)" : validadeProxima ? "#e65100" : "#555",
+                              whiteSpace:"nowrap",
                             }}>
                               {validadeVencida ? "⚠️ " : validadeProxima ? "⚠ " : ""}{fmtDate(m.validade)}
                             </span>
                           ) : "–"}
                         </td>
-                        <td className="col-hide-md" style={{fontSize:12,color:"var(--cinza-med)"}}>{m.estoqueMin||"–"}</td>
-                        <td className="col-hide-lg" style={{fontSize:12}}>{m.totalEntradas||0}</td>
-                        <td className="col-hide-lg" style={{fontSize:12}}>{m.totalSaidas||0}</td>
-                        <td className="col-hide-lg" style={{fontSize:12}}>
+                        <td style={{fontSize:11,color:"var(--cinza-med)"}}>{m.estoqueMin||"–"}</td>
+                        <td style={{fontSize:11}}>{m.totalEntradas||0}</td>
+                        <td style={{fontSize:11}}>{m.totalSaidas||0}</td>
+                        <td style={{fontSize:11}}>
                           {sobraObras>0 ? (
-                            <button className="btn btn-sm" style={{color:"var(--verde)",fontWeight:700,background:"none",border:"none",padding:0}}
-                              onClick={()=>{setAba("comprasObras");setSearchCompras(m.nome);}} title="Ver detalhe em Comprado em Obras">
+                            <button className="btn btn-sm" style={{color:"var(--verde)",fontWeight:700,background:"none",border:"none",padding:0,whiteSpace:"nowrap"}}
+                              onClick={()=>{setAba("comprasObras");setSearchCompras(m.nome);}}>
                               📦 +{sobraObras}
                             </button>
                           ) : <span style={{color:"#B8B6AE"}}>–</span>}
                         </td>
-                        <td className="col-hide-lg" style={{fontSize:12}}>{custoExib ? fmt(custoExib) : "–"}</td>
-                        <td className="col-hide-xl" style={{fontSize:12}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
-                        <td className="col-hide-xl" style={{fontSize:11,color:"var(--cinza-med)"}}>{m.localizacao||"–"}</td>
+                        <td style={{fontSize:11}}>{custoExib ? fmt(custoExib) : "–"}</td>
+                        <td style={{fontSize:11}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
+                        <td style={{fontSize:11,color:"var(--cinza-med)"}}>{m.localizacao||"–"}</td>
                       </tr>
                     );
                   })}
@@ -1472,87 +1473,67 @@ export default function MateriaisGlobal() {
       {modalExtrato && <ExtratoModal item={modalExtrato} movs={movs} onClose={()=>setModalExtrato(null)}/>}
 
       {menuAcoes && (
-        <>
-          <div style={{position:"fixed",inset:0,zIndex:1999}} onClick={()=>setMenuAcoes(null)}/>
-          <div style={{
-            position:"fixed",
-            left: Math.min(menuAcoes.x, window.innerWidth-220),
-            top: Math.min(menuAcoes.y, window.innerHeight-280),
-            zIndex:2000,
-            background:"var(--card)",
-            border:"1px solid var(--border)",
-            borderRadius:12,
-            boxShadow:"0 12px 40px rgba(0,0,0,0.22)",
-            minWidth:210,
-            overflow:"hidden",
-          }}>
+        <div style={{position:"fixed",inset:0,zIndex:2000,background:"rgba(0,0,0,0.45)",display:"flex",alignItems:"center",justifyContent:"center"}}
+          onClick={()=>setMenuAcoes(null)}>
+          <div style={{background:"var(--card)",borderRadius:16,boxShadow:"0 20px 60px rgba(0,0,0,0.3)",width:340,maxWidth:"90vw",overflow:"hidden"}}
+            onClick={e=>e.stopPropagation()}>
             {/* cabeçalho */}
-            <div style={{padding:"10px 16px",background:"var(--cinza-lt)",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",gap:10}}>
+            <div style={{padding:"16px 20px",background:"var(--cinza-lt)",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",gap:12}}>
               {menuAcoes.item.imagemReferencia
-                ? <img src={menuAcoes.item.imagemReferencia} alt="" style={{width:28,height:28,borderRadius:5,objectFit:"cover",flexShrink:0}}/>
-                : <span style={{fontSize:20}}>📦</span>}
-              <div>
-                <div style={{fontSize:13,fontWeight:700,color:"var(--texto)",lineHeight:1.2}}>{menuAcoes.item.nome}</div>
-                <div style={{fontSize:11,color:"var(--cinza-med)"}}>{menuAcoes.item.categoria||"Sem categoria"} · {menuAcoes.item.un}</div>
+                ? <img src={menuAcoes.item.imagemReferencia} alt="" style={{width:44,height:44,borderRadius:8,objectFit:"cover",flexShrink:0,border:"1px solid var(--border)"}}/>
+                : <span style={{width:44,height:44,borderRadius:8,background:"#E8F4FD",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>📦</span>}
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:15,fontWeight:700,color:"var(--texto)",lineHeight:1.3}}>{menuAcoes.item.nome}</div>
+                <div style={{fontSize:11,color:"var(--cinza-med)",marginTop:2}}>{menuAcoes.item.categoria||"Sem categoria"} · {menuAcoes.item.un} · Saldo: <strong style={{color:menuAcoes.item.saldo<=0?"var(--vermelho)":"var(--verde)"}}>{menuAcoes.item.saldo}</strong></div>
               </div>
+              <button onClick={()=>setMenuAcoes(null)} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,color:"var(--cinza-med)",padding:4,lineHeight:1}}>✕</button>
             </div>
-            {/* ações */}
-            <div style={{padding:"4px 0"}}>
+            {/* grade de ações */}
+            <div style={{padding:"16px 20px",display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
               {canEdit && (
-                <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
-                  onMouseLeave={e=>e.currentTarget.style.background="none"}
+                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--verde-lt)",border:"2px solid var(--verde)",borderRadius:12,cursor:"pointer"}}
                   onClick={()=>{setModalMov({item:menuAcoes.item,tipo:"entrada"});setMenuAcoes(null);}}>
-                  <span style={{fontSize:20,width:24,textAlign:"center"}}>📥</span>
-                  <span style={{fontWeight:600,color:"var(--verde)"}}>Registrar entrada</span>
+                  <span style={{fontSize:26}}>📥</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"var(--verde)"}}>Registrar entrada</span>
                 </button>
               )}
               {canEdit && (
-                <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
-                  onMouseLeave={e=>e.currentTarget.style.background="none"}
+                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--vermelho-lt)",border:"2px solid var(--vermelho)",borderRadius:12,cursor:"pointer"}}
                   onClick={()=>{setModalMov({item:menuAcoes.item,tipo:"saida"});setMenuAcoes(null);}}>
-                  <span style={{fontSize:20,width:24,textAlign:"center"}}>📤</span>
-                  <span style={{fontWeight:600,color:"var(--vermelho)"}}>Registrar saída</span>
+                  <span style={{fontSize:26}}>📤</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"var(--vermelho)"}}>Registrar saída</span>
                 </button>
               )}
-              <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left"}}
-                onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
-                onMouseLeave={e=>e.currentTarget.style.background="none"}
+              <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"#EEF2FF",border:"2px solid #4F46E5",borderRadius:12,cursor:"pointer"}}
                 onClick={()=>{setModalExtrato(menuAcoes.item);setMenuAcoes(null);}}>
-                <span style={{fontSize:20,width:24,textAlign:"center"}}>📋</span>
-                <span style={{color:"#4F46E5"}}>Ver extrato</span>
+                <span style={{fontSize:26}}>📋</span>
+                <span style={{fontSize:12,fontWeight:700,color:"#4F46E5"}}>Ver extrato</span>
               </button>
-              {menuAcoes.item.imagemReferencia && (
-                <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
-                  onMouseLeave={e=>e.currentTarget.style.background="none"}
-                  onClick={()=>{window.open(menuAcoes.item.imagemReferencia,"_blank");setMenuAcoes(null);}}>
-                  <span style={{fontSize:20,width:24,textAlign:"center"}}>🖼️</span>
-                  <span style={{color:"var(--texto)"}}>Ver imagem</span>
-                </button>
-              )}
               {canManage && (
-                <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left"}}
-                  onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
-                  onMouseLeave={e=>e.currentTarget.style.background="none"}
+                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer"}}
                   onClick={()=>{setModalEdit(menuAcoes.item);setMenuAcoes(null);}}>
-                  <span style={{fontSize:20,width:24,textAlign:"center"}}>✏️</span>
-                  <span style={{color:"var(--texto)"}}>Editar material</span>
+                  <span style={{fontSize:26}}>✏️</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"var(--texto)"}}>Editar</span>
                 </button>
               )}
-              {canManage && (
-                <button style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 18px",background:"none",border:"none",cursor:"pointer",fontSize:13,textAlign:"left",borderTop:"1px solid var(--border)",marginTop:2}}
-                  onMouseEnter={e=>e.currentTarget.style.background="var(--vermelho-lt)"}
-                  onMouseLeave={e=>e.currentTarget.style.background="none"}
-                  onClick={()=>{excluirMaterial(menuAcoes.item);setMenuAcoes(null);}}>
-                  <span style={{fontSize:20,width:24,textAlign:"center"}}>🗑️</span>
-                  <span style={{color:"var(--vermelho)",fontWeight:600}}>Excluir material</span>
+              {menuAcoes.item.imagemReferencia && (
+                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer"}}
+                  onClick={()=>{window.open(menuAcoes.item.imagemReferencia,"_blank");setMenuAcoes(null);}}>
+                  <span style={{fontSize:26}}>🖼️</span>
+                  <span style={{fontSize:12,fontWeight:700,color:"var(--texto)"}}>Ver imagem</span>
                 </button>
               )}
             </div>
+            {canManage && (
+              <div style={{padding:"0 20px 16px"}}>
+                <button style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"10px",background:"var(--vermelho-lt)",border:"1px solid var(--vermelho)",borderRadius:10,cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--vermelho)"}}
+                  onClick={()=>{excluirMaterial(menuAcoes.item);setMenuAcoes(null);}}>
+                  🗑️ Excluir material
+                </button>
+              </div>
+            )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
