@@ -91,8 +91,10 @@ function Lightbox({ fotos, startIdx, onClose }) {
       const a = document.createElement("a");
       a.href = url;
       a.download = foto.nome || `foto_${idx + 1}.jpg`;
+      a.style.display = "none";
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
     } catch {
       window.open(src, "_blank");
     }
@@ -260,10 +262,13 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       const a = document.createElement("a");
       a.href = url;
       a.download = `fotos_${new Date().toISOString().slice(0,10)}.zip`;
+      a.style.display = "none";
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
     } catch(e) {
-      alert("Erro ao criar arquivo ZIP: " + e.message);
+      console.error("Erro ZIP:", e);
+      alert("Erro ao criar arquivo ZIP: " + (e?.message || String(e)));
     }
     setBaixandoLote(false);
   }
