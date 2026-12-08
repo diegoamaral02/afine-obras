@@ -1180,19 +1180,19 @@ export default function MateriaisGlobal() {
                            : critico ? <span className="badge badge-amber">Crítico</span>
                            : <span className="badge badge-green">OK</span>}
                         </td>
-                        {canEdit && (
-                          <td style={{whiteSpace:"nowrap"}}>
-                            <div style={{display:"flex",gap:3,justifyContent:"flex-end"}}>
+                        <td style={{whiteSpace:"nowrap"}}>
+                          <div style={{display:"flex",gap:3,justifyContent:"flex-end",flexWrap:"wrap"}}>
+                            {canEdit && <>
                               <button className="btn btn-sm" style={{background:"var(--verde-lt)",color:"var(--verde)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"entrada"})} title="Registrar entrada">📥</button>
                               <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"saida"})} title="Registrar saída">📤</button>
-                              <button className="btn btn-sm" style={{background:"#f0f4ff",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalExtrato(m)} title="Ver extrato">📋</button>
-                              {canManage && <>
-                                <button className="btn btn-sm" style={{background:"#EEF2FF",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalEdit(m)} title="Editar material">✏️</button>
-                                <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>excluirMaterial(m)} title="Excluir material">🗑️</button>
-                              </>}
-                            </div>
-                          </td>
-                        )}
+                            </>}
+                            <button className="btn btn-sm" style={{background:"#f0f4ff",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalExtrato(m)} title="Ver extrato">📋</button>
+                            {canManage && <>
+                              <button className="btn btn-sm" style={{background:"#EEF2FF",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalEdit(m)} title="Editar material">✏️</button>
+                              <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>excluirMaterial(m)} title="Excluir material">🗑️</button>
+                            </>}
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
