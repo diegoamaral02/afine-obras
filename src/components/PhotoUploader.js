@@ -1,6 +1,6 @@
 // src/components/PhotoUploader.js — câmera + galeria + GPS + Firebase Storage
 import React, { useRef, useState, useEffect, useCallback } from "react";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 
 const DEFAULT_MIN = 15;
@@ -74,19 +74,19 @@ function Lightbox({ fotos, startIdx, onClose }) {
 
   async function baixar() {
     try {
-      const blob = await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
-          canvas.getContext("2d").drawImage(img, 0, 0);
-          canvas.toBlob(b => b ? resolve(b) : reject(), "image/jpeg", 0.95);
-        };
-        img.onerror = reject;
-        img.src = src.startsWith("data:") ? src : src + (src.includes("?")?"&":"?") + "_cb=" + Date.now();
-      });
+      let blob;
+      if (src.startsWith("data:")) {
+        const res = await fetch(src);
+        blob = await res.blob();
+      } else {
+        const match = src.match(/\/o\/(.+?)(\?|$)/);
+        if (match) {
+          blob = await getBlob(storageRef(storage, decodeURIComponent(match[1])));
+        } else {
+          const res = await fetch(src);
+          blob = await res.blob();
+        }
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -222,24 +222,23 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
 
   const [baixandoLote, setBaixandoLote] = useState(false);
 
-  // Converte URL ou base64 para Blob via canvas (evita bloqueio de CORS)
-  function srcParaBlob(src) {
+  // Converte URL ou base64 para Blob usando Firebase SDK (sem CORS)
+  async function srcParaBlob(src) {
     if (src.startsWith("data:")) {
-      return fetch(src).then(r => r.blob());
+      const res = await fetch(src);
+      return res.blob();
     }
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        canvas.getContext("2d").drawImage(img, 0, 0);
-        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("canvas vazio")), "image/jpeg", 0.92);
-      };
-      img.onerror = () => reject(new Error("imagem não carregou"));
-      img.src = src + (src.includes("?") ? "&" : "?") + "_cb=" + Date.now();
-    });
+    // Firebase Storage URL → extrai path e usa getBlob do SDK
+    try {
+      const match = src.match(/\/o\/(.+?)(\?|$)/);
+      if (match) {
+        const path = decodeURIComponent(match[1]);
+        return await getBlob(storageRef(storage, path));
+      }
+    } catch {}
+    // fallback: fetch direto
+    const res = await fetch(src);
+    return res.blob();
   }
 
   async function baixarTodasEmZip() {
