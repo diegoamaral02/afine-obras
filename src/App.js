@@ -183,16 +183,17 @@ function NotificacoesPanel({ notifs, naoLidas, marcarLida, marcarTodasLidas, onC
 
 // Mapa de label e ícone por departamento (para exibir na sidebar)
 const DEP_LABEL = {
-  adm:       { label:"ADM Master",  icone:"🔐", cor:"#B83232" },
-  gestao:    { label:"Gestão",      icone:"👑", cor:"#1A1A1A" },
-  financeiro:{ label:"Financeiro",  icone:"💰", cor:"#2D6A1F" },
-  comercial: { label:"Comercial",   icone:"📈", cor:"#185FA5" },
-  compras:   { label:"Compras",     icone:"🛒", cor:"#7B4F00" },
-  fiscal:    { label:"Fiscal",      icone:"🔍", cor:"#C9A200" },
-  campo:     { label:"Campo",       icone:"🏗️", cor:"#4A4A4A" },
+  adm:        { label:"ADM Master",  icone:"🔐", cor:"#B83232" },
+  gestao:     { label:"Gestão",      icone:"👑", cor:"#1A1A1A" },
+  financeiro: { label:"Financeiro",  icone:"💰", cor:"#2D6A1F" },
+  comercial:  { label:"Comercial",   icone:"📈", cor:"#185FA5" },
+  compras:    { label:"Compras",     icone:"🛒", cor:"#7B4F00" },
+  fiscal:     { label:"Fiscal",      icone:"🔍", cor:"#C9A200" },
+  estoquista: { label:"Estoquista",  icone:"📦", cor:"#1A6B8A" },
+  campo:      { label:"Campo",       icone:"🏗️", cor:"#4A4A4A" },
   // fallbacks para perfis antigos sem departamento
-  gestor:    { label:"Gestor",      icone:"👑", cor:"#1A1A1A" },
-  encarregado:{ label:"Encarregado",icone:"🔍", cor:"#C9A200" },
+  gestor:     { label:"Gestor",      icone:"👑", cor:"#1A1A1A" },
+  encarregado:{ label:"Encarregado", icone:"🔍", cor:"#C9A200" },
 };
 
 // Resolve o perfil efetivo para controle de menu — agora centralizado em
@@ -245,8 +246,8 @@ function Sidebar({ obraAtual, badges, sideOpen, setSideOpen }) {
               {(() => {
                 const dep = userProfile?.departamento;
                 const adm = userProfile?.adm;
-                const ICONS = {adm:"🔐",gestao:"👑",financeiro:"💰",comercial:"📈",compras:"🛒",fiscal:"🔍",campo:"🏗️"};
-                const LABELS = {adm:"ADM (Master)",gestao:"Gestão",financeiro:"Financeiro",comercial:"Comercial",compras:"Compras",fiscal:"Fiscal",campo:"Campo"};
+                const ICONS = {adm:"🔐",gestao:"👑",financeiro:"💰",comercial:"📈",compras:"🛒",fiscal:"🔍",estoquista:"📦",campo:"🏗️"};
+                const LABELS = {adm:"ADM (Master)",gestao:"Gestão",financeiro:"Financeiro",comercial:"Comercial",compras:"Compras",fiscal:"Fiscal",estoquista:"Estoquista",campo:"Campo"};
                 const key = adm ? "adm" : dep || (userProfile?.perfil==="gestor"?"gestao":"campo");
                 return <><span>{ICONS[key]||"👤"}</span><span>{LABELS[key]||userProfile?.perfil||"Campo"}</span></>;
               })()}

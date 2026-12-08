@@ -74,7 +74,7 @@ function fmt(dateStr) {
 function canWrite(userProfile) {
   const dep = getDepartamentoEfetivo(userProfile);
   return ["adm", "gestao", "financeiro", "comercial", "fiscal",
-          "campo", "compras", "empreiteiro", "terceiro"].includes(dep);
+          "campo", "compras", "estoquista", "empreiteiro", "terceiro"].includes(dep);
 }
 
 function canDelete(userProfile) {

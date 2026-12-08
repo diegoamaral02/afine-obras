@@ -8,6 +8,7 @@ export const DEPARTAMENTOS = [
   { id:"compras",      label:"Compras",      cor:"#7B4F00", icone:"🛒" },
   { id:"fiscal",       label:"Fiscal",       cor:"#C9A200", icone:"🔍" },
   { id:"campo",        label:"Campo",        cor:"#4A4A4A", icone:"🏗️" },
+  { id:"estoquista",   label:"Estoquista",   cor:"#1A6B8A", icone:"📦" },
   { id:"empreiteiro",  label:"Empreiteiro",  cor:"#7A3B99", icone:"🔨" },
   { id:"terceiro",     label:"Terceiro",     cor:"#1A7A72", icone:"🤝" },
   { id:"adm",          label:"ADM (Master)", cor:"#B83232", icone:"🔐" },
@@ -102,6 +103,18 @@ export const ACESSO = {
     financeiro:"ver", dre:"ver",
     equipe:"ver",   funcionarios:"ver", calendario:"ver",
     compras_etapas: ["SOLICITAÇÃO","COTAÇÃO","ORDEM DE COMPRA","RECEBIDO","NF VINCULADA"],
+    podeAprovarCompra: false,
+    isAdm: false,
+  },
+
+  estoquista: {
+    // Estoquista: gestão plena do estoque, recebimento de compras, visão de demandas
+    painel:"ver",   comercial:"ver",  clientes:"ver",  fornecedores:"ver",
+    obras:"ver",    medicao:"ver",    manutencao:"ver", diario:"ver",   ocorrencias:"ver",
+    compras:"ver",  materiais:true,
+    financeiro:"ver", dre:"ver", despesas:"ver",
+    equipe:"ver",   funcionarios:"ver", calendario:"ver",
+    compras_etapas: ["RECEBIDO","NF VINCULADA"],
     podeAprovarCompra: false,
     isAdm: false,
   },
@@ -208,7 +221,7 @@ export function isGestorOuAdm(userProfile) {
 }
 export function isNivelIntermediario(userProfile) {
   const dep = getDepartamentoEfetivo(userProfile);
-  return ["financeiro","comercial","fiscal","compras","encarregado"].includes(dep);
+  return ["financeiro","comercial","fiscal","compras","estoquista","encarregado"].includes(dep);
 }
 // "gestor" | "encarregado" | "campo" — usado para visibilidade de itens de menu
 export function resolverPerfilMenu(userProfile) {
