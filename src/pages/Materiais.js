@@ -1106,22 +1106,37 @@ export default function MateriaisGlobal() {
           {!loading && filtered.length===0 && <div className="empty-state"><div className="empty-icon">📦</div><p>Nenhum material cadastrado</p></div>}
           {!loading && filtered.length>0 && (
             <>
-            <div style={{overflowX:"auto",width:"100%"}}>
-              <table style={{fontSize:12,minWidth:900,width:"100%",borderCollapse:"collapse"}}>
+            <div style={{width:"100%"}}>
+              <table style={{fontSize:11,width:"100%",tableLayout:"fixed",borderCollapse:"collapse"}}>
+                <colgroup>
+                  <col style={{width:"18%"}}/>  {/* Material */}
+                  <col style={{width:"9%"}}/>   {/* Categoria */}
+                  <col style={{width:"4%"}}/>   {/* Un. */}
+                  <col style={{width:"5%"}}/>   {/* Saldo */}
+                  <col style={{width:"7%"}}/>   {/* Status */}
+                  <col style={{width:"8%"}}/>   {/* Validade */}
+                  <col style={{width:"5%"}}/>   {/* Mín. */}
+                  <col style={{width:"6%"}}/>   {/* Entr. */}
+                  <col style={{width:"6%"}}/>   {/* Saíd. */}
+                  <col style={{width:"8%"}}/>   {/* Sobra */}
+                  <col style={{width:"8%"}}/>   {/* Custo */}
+                  <col style={{width:"8%"}}/>   {/* Valor */}
+                  <col style={{width:"8%"}}/>   {/* Local */}
+                </colgroup>
                 <thead><tr>
-                  <th style={{minWidth:160,whiteSpace:"nowrap"}}>Material</th>
-                  <th style={{minWidth:80,whiteSpace:"nowrap"}}>Categoria</th>
-                  <th style={{minWidth:45,whiteSpace:"nowrap"}}>Un.</th>
-                  <th style={{minWidth:55,whiteSpace:"nowrap"}}>Saldo</th>
-                  <th style={{minWidth:70,whiteSpace:"nowrap"}}>Status</th>
-                  <th style={{minWidth:85,whiteSpace:"nowrap"}}>Validade</th>
-                  <th style={{minWidth:60,whiteSpace:"nowrap"}}>Mínimo</th>
-                  <th style={{minWidth:65,whiteSpace:"nowrap"}}>Entradas</th>
-                  <th style={{minWidth:55,whiteSpace:"nowrap"}}>Saídas</th>
-                  <th style={{minWidth:90,whiteSpace:"nowrap"}}>Sobra obras</th>
-                  <th style={{minWidth:90,whiteSpace:"nowrap"}}>Custo médio</th>
-                  <th style={{minWidth:85,whiteSpace:"nowrap"}}>Valor total</th>
-                  <th style={{minWidth:100,whiteSpace:"nowrap"}}>Localização</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Material</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Categoria</th>
+                  <th>Un.</th>
+                  <th>Saldo</th>
+                  <th>Status</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Validade</th>
+                  <th>Mín.</th>
+                  <th>Entr.</th>
+                  <th>Saíd.</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Sobra obras</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Custo méd.</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Valor tot.</th>
+                  <th style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Localização</th>
                 </tr></thead>
                 <tbody>
                   {matPagina.map(m=>{
@@ -1136,35 +1151,35 @@ export default function MateriaisGlobal() {
                     const validadeProxima = m.validade && m.validade >= hoje && m.validade <= em30dias;
                     return (
                       <tr key={m.id}>
-                        <td style={{minWidth:160}}>
-                          <div style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}
+                        <td style={{overflow:"hidden"}}>
+                          <div style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",overflow:"hidden"}}
                             onClick={e=>{e.stopPropagation();setMenuAcoes({item:m});}}>
                             {m.imagemReferencia ? (
                               <img src={m.imagemReferencia} alt={m.nome}
-                                style={{width:28,height:28,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0}}/>
+                                style={{width:24,height:24,objectFit:"cover",borderRadius:4,border:"1px solid var(--border)",flexShrink:0}}/>
                             ) : (
-                              <span style={{width:28,height:28,borderRadius:5,border:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,background:"var(--cinza-lt)"}}>📦</span>
+                              <span style={{width:24,height:24,borderRadius:4,border:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,background:"var(--cinza-lt)"}}>📦</span>
                             )}
-                            <strong style={{fontSize:12,color:"var(--azul)",textDecoration:"underline dotted",whiteSpace:"normal"}}>{m.nome}</strong>
+                            <strong style={{fontSize:11,color:"var(--azul)",textDecoration:"underline dotted",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.nome}</strong>
                           </div>
                         </td>
-                        <td style={{fontSize:11}}>{m.categoria||"–"}</td>
+                        <td style={{fontSize:11,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.categoria||"–"}</td>
                         <td style={{fontSize:11}}>{m.un}</td>
-                        <td style={{fontWeight:700,color:zerado?"var(--vermelho)":critico?"var(--laranja)":"var(--verde)",fontSize:13}}>{m.saldo}</td>
+                        <td style={{fontWeight:700,color:zerado?"var(--vermelho)":critico?"var(--laranja)":"var(--verde)",fontSize:12}}>{m.saldo}</td>
                         <td>
                           {zerado ? <span className="badge badge-red">Zerado</span>
                            : critico ? <span className="badge badge-amber">Crítico</span>
                            : <span className="badge badge-green">OK</span>}
                         </td>
-                        <td style={{fontSize:11}}>
+                        <td style={{fontSize:10,overflow:"hidden"}}>
                           {m.validade ? (
                             <span style={{
-                              padding:"2px 6px",borderRadius:8,fontSize:10,fontWeight:600,
+                              display:"inline-block",padding:"1px 4px",borderRadius:6,fontSize:10,fontWeight:600,
                               background: validadeVencida ? "var(--vermelho-lt)" : validadeProxima ? "#fff3e0" : "var(--cinza-lt)",
                               color: validadeVencida ? "var(--vermelho)" : validadeProxima ? "#e65100" : "#555",
-                              whiteSpace:"nowrap",
+                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:"100%",
                             }}>
-                              {validadeVencida ? "⚠️ " : validadeProxima ? "⚠ " : ""}{fmtDate(m.validade)}
+                              {validadeVencida ? "⚠ " : validadeProxima ? "⚠ " : ""}{fmtDate(m.validade)}
                             </span>
                           ) : "–"}
                         </td>
@@ -1173,15 +1188,15 @@ export default function MateriaisGlobal() {
                         <td style={{fontSize:11}}>{m.totalSaidas||0}</td>
                         <td style={{fontSize:11}}>
                           {sobraObras>0 ? (
-                            <button className="btn btn-sm" style={{color:"var(--verde)",fontWeight:700,background:"none",border:"none",padding:0,whiteSpace:"nowrap"}}
+                            <button className="btn btn-sm" style={{color:"var(--verde)",fontWeight:700,background:"none",border:"none",padding:0,whiteSpace:"nowrap",fontSize:11}}
                               onClick={()=>{setAba("comprasObras");setSearchCompras(m.nome);}}>
-                              📦 +{sobraObras}
+                              📦+{sobraObras}
                             </button>
                           ) : <span style={{color:"#B8B6AE"}}>–</span>}
                         </td>
-                        <td style={{fontSize:11}}>{custoExib ? fmt(custoExib) : "–"}</td>
-                        <td style={{fontSize:11}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
-                        <td style={{fontSize:11,color:"var(--cinza-med)"}}>{m.localizacao||"–"}</td>
+                        <td style={{fontSize:11,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{custoExib ? fmt(custoExib) : "–"}</td>
+                        <td style={{fontSize:11,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
+                        <td style={{fontSize:11,color:"var(--cinza-med)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.localizacao||"–"}</td>
                       </tr>
                     );
                   })}
