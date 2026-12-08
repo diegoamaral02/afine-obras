@@ -1,5 +1,5 @@
 // src/components/PhotoUploader.js — câmera + galeria + GPS + Firebase Storage
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { storage } from "../firebase";
 
@@ -54,12 +54,122 @@ async function uploadParaStorage(blob, nome, storagePath) {
 // storagePath: prefixo do caminho no Storage (ex: "fotos/manutencoes").
 // Quando fornecido, fotos são enviadas ao Storage e salvas como { url, ... }.
 // Sem storagePath: mantém comportamento base64 original.
-export default function PhotoUploader({ fotos, onChange, minFotos, storagePath }) {
+function Lightbox({ fotos, startIdx, onClose }) {
+  const [idx, setIdx] = useState(startIdx);
+  const foto = fotos[idx];
+  const src = foto?.url || foto?.base64;
+
+  const prev = useCallback(() => setIdx(i => Math.max(0, i - 1)), []);
+  const next = useCallback(() => setIdx(i => Math.min(fotos.length - 1, i + 1)), [fotos.length]);
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") prev();
+      if (e.key === "ArrowRight") next();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, prev, next]);
+
+  async function baixar() {
+    try {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = foto.nome || `foto_${idx + 1}.jpg`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(src, "_blank");
+    }
+  }
+
+  return (
+    <div style={{
+      position:"fixed", inset:0, zIndex:9000,
+      background:"rgba(0,0,0,0.92)",
+      display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+    }} onClick={onClose}>
+      {/* barra superior */}
+      <div style={{
+        position:"absolute", top:0, left:0, right:0,
+        display:"flex", alignItems:"center", justifyContent:"space-between",
+        padding:"10px 16px", background:"rgba(0,0,0,0.6)",
+        zIndex:1,
+      }} onClick={e=>e.stopPropagation()}>
+        <span style={{color:"#fff",fontSize:13,fontWeight:600}}>
+          {foto.caption || foto.nome || `Foto ${idx+1}`}
+          <span style={{color:"rgba(255,255,255,0.5)",fontWeight:400,marginLeft:8}}>{idx+1} / {fotos.length}</span>
+        </span>
+        <div style={{display:"flex",gap:10,alignItems:"center"}}>
+          {foto.gps && (
+            <button onClick={()=>window.open(`https://www.google.com/maps?q=${foto.gps.lat},${foto.gps.lng}`,"_blank")}
+              style={{background:"rgba(255,255,255,0.15)",border:"none",borderRadius:8,padding:"6px 12px",color:"#F5C800",cursor:"pointer",fontSize:12,fontWeight:600}}>
+              📍 GPS
+            </button>
+          )}
+          <button onClick={baixar}
+            style={{background:"#1A6B8A",border:"none",borderRadius:8,padding:"6px 14px",color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>
+            ⬇ Baixar
+          </button>
+          <button onClick={onClose}
+            style={{background:"rgba(255,255,255,0.15)",border:"none",borderRadius:8,padding:"6px 12px",color:"#fff",cursor:"pointer",fontSize:18,lineHeight:1}}>
+            ✕
+          </button>
+        </div>
+      </div>
+
+      {/* imagem */}
+      <img src={src} alt={foto.caption||"foto"}
+        style={{maxWidth:"92vw",maxHeight:"80vh",objectFit:"contain",borderRadius:8,boxShadow:"0 8px 40px rgba(0,0,0,0.6)"}}
+        onClick={e=>e.stopPropagation()}/>
+
+      {/* navegação */}
+      {fotos.length > 1 && (
+        <>
+          <button onClick={e=>{e.stopPropagation();prev();}} disabled={idx===0}
+            style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",
+              background:"rgba(255,255,255,0.18)",border:"none",borderRadius:"50%",
+              width:44,height:44,fontSize:22,color:"#fff",cursor:"pointer",
+              opacity:idx===0?0.3:1}}>‹</button>
+          <button onClick={e=>{e.stopPropagation();next();}} disabled={idx===fotos.length-1}
+            style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",
+              background:"rgba(255,255,255,0.18)",border:"none",borderRadius:"50%",
+              width:44,height:44,fontSize:22,color:"#fff",cursor:"pointer",
+              opacity:idx===fotos.length-1?0.3:1}}>›</button>
+        </>
+      )}
+
+      {/* miniaturas */}
+      {fotos.length > 1 && (
+        <div style={{
+          position:"absolute", bottom:0, left:0, right:0,
+          display:"flex", gap:6, overflowX:"auto", padding:"10px 16px",
+          background:"rgba(0,0,0,0.6)", justifyContent:"center",
+        }} onClick={e=>e.stopPropagation()}>
+          {fotos.map((f,i)=>(
+            <img key={i} src={f.url||f.base64} alt=""
+              onClick={()=>setIdx(i)}
+              style={{width:48,height:48,objectFit:"cover",borderRadius:6,cursor:"pointer",flexShrink:0,
+                border: i===idx ? "2px solid #F5C800" : "2px solid transparent",
+                opacity: i===idx ? 1 : 0.6}}/>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly }) {
   const MIN = minFotos !== undefined ? minFotos : DEFAULT_MIN;
   const cameraRef  = useRef();
   const galeriaRef = useRef();
   const [loading,  setLoading]  = useState(false);
   const [editIdx,  setEditIdx]  = useState(null);
+  const [lightbox, setLightbox] = useState(null); // índice aberto
 
   async function handleFiles(e) {
     const files = Array.from(e.target.files);
@@ -127,8 +237,16 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath }
         {fotos.map((foto, idx) => (
           <div key={idx} className="photo-thumb">
             {/* compatível com fotos antigas (base64) e novas (url do Storage) */}
-            <img src={foto.url || foto.base64} alt={foto.caption || "foto"} />
-            <button className="photo-del" onClick={() => remover(idx)}>×</button>
+            <img src={foto.url || foto.base64} alt={foto.caption || "foto"}
+              onClick={() => setLightbox(idx)}
+              style={{ cursor:"zoom-in" }} />
+
+            {/* botão expandir */}
+            <button onClick={() => setLightbox(idx)}
+              style={{ position:"absolute", top:4, right: onChange ? 28 : 4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 6px", fontSize:11, color:"#fff", cursor:"pointer" }}
+              title="Ver em tela cheia">⛶</button>
+
+            {onChange && <button className="photo-del" onClick={() => remover(idx)}>×</button>}
 
             {foto.gps && (
               <button onClick={() => abrirMapa(foto.gps)}
@@ -138,7 +256,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath }
               </button>
             )}
 
-            {editIdx === idx ? (
+            {onChange && (editIdx === idx ? (
               <div style={{ position:"absolute", bottom:0, left:0, right:0, background:"rgba(0,0,0,.85)", padding:4 }}>
                 <input autoFocus defaultValue={foto.caption}
                   onBlur={e => salvarCaption(idx, e.target.value)}
@@ -150,26 +268,34 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath }
                 style={{ cursor:"text", color: foto.caption ? "#fff" : "rgba(255,255,255,.5)" }}>
                 {foto.caption || "+ descrição"}
               </div>
-            )}
+            ))}
           </div>
         ))}
 
-        <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-          <button className="photo-add" onClick={() => cameraRef.current.click()} disabled={loading}
-            style={{ flex:1, borderColor:"var(--afine-yellow-dk)", color:"var(--afine-yellow-dk)" }}>
-            {loading ? <span style={{ fontSize:11 }}>Enviando...</span> : <><span style={{ fontSize:18 }}>📷</span><span style={{ fontSize:10 }}>Câmera</span></>}
-          </button>
-          <button className="photo-add" onClick={() => galeriaRef.current.click()} disabled={loading} style={{ flex:1 }}>
-            {loading ? <span style={{ fontSize:11 }}>...</span> : <><span style={{ fontSize:18 }}>🖼️</span><span style={{ fontSize:10 }}>Galeria</span></>}
-          </button>
-        </div>
+        {onChange && (
+          <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+            <button className="photo-add" onClick={() => cameraRef.current.click()} disabled={loading}
+              style={{ flex:1, borderColor:"var(--afine-yellow-dk)", color:"var(--afine-yellow-dk)" }}>
+              {loading ? <span style={{ fontSize:11 }}>Enviando...</span> : <><span style={{ fontSize:18 }}>📷</span><span style={{ fontSize:10 }}>Câmera</span></>}
+            </button>
+            <button className="photo-add" onClick={() => galeriaRef.current.click()} disabled={loading} style={{ flex:1 }}>
+              {loading ? <span style={{ fontSize:11 }}>...</span> : <><span style={{ fontSize:18 }}>🖼️</span><span style={{ fontSize:10 }}>Galeria</span></>}
+            </button>
+          </div>
+        )}
       </div>
 
-      <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
-      <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
-      <p style={{ fontSize:11, color:"#7A7A7A", marginTop:6 }}>
-        📍 GPS capturado automaticamente · Clique na foto para descrever · Toque em 📍 para ver no mapa
-      </p>
+      {onChange && <>
+        <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
+        <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
+        <p style={{ fontSize:11, color:"#7A7A7A", marginTop:6 }}>
+          📍 GPS capturado automaticamente · Clique na foto para descrever · Toque em 📍 para ver no mapa
+        </p>
+      </>}
+
+      {lightbox !== null && (
+        <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />
+      )}
     </div>
   );
 }
