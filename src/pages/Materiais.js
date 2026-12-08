@@ -1106,12 +1106,22 @@ export default function MateriaisGlobal() {
           {!loading && filtered.length>0 && (
             <>
             <div className="table-wrap">
-              <table>
+              <table style={{fontSize:13}}>
                 <thead><tr>
-                  <th>Material</th><th>Categoria</th><th>Un.</th><th>Saldo</th><th>Mínimo</th>
-                  <th>Total entradas</th><th>Total saídas</th><th>Sobra em obras</th>
-                  <th>Custo médio</th><th>Valor total</th><th>Localização</th><th>Validade</th>
-                  <th>Status</th>{canEdit&&<th></th>}
+                  <th>Material</th>
+                  <th className="col-hide-md">Categoria</th>
+                  <th>Un.</th>
+                  <th>Saldo</th>
+                  <th className="col-hide-md">Mínimo</th>
+                  <th className="col-hide-lg">Entradas</th>
+                  <th className="col-hide-lg">Saídas</th>
+                  <th className="col-hide-lg">Sobra obras</th>
+                  <th className="col-hide-lg">Custo médio</th>
+                  <th className="col-hide-xl">Valor total</th>
+                  <th className="col-hide-xl">Localização</th>
+                  <th className="col-hide-md">Validade</th>
+                  <th>Status</th>
+                  {canEdit&&<th style={{width:1,whiteSpace:"nowrap"}}></th>}
                 </tr></thead>
                 <tbody>
                   {matPagina.map(m=>{
@@ -1126,24 +1136,24 @@ export default function MateriaisGlobal() {
                     const validadeProxima = m.validade && m.validade >= hoje && m.validade <= em30dias;
                     return (
                       <tr key={m.id}>
-                        <td>
+                        <td style={{minWidth:140}}>
                           <div style={{display:"flex",alignItems:"center",gap:8}}>
                             {m.imagemReferencia && (
                               <img src={m.imagemReferencia} alt={m.nome}
-                                style={{width:36,height:36,objectFit:"cover",borderRadius:6,border:"1px solid var(--border)",flexShrink:0,cursor:"pointer"}}
+                                style={{width:30,height:30,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0,cursor:"pointer"}}
                                 onClick={()=>window.open(m.imagemReferencia,"_blank")}
                                 title="Ver imagem de referência"/>
                             )}
-                            <strong>{m.nome}</strong>
+                            <strong style={{fontSize:13}}>{m.nome}</strong>
                           </div>
                         </td>
-                        <td style={{fontSize:12}}>{m.categoria||"–"}</td>
+                        <td className="col-hide-md" style={{fontSize:12}}>{m.categoria||"–"}</td>
                         <td style={{fontSize:12}}>{m.un}</td>
                         <td style={{fontWeight:700,color:zerado?"var(--vermelho)":critico?"var(--laranja)":"var(--verde)",fontSize:14}}>{m.saldo}</td>
-                        <td style={{fontSize:12,color:"var(--cinza-med)"}}>{m.estoqueMin||"–"}</td>
-                        <td style={{fontSize:12}}>{m.totalEntradas||0}</td>
-                        <td style={{fontSize:12}}>{m.totalSaidas||0}</td>
-                        <td style={{fontSize:12}}>
+                        <td className="col-hide-md" style={{fontSize:12,color:"var(--cinza-med)"}}>{m.estoqueMin||"–"}</td>
+                        <td className="col-hide-lg" style={{fontSize:12}}>{m.totalEntradas||0}</td>
+                        <td className="col-hide-lg" style={{fontSize:12}}>{m.totalSaidas||0}</td>
+                        <td className="col-hide-lg" style={{fontSize:12}}>
                           {sobraObras>0 ? (
                             <button className="btn btn-sm" style={{color:"var(--verde)",fontWeight:700,background:"none",border:"none",padding:0}}
                               onClick={()=>{setAba("comprasObras");setSearchCompras(m.nome);}} title="Ver detalhe em Comprado em Obras">
@@ -1151,10 +1161,10 @@ export default function MateriaisGlobal() {
                             </button>
                           ) : <span style={{color:"#B8B6AE"}}>–</span>}
                         </td>
-                        <td style={{fontSize:12}}>{custoExib ? fmt(custoExib) : "–"}</td>
-                        <td style={{fontSize:12}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
-                        <td style={{fontSize:11,color:"var(--cinza-med)"}}>{m.localizacao||"–"}</td>
-                        <td style={{fontSize:12}}>
+                        <td className="col-hide-lg" style={{fontSize:12}}>{custoExib ? fmt(custoExib) : "–"}</td>
+                        <td className="col-hide-xl" style={{fontSize:12}}>{valorTotal > 0 ? fmt(valorTotal) : "–"}</td>
+                        <td className="col-hide-xl" style={{fontSize:11,color:"var(--cinza-med)"}}>{m.localizacao||"–"}</td>
+                        <td className="col-hide-md" style={{fontSize:12}}>
                           {m.validade ? (
                             <span style={{
                               padding:"2px 7px",borderRadius:10,fontSize:11,fontWeight:600,
@@ -1171,14 +1181,16 @@ export default function MateriaisGlobal() {
                            : <span className="badge badge-green">OK</span>}
                         </td>
                         {canEdit && (
-                          <td style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-                            <button className="btn btn-sm" style={{background:"var(--verde-lt)",color:"var(--verde)",border:"none"}} onClick={()=>setModalMov({item:m,tipo:"entrada"})} title="Registrar entrada">📥</button>
-                            <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none"}} onClick={()=>setModalMov({item:m,tipo:"saida"})} title="Registrar saída">📤</button>
-                            <button className="btn btn-sm" style={{background:"#f0f4ff",color:"#4F46E5",border:"none"}} onClick={()=>setModalExtrato(m)} title="Ver extrato">📋</button>
-                            {canManage && <>
-                              <button className="btn btn-sm" style={{background:"#EEF2FF",color:"#4F46E5",border:"none"}} onClick={()=>setModalEdit(m)} title="Editar material">✏️</button>
-                              <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none"}} onClick={()=>excluirMaterial(m)} title="Excluir material">🗑️</button>
-                            </>}
+                          <td style={{whiteSpace:"nowrap"}}>
+                            <div style={{display:"flex",gap:3,justifyContent:"flex-end"}}>
+                              <button className="btn btn-sm" style={{background:"var(--verde-lt)",color:"var(--verde)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"entrada"})} title="Registrar entrada">📥</button>
+                              <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"saida"})} title="Registrar saída">📤</button>
+                              <button className="btn btn-sm" style={{background:"#f0f4ff",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalExtrato(m)} title="Ver extrato">📋</button>
+                              {canManage && <>
+                                <button className="btn btn-sm" style={{background:"#EEF2FF",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalEdit(m)} title="Editar material">✏️</button>
+                                <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>excluirMaterial(m)} title="Excluir material">🗑️</button>
+                              </>}
+                            </div>
                           </td>
                         )}
                       </tr>
