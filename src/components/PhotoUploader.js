@@ -74,8 +74,19 @@ function Lightbox({ fotos, startIdx, onClose }) {
 
   async function baixar() {
     try {
-      const res = await fetch(src);
-      const blob = await res.blob();
+      const blob = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          canvas.getContext("2d").drawImage(img, 0, 0);
+          canvas.toBlob(b => b ? resolve(b) : reject(), "image/jpeg", 0.95);
+        };
+        img.onerror = reject;
+        img.src = src.startsWith("data:") ? src : src + (src.includes("?")?"&":"?") + "_cb=" + Date.now();
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -211,6 +222,26 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
 
   const [baixandoLote, setBaixandoLote] = useState(false);
 
+  // Converte URL ou base64 para Blob via canvas (evita bloqueio de CORS)
+  function srcParaBlob(src) {
+    if (src.startsWith("data:")) {
+      return fetch(src).then(r => r.blob());
+    }
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("canvas vazio")), "image/jpeg", 0.92);
+      };
+      img.onerror = () => reject(new Error("imagem não carregou"));
+      img.src = src + (src.includes("?") ? "&" : "?") + "_cb=" + Date.now();
+    });
+  }
+
   async function baixarTodasEmZip() {
     if (!fotos.length) return;
     setBaixandoLote(true);
@@ -219,22 +250,14 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       const zip = new JSZip();
       await Promise.all(fotos.map(async (foto, i) => {
         const src = foto.url || foto.base64;
-        let blob;
-        if (src.startsWith("data:")) {
-          const res = await fetch(src);
-          blob = await res.blob();
-        } else {
-          const res = await fetch(src);
-          blob = await res.blob();
-        }
-        const ext = (foto.nome || "jpg").split(".").pop() || "jpg";
+        const blob = await srcParaBlob(src);
         const nome = foto.caption
-          ? `${String(i+1).padStart(2,"0")}_${foto.caption.replace(/[^a-zA-Z0-9À-ú ]/g,"_").slice(0,40)}.${ext}`
-          : `foto_${String(i+1).padStart(2,"0")}.${ext}`;
+          ? `${String(i+1).padStart(2,"0")}_${foto.caption.replace(/[^a-zA-Z0-9À-ú ]/g,"_").slice(0,40)}.jpg`
+          : `foto_${String(i+1).padStart(2,"0")}.jpg`;
         zip.file(nome, blob);
       }));
-      const blob = await zip.generateAsync({ type:"blob" });
-      const url = URL.createObjectURL(blob);
+      const zipBlob = await zip.generateAsync({ type:"blob" });
+      const url = URL.createObjectURL(zipBlob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `fotos_${new Date().toISOString().slice(0,10)}.zip`;
