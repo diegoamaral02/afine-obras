@@ -882,6 +882,7 @@ export default function MateriaisGlobal() {
   const [modalEdit,  setModalEdit]  = useState(null); // material a editar
   const [modalTransf, setModalTransf] = useState(null); // {origem, material}
   const [modalExtrato, setModalExtrato] = useState(null); // item
+  const [menuAcoes, setMenuAcoes] = useState(null); // {item, x, y}
 
   // Inventário
   const [contagens, setContagens] = useState({}); // { [materialId]: string }
@@ -1121,7 +1122,6 @@ export default function MateriaisGlobal() {
                   <th className="col-hide-xl">Localização</th>
                   <th className="col-hide-md">Validade</th>
                   <th>Status</th>
-                  {canEdit&&<th style={{width:1,whiteSpace:"nowrap"}}></th>}
                 </tr></thead>
                 <tbody>
                   {matPagina.map(m=>{
@@ -1137,14 +1137,15 @@ export default function MateriaisGlobal() {
                     return (
                       <tr key={m.id}>
                         <td style={{minWidth:140}}>
-                          <div style={{display:"flex",alignItems:"center",gap:8}}>
-                            {m.imagemReferencia && (
+                          <div style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}}
+                            onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();setMenuAcoes({item:m,x:r.left,y:r.bottom+4});}}>
+                            {m.imagemReferencia ? (
                               <img src={m.imagemReferencia} alt={m.nome}
-                                style={{width:30,height:30,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0,cursor:"pointer"}}
-                                onClick={()=>window.open(m.imagemReferencia,"_blank")}
-                                title="Ver imagem de referência"/>
+                                style={{width:30,height:30,objectFit:"cover",borderRadius:5,border:"1px solid var(--border)",flexShrink:0}}/>
+                            ) : (
+                              <span style={{width:30,height:30,borderRadius:5,border:"1px solid var(--border)",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,background:"var(--cinza-lt)"}}>📦</span>
                             )}
-                            <strong style={{fontSize:13}}>{m.nome}</strong>
+                            <strong style={{fontSize:13,color:"var(--azul)",textDecoration:"underline dotted"}}>{m.nome}</strong>
                           </div>
                         </td>
                         <td className="col-hide-md" style={{fontSize:12}}>{m.categoria||"–"}</td>
@@ -1179,19 +1180,6 @@ export default function MateriaisGlobal() {
                           {zerado ? <span className="badge badge-red">Zerado</span>
                            : critico ? <span className="badge badge-amber">Crítico</span>
                            : <span className="badge badge-green">OK</span>}
-                        </td>
-                        <td style={{whiteSpace:"nowrap"}}>
-                          <div style={{display:"flex",gap:3,justifyContent:"flex-end",flexWrap:"wrap"}}>
-                            {canEdit && <>
-                              <button className="btn btn-sm" style={{background:"var(--verde-lt)",color:"var(--verde)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"entrada"})} title="Registrar entrada">📥</button>
-                              <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>setModalMov({item:m,tipo:"saida"})} title="Registrar saída">📤</button>
-                            </>}
-                            <button className="btn btn-sm" style={{background:"#f0f4ff",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalExtrato(m)} title="Ver extrato">📋</button>
-                            {canManage && <>
-                              <button className="btn btn-sm" style={{background:"#EEF2FF",color:"#4F46E5",border:"none",padding:"3px 7px"}} onClick={()=>setModalEdit(m)} title="Editar material">✏️</button>
-                              <button className="btn btn-sm" style={{background:"var(--vermelho-lt)",color:"var(--vermelho)",border:"none",padding:"3px 7px"}} onClick={()=>excluirMaterial(m)} title="Excluir material">🗑️</button>
-                            </>}
-                          </div>
                         </td>
                       </tr>
                     );
@@ -1482,6 +1470,74 @@ export default function MateriaisGlobal() {
       {modalNovo && <NovoMaterialModal onClose={()=>setModalNovo(false)} addToast={addToast}/>}
       {modalEdit && <NovoMaterialModal material={modalEdit} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
       {modalExtrato && <ExtratoModal item={modalExtrato} movs={movs} onClose={()=>setModalExtrato(null)}/>}
+
+      {menuAcoes && (
+        <>
+          <div style={{position:"fixed",inset:0,zIndex:1999}} onClick={()=>setMenuAcoes(null)}/>
+          <div style={{
+            position:"fixed",
+            left: Math.min(menuAcoes.x, window.innerWidth-180),
+            top: Math.min(menuAcoes.y, window.innerHeight-240),
+            zIndex:2000,
+            background:"var(--card)",
+            border:"1px solid var(--border)",
+            borderRadius:10,
+            boxShadow:"0 8px 32px rgba(0,0,0,0.18)",
+            minWidth:170,
+            padding:"6px 0",
+          }}>
+            <div style={{padding:"6px 14px 8px",borderBottom:"1px solid var(--border)",fontSize:12,fontWeight:700,color:"var(--cinza-med)",letterSpacing:0.5}}>
+              {menuAcoes.item.nome}
+            </div>
+            {canEdit && (
+              <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"var(--verde)",textAlign:"left"}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}
+                onClick={()=>{setModalMov({item:menuAcoes.item,tipo:"entrada"});setMenuAcoes(null);}}>
+                <span style={{fontSize:18}}>📥</span> Registrar entrada
+              </button>
+            )}
+            {canEdit && (
+              <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"var(--vermelho)",textAlign:"left"}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}
+                onClick={()=>{setModalMov({item:menuAcoes.item,tipo:"saida"});setMenuAcoes(null);}}>
+                <span style={{fontSize:18}}>📤</span> Registrar saída
+              </button>
+            )}
+            <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"#4F46E5",textAlign:"left"}}
+              onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
+              onMouseLeave={e=>e.currentTarget.style.background="none"}
+              onClick={()=>{setModalExtrato(menuAcoes.item);setMenuAcoes(null);}}>
+              <span style={{fontSize:18}}>📋</span> Ver extrato
+            </button>
+            {canManage && (
+              <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"var(--texto)",textAlign:"left"}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}
+                onClick={()=>{setModalEdit(menuAcoes.item);setMenuAcoes(null);}}>
+                <span style={{fontSize:18}}>✏️</span> Editar material
+              </button>
+            )}
+            {menuAcoes.item.imagemReferencia && (
+              <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"var(--texto)",textAlign:"left"}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--cinza-lt)"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}
+                onClick={()=>{window.open(menuAcoes.item.imagemReferencia,"_blank");setMenuAcoes(null);}}>
+                <span style={{fontSize:18}}>🖼️</span> Ver imagem
+              </button>
+            )}
+            {canManage && (
+              <button style={{display:"flex",alignItems:"center",gap:10,width:"100%",padding:"9px 16px",background:"none",border:"none",cursor:"pointer",fontSize:13,color:"var(--vermelho)",textAlign:"left",borderTop:"1px solid var(--border)",marginTop:4}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--vermelho-lt)"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}
+                onClick={()=>{excluirMaterial(menuAcoes.item);setMenuAcoes(null);}}>
+                <span style={{fontSize:18}}>🗑️</span> Excluir
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
