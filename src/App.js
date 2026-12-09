@@ -77,12 +77,6 @@ const MENU = [
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
     { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"] },
-    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"] },
-    { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"] },
-    { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"] },
-    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"] },
-    { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"] },
-    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"] },
   ]},
 ];
 
@@ -434,10 +428,6 @@ function AppShell() {
             <Route path="/sla/config"             element={<SLAConfig/>}/>
             <Route path="/checklist-templates"    element={<ChecklistTemplates/>}/>
             <Route path="/ponto"             element={<PontoEletronico/>}/>
-            <Route path="/garantias"         element={<Garantias/>}/>
-            <Route path="/bi"               element={<BITendencias/>}/>
-            <Route path="/analistas"         element={<AnalistasContatos/>}/>
-            <Route path="/audit-log"        element={<AuditLog/>}/>
             <Route path="/seed"               element={<SeedPage/>}/>
             <Route path="*"                   element={<NotFound/>}/>
           </Routes>
