@@ -58,10 +58,19 @@ function Lightbox({ fotos, startIdx, onClose }) {
   const next = useCallback(() => setIdx(i => Math.min(fotos.length - 1, i + 1)), [fotos.length]);
 
   useEffect(() => {
-    // Trava scroll da página enquanto lightbox está aberto
-    const prev = document.body.style.overflow;
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    document.documentElement.style.overflow = "hidden";
+    const stopScroll = e => e.preventDefault();
+    document.addEventListener("touchmove", stopScroll, { passive: false });
+    document.addEventListener("wheel", stopScroll, { passive: false });
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+      document.removeEventListener("touchmove", stopScroll);
+      document.removeEventListener("wheel", stopScroll);
+    };
   }, []);
 
   useEffect(() => {
