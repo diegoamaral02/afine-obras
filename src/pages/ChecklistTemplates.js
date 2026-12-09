@@ -49,7 +49,7 @@ function TemplateModal({ template, onClose, addToast }) {
       await setDoc(doc(db, "checklist_templates", id), {
         id,
         tipoServico: ts,
-        itens: itensValidos.map(it => ({ id: it.id, texto: it.texto.trim(), obrigatorio: !!it.obrigatorio })),
+        itens: itensValidos.map((it, idx) => ({ id: it.id || String(idx + 1), texto: it.texto.trim(), obrigatorio: !!it.obrigatorio })),
         updatedAt: new Date().toISOString(),
       });
       addToast(isNovo ? "Template criado!" : "Template atualizado!");
