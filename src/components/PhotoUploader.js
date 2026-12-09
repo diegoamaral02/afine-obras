@@ -63,6 +63,13 @@ function Lightbox({ fotos, startIdx, onClose }) {
   const next = useCallback(() => setIdx(i => Math.min(fotos.length - 1, i + 1)), [fotos.length]);
 
   useEffect(() => {
+    // Trava scroll da página enquanto lightbox está aberto
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  useEffect(() => {
     function onKey(e) {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") prev();
