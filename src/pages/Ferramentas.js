@@ -130,9 +130,77 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
   );
 }
 
+// ─── Pad de assinatura ───────────────────────────────────────────────────────
+function SignaturePad({ onChange }) {
+  const canvasRef = React.useRef();
+  const drawing   = React.useRef(false);
+  const [signed, setSigned] = React.useState(false);
+
+  function getPos(e, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const src  = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  }
+
+  function start(e) {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const { x, y } = getPos(e, canvas);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    drawing.current = true;
+  }
+
+  function move(e) {
+    e.preventDefault();
+    if (!drawing.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const { x, y } = getPos(e, canvas);
+    ctx.lineWidth   = 2;
+    ctx.lineCap     = "round";
+    ctx.strokeStyle = "#1a1a1a";
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setSigned(true);
+    onChange(canvas.toDataURL("image/png"));
+  }
+
+  function end() { drawing.current = false; }
+
+  function clear() {
+    const canvas = canvasRef.current;
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    setSigned(false);
+    onChange(null);
+  }
+
+  return (
+    <div>
+      <div style={{position:"relative",border:"1px solid var(--border)",borderRadius:8,background:"#fff",overflow:"hidden"}}>
+        <canvas ref={canvasRef} width={460} height={110} style={{display:"block",width:"100%",height:110,cursor:"crosshair",touchAction:"none"}}
+          onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
+          onTouchStart={start} onTouchMove={move} onTouchEnd={end}/>
+        {!signed && (
+          <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none",color:"#aaa",fontSize:13}}>
+            Assine aqui
+          </div>
+        )}
+      </div>
+      <div style={{display:"flex",justifyContent:"flex-end",marginTop:4}}>
+        <button type="button" onClick={clear} style={{fontSize:11,color:"var(--cinza-med)",background:"none",border:"none",cursor:"pointer",padding:"2px 6px"}}>
+          🗑 Limpar assinatura
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Modal de alocação ───────────────────────────────────────────────────────
 function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
+  const nomeLogado = userProfile?.nome || currentUser?.email || "—";
   const [form, setForm] = useState({
     tipoDestino:   "obra",
     destinoId:     "",
@@ -141,6 +209,8 @@ function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
     dataDevolucao: "",
     observacao:    "",
   });
+  const [assinaturaRetirada, setAssinaturaRetirada] = useState(null);
+  const [assinaturaLiberacao, setAssinaturaLiberacao] = useState(null);
   const [saving, setSaving] = useState(false);
   const set = (f,v) => setForm(p=>({...p,[f]:v}));
 
@@ -155,18 +225,20 @@ function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
       const destino = listaDestino.find(o=>o.id===form.destinoId);
       const destinoNome = destino?.nome || destino?.titulo || "—";
       const alocacao = {
-        tipoDestino:   form.tipoDestino,
-        destinoId:     form.destinoId,
+        tipoDestino:          form.tipoDestino,
+        destinoId:            form.destinoId,
         destinoNome,
-        // compatibilidade com campo legado "obraNome"
-        obraNome:      destinoNome,
-        responsavel:   form.responsavel,
-        dataRetirada:  form.dataRetirada,
-        dataDevolucao: form.dataDevolucao,
-        observacao:    form.observacao,
-        renovacoes:    0,
-        alocadoPor:    userProfile?.nome || currentUser?.email || "—",
-        alocadoEm:     new Date().toISOString(),
+        obraNome:             destinoNome,
+        responsavel:          form.responsavel,
+        assinaturaRetirada:   assinaturaRetirada  || null,
+        liberadoPor:          nomeLogado,
+        assinaturaLiberacao:  assinaturaLiberacao || null,
+        dataRetirada:         form.dataRetirada,
+        dataDevolucao:        form.dataDevolucao,
+        observacao:           form.observacao,
+        renovacoes:           0,
+        alocadoPor:           nomeLogado,
+        alocadoEm:            new Date().toISOString(),
       };
       await addDoc(collection(db,"ferramentas",ferramenta.id,"historico"), alocacao);
       await updateDoc(doc(db,"ferramentas",ferramenta.id), {
@@ -210,6 +282,18 @@ function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
       </div>
       <div className="form-group"><label className="required">Responsável pela retirada</label>
         <input value={form.responsavel} onChange={e=>set("responsavel",e.target.value)} placeholder="Nome completo"/>
+      </div>
+      <div className="form-group">
+        <label>Assinatura — responsável pela retirada</label>
+        <SignaturePad onChange={setAssinaturaRetirada}/>
+      </div>
+      <div className="form-group">
+        <label>Responsável pela liberação</label>
+        <input value={nomeLogado} disabled style={{background:"var(--cinza-lt)",color:"var(--cinza-med)",cursor:"not-allowed"}}/>
+      </div>
+      <div className="form-group">
+        <label>Assinatura — responsável pela liberação</label>
+        <SignaturePad onChange={setAssinaturaLiberacao}/>
       </div>
       <div className="form-grid">
         <div className="form-group"><label>Data de retirada</label>
