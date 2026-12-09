@@ -580,6 +580,7 @@ function NovoMaterialModal({ onClose, addToast, material }) {
     estoqueMin:   material?.estoqueMin   ?? 0,
     saldo:        material?.saldo        ?? 0,
     fornecedor:   material?.fornecedor   || "",
+    codigoRef:    material?.codigoRef    || "",
     custoUnitario:material?.custoUnitario|| "",
     localizacao:  material?.localizacao  || "",
     validade:     material?.validade     || "",
@@ -630,6 +631,7 @@ function NovoMaterialModal({ onClose, addToast, material }) {
     setSaving(true);
     const extraFields = {
       fornecedor:    form.fornecedor    || "",
+      codigoRef:     form.codigoRef     || "",
       custoUnitario: Number(form.custoUnitario) || 0,
       localizacao:   form.localizacao   || "",
       validade:      form.validade      || "",
@@ -697,6 +699,11 @@ function NovoMaterialModal({ onClose, addToast, material }) {
           <div className="form-group"><label>Fornecedor padrão</label>
             <input value={form.fornecedor} onChange={e=>set("fornecedor",e.target.value)} placeholder="Ex: Leroy Merlin"/>
           </div>
+          <div className="form-group"><label>Código de referência <span style={{fontSize:11,color:"#aaa",fontWeight:400}}>(opcional)</span></label>
+            <input value={form.codigoRef} onChange={e=>set("codigoRef",e.target.value)} placeholder="Ex: CAB-RJ45-01"/>
+          </div>
+        </div>
+        <div className="form-grid">
           <div className="form-group"><label>Custo unitário (R$)</label>
             <input type="number" step="0.01" min="0" value={form.custoUnitario} onChange={e=>set("custoUnitario",e.target.value)} placeholder="0,00"/>
           </div>
