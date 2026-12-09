@@ -53,9 +53,18 @@ function Lightbox({ fotos, startIdx, onClose }) {
   const [idx, setIdx] = useState(startIdx);
   const foto = fotos[idx];
   const src = foto?.url || foto?.base64;
+  const thumbsRef  = useRef(null);
+  const activeThumbRef = useRef(null);
 
   const prev = useCallback(() => setIdx(i => Math.max(0, i - 1)), []);
   const next = useCallback(() => setIdx(i => Math.min(fotos.length - 1, i + 1)), [fotos.length]);
+
+  // Centraliza a miniatura ativa no scroll horizontal sempre que idx muda
+  useEffect(() => {
+    if (activeThumbRef.current && thumbsRef.current) {
+      activeThumbRef.current.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [idx]);
 
   useEffect(() => {
     const prevBody = document.body.style.overflow;
@@ -169,17 +178,20 @@ function Lightbox({ fotos, startIdx, onClose }) {
 
       {/* miniaturas */}
       {fotos.length > 1 && (
-        <div style={{
+        <div ref={thumbsRef} style={{
           position:"absolute", bottom:0, left:0, right:0,
           display:"flex", gap:6, overflowX:"auto", padding:"10px 16px",
-          background:"rgba(0,0,0,0.6)", justifyContent:"center",
+          background:"rgba(0,0,0,0.6)",
+          scrollbarWidth:"none",
         }} onClick={e=>e.stopPropagation()}>
           {fotos.map((f,i)=>(
-            <img key={i} src={f.url||f.base64} alt=""
+            <img key={i} ref={i===idx ? activeThumbRef : null}
+              src={f.url||f.base64} alt=""
               onClick={()=>setIdx(i)}
               style={{width:48,height:48,objectFit:"cover",borderRadius:6,cursor:"pointer",flexShrink:0,
                 border: i===idx ? "2px solid #F5C800" : "2px solid transparent",
-                opacity: i===idx ? 1 : 0.6}}/>
+                opacity: i===idx ? 1 : 0.6,
+                transition:"opacity .15s,border .15s"}}/>
           ))}
         </div>
       )}
