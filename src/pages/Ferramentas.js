@@ -6,6 +6,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
+import Modal from "../components/Modal";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 const hoje = () => new Date().toISOString().split("T")[0];
@@ -50,28 +51,6 @@ function fmt(d) {
   return `${day}/${m}/${y}`;
 }
 
-// ─── Modal genérico ──────────────────────────────────────────────────────────
-function Modal({ title, onClose, children, footer, wide }) {
-  useEffect(()=>{
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return ()=>{ document.body.style.overflow = prev; };
-  },[]);
-  return (
-    <div style={{position:"fixed",inset:0,zIndex:3000,background:"rgba(0,0,0,0.65)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(2px)"}}
-      onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
-      <div style={{background:"var(--card)",borderRadius:20,width:"100%",maxWidth:wide?720:500,maxHeight:"92vh",overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,.5)"}}>
-        <div style={{padding:"20px 24px 14px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between",background:"var(--card)"}}>
-          <span style={{fontWeight:800,fontSize:17}}>{title}</span>
-          <button onClick={onClose} style={{background:"var(--cinza-lt)",border:"none",width:32,height:32,borderRadius:"50%",fontSize:16,cursor:"pointer",color:"var(--text)",display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
-        </div>
-        <div style={{padding:"20px 24px",flex:1,overflowY:"auto"}}>{children}</div>
-        {footer && <div style={{padding:"14px 24px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:10,background:"var(--card)"}}>{footer}</div>}
-      </div>
-    </div>
-  );
-}
-
 // ─── Cadastro / Edição de ferramenta ────────────────────────────────────────
 function FerramModal({ ferramenta, obras, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
@@ -114,60 +93,38 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
     setSaving(false);
   }
 
-  const secStyle = {fontSize:11,fontWeight:700,color:"var(--cinza-med)",textTransform:"uppercase",letterSpacing:.6,marginBottom:8,marginTop:4};
   return (
     <Modal title={editando?"✏️ Editar ferramenta":"🔨 Cadastrar ferramenta"} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose} style={{minWidth:90}}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving} style={{minWidth:90}}>{saving?"Salvando...":"Salvar"}</button></>}>
-      <div style={{display:"flex",flexDirection:"column",gap:0}}>
-
-        {/* Identificação */}
-        <div style={secStyle}>Identificação</div>
-        <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:18}}>
-          <div className="form-group" style={{margin:0}}>
-            <label className="required" style={{fontWeight:600}}>Nome da ferramenta</label>
-            <input value={form.nome} onChange={e=>set("nome",e.target.value)} placeholder="Ex: Furadeira de impacto" style={{fontSize:14}}/>
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-            <div className="form-group" style={{margin:0}}>
-              <label style={{fontWeight:600}}>Categoria</label>
-              <select value={form.categoria} onChange={e=>set("categoria",e.target.value)}>
-                <option value="">Selecionar...</option>
-                {CATEGORIAS.map(c=><option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div className="form-group" style={{margin:0}}>
-              <label style={{fontWeight:600}}>Código interno</label>
-              <input value={form.codigo} onChange={e=>set("codigo",e.target.value)} placeholder="Ex: FERR-001"/>
-            </div>
-          </div>
+      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"Salvar"}</button></>}>
+      <div className="form-group">
+        <label className="required">Nome da ferramenta</label>
+        <input value={form.nome} onChange={e=>set("nome",e.target.value)} placeholder="Ex: Furadeira de impacto"/>
+      </div>
+      <div className="form-grid">
+        <div className="form-group"><label>Categoria</label>
+          <select value={form.categoria} onChange={e=>set("categoria",e.target.value)}>
+            <option value="">Selecionar...</option>
+            {CATEGORIAS.map(c=><option key={c}>{c}</option>)}
+          </select>
         </div>
-
-        {/* Especificações */}
-        <div style={secStyle}>Especificações</div>
-        <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:18}}>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-            <div className="form-group" style={{margin:0}}>
-              <label style={{fontWeight:600}}>Marca</label>
-              <input value={form.marca} onChange={e=>set("marca",e.target.value)} placeholder="Ex: Bosch"/>
-            </div>
-            <div className="form-group" style={{margin:0}}>
-              <label style={{fontWeight:600}}>Modelo</label>
-              <input value={form.modelo} onChange={e=>set("modelo",e.target.value)} placeholder="Ex: GSB 20-2"/>
-            </div>
-          </div>
-          <div className="form-group" style={{margin:0}}>
-            <label style={{fontWeight:600}}>Número de série</label>
-            <input value={form.numeroserie} onChange={e=>set("numeroserie",e.target.value)} placeholder="Ex: SN123456"/>
-          </div>
+        <div className="form-group"><label>Código interno</label>
+          <input value={form.codigo} onChange={e=>set("codigo",e.target.value)} placeholder="Ex: FERR-001"/>
         </div>
-
-        {/* Observação */}
-        <div style={secStyle}>Observação</div>
-        <div className="form-group" style={{margin:0}}>
-          <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={3}
-            placeholder="Estado de conservação, acessórios incluídos, etc."
-            style={{resize:"vertical",fontSize:13}}/>
+      </div>
+      <div className="form-grid">
+        <div className="form-group"><label>Marca</label>
+          <input value={form.marca} onChange={e=>set("marca",e.target.value)} placeholder="Ex: Bosch"/>
         </div>
+        <div className="form-group"><label>Modelo</label>
+          <input value={form.modelo} onChange={e=>set("modelo",e.target.value)} placeholder="Ex: GSB 20-2"/>
+        </div>
+      </div>
+      <div className="form-group"><label>Número de série</label>
+        <input value={form.numeroserie} onChange={e=>set("numeroserie",e.target.value)} placeholder="Ex: SN123456"/>
+      </div>
+      <div className="form-group"><label>Observação</label>
+        <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={3}
+          placeholder="Estado de conservação, acessórios incluídos..."/>
       </div>
     </Modal>
   );
@@ -221,31 +178,29 @@ function AlocarModal({ ferramenta, obras, onClose, addToast }) {
   return (
     <Modal title="📤 Alocar ferramenta" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Alocando...":"Alocar"}</button></>}>
-      <div style={{background:"var(--cinza-lt)",borderRadius:10,padding:"10px 14px",marginBottom:12}}>
+      <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:"10px 14px",marginBottom:16}}>
         <div style={{fontWeight:700,fontSize:14}}>{ferramenta.nome}</div>
         {ferramenta.codigo && <div style={{fontSize:12,color:"var(--cinza-med)"}}>{ferramenta.codigo}</div>}
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        <div className="form-group"><label className="required">Obra de destino</label>
-          <select value={form.obraId} onChange={e=>set("obraId",e.target.value)}>
-            <option value="">Selecionar obra...</option>
-            {obras.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
-          </select>
+      <div className="form-group"><label className="required">Obra de destino</label>
+        <select value={form.obraId} onChange={e=>set("obraId",e.target.value)}>
+          <option value="">Selecionar obra...</option>
+          {obras.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
+        </select>
+      </div>
+      <div className="form-group"><label className="required">Responsável pela retirada</label>
+        <input value={form.responsavel} onChange={e=>set("responsavel",e.target.value)} placeholder="Nome completo"/>
+      </div>
+      <div className="form-grid">
+        <div className="form-group"><label>Data de retirada</label>
+          <input type="date" value={form.dataRetirada} onChange={e=>set("dataRetirada",e.target.value)}/>
         </div>
-        <div className="form-group"><label className="required">Responsável pela retirada</label>
-          <input value={form.responsavel} onChange={e=>set("responsavel",e.target.value)} placeholder="Nome completo"/>
+        <div className="form-group"><label className="required">Devolução prevista</label>
+          <input type="date" value={form.dataDevolucao} onChange={e=>set("dataDevolucao",e.target.value)} min={form.dataRetirada}/>
         </div>
-        <div className="form-grid">
-          <div className="form-group"><label>Data de retirada</label>
-            <input type="date" value={form.dataRetirada} onChange={e=>set("dataRetirada",e.target.value)}/>
-          </div>
-          <div className="form-group"><label className="required">Devolução prevista</label>
-            <input type="date" value={form.dataDevolucao} onChange={e=>set("dataDevolucao",e.target.value)} min={form.dataRetirada}/>
-          </div>
-        </div>
-        <div className="form-group"><label>Observação</label>
-          <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={2} placeholder="Acessórios entregues, condições especiais..."/>
-        </div>
+      </div>
+      <div className="form-group"><label>Observação</label>
+        <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={2} placeholder="Acessórios entregues, condições especiais..."/>
       </div>
     </Modal>
   );
@@ -285,19 +240,17 @@ function DevolverModal({ ferramenta, onClose, addToast }) {
   return (
     <Modal title="📥 Registrar devolução" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"Confirmar devolução"}</button></>}>
-      <div style={{background:"var(--cinza-lt)",borderRadius:10,padding:"12px 14px",marginBottom:12,display:"flex",flexDirection:"column",gap:4}}>
-        <div style={{fontWeight:700}}>{ferramenta.nome}</div>
-        <div style={{fontSize:12,color:"var(--cinza-med)"}}>Alocada para: <strong>{aloc?.obraNome}</strong></div>
-        <div style={{fontSize:12,color:"var(--cinza-med)"}}>Responsável: <strong>{aloc?.responsavel}</strong></div>
-        <div style={{fontSize:12,color:"var(--cinza-med)"}}>Retirada em: <strong>{fmt(aloc?.dataRetirada)}</strong> · Prev. devolução: <strong>{fmt(aloc?.dataDevolucao)}</strong></div>
+      <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:"12px 14px",marginBottom:16,display:"flex",flexDirection:"column",gap:3,fontSize:13}}>
+        <div style={{fontWeight:700,fontSize:14}}>{ferramenta.nome}</div>
+        <div style={{color:"var(--cinza-med)"}}>Obra: <strong>{aloc?.obraNome}</strong></div>
+        <div style={{color:"var(--cinza-med)"}}>Responsável: <strong>{aloc?.responsavel}</strong></div>
+        <div style={{color:"var(--cinza-med)"}}>Retirada: <strong>{fmt(aloc?.dataRetirada)}</strong> · Devolução prevista: <strong>{fmt(aloc?.dataDevolucao)}</strong></div>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        <div className="form-group"><label>Data de devolução efetiva</label>
-          <input type="date" value={form.dataDevolvida} onChange={e=>set("dataDevolvida",e.target.value)}/>
-        </div>
-        <div className="form-group"><label>Observação</label>
-          <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={2} placeholder="Estado na devolução, itens devolvidos..."/>
-        </div>
+      <div className="form-group"><label>Data de devolução efetiva</label>
+        <input type="date" value={form.dataDevolvida} onChange={e=>set("dataDevolvida",e.target.value)}/>
+      </div>
+      <div className="form-group"><label>Observação</label>
+        <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={2} placeholder="Estado na devolução, itens devolvidos..."/>
       </div>
     </Modal>
   );
@@ -336,18 +289,16 @@ function RenovarModal({ ferramenta, onClose, addToast }) {
   return (
     <Modal title="🔄 Renovar prazo de devolução" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Renovando...":"Renovar"}</button></>}>
-      <div style={{background:"var(--cinza-lt)",borderRadius:10,padding:"12px 14px",marginBottom:12,fontSize:13}}>
-        <div style={{fontWeight:700,marginBottom:4}}>{ferramenta.nome}</div>
+      <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:"12px 14px",marginBottom:16,fontSize:13}}>
+        <div style={{fontWeight:700,fontSize:14,marginBottom:4}}>{ferramenta.nome}</div>
         <div>Prazo atual: <strong style={{color:"var(--vermelho)"}}>{fmt(aloc?.dataDevolucao)}</strong></div>
         <div>Renovações anteriores: <strong>{aloc?.renovacoes || 0}</strong></div>
       </div>
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        <div className="form-group"><label className="required">Nova data de devolução</label>
-          <input type="date" value={novaData} onChange={e=>setNovaData(e.target.value)} min={hoje()}/>
-        </div>
-        <div className="form-group"><label>Motivo da renovação</label>
-          <textarea value={motivo} onChange={e=>setMotivo(e.target.value)} rows={2} placeholder="Ex: Obra prorrogada, serviço ainda em andamento..."/>
-        </div>
+      <div className="form-group"><label className="required">Nova data de devolução</label>
+        <input type="date" value={novaData} onChange={e=>setNovaData(e.target.value)} min={hoje()}/>
+      </div>
+      <div className="form-group"><label>Motivo da renovação</label>
+        <textarea value={motivo} onChange={e=>setMotivo(e.target.value)} rows={2} placeholder="Ex: Obra prorrogada, serviço ainda em andamento..."/>
       </div>
     </Modal>
   );
@@ -362,7 +313,7 @@ function HistoricoModal({ ferramenta, onClose }) {
   }, [ferramenta.id]);
 
   return (
-    <Modal title={`📋 Histórico — ${ferramenta.nome}`} onClose={onClose} wide>
+    <Modal title={`📋 Histórico — ${ferramenta.nome}`} onClose={onClose}>
       {historico.length === 0
         ? <p style={{color:"var(--cinza-med)",textAlign:"center",padding:24}}>Nenhuma alocação registrada.</p>
         : <div style={{display:"flex",flexDirection:"column",gap:10}}>
