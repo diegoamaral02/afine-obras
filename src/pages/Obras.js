@@ -234,11 +234,29 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
       return (d.fotos||[]).length>=MIN_FOTOS_ITEM_DESCARACT;
     }).length +
     PERGUNTAS_COLETAS.filter(item=>checklistDescaract[item]?.avaliacao).length;
-  function adicionarMaterial() {
+  async function adicionarMaterial() {
     if(!matNome.trim()||!matQtd){alert("Informe nome e quantidade.");return;}
     const qtd = Number(matQtd);
     setForm(p=>({...p,materiais:[...p.materiais,{nome:matNome,qtd,un:matUn}]}));
     lancarSaidaEstoque(matNome, qtd, matUn, "execucao_obra_avulso");
+    // Cria cotação automática em Compras
+    try {
+      await addComAuditoria("compras", {
+        titulo:       `${matNome} — ${obra?.nome || "Obra"}`,
+        demandaTipo:  "obra",
+        demandaId:    obra?.id || null,
+        demandaNome:  obra?.nome || "",
+        urgencia:     "normal",
+        obs:          "Gerado automaticamente a partir de material utilizado na obra.",
+        itens:        [{ nome: matNome, qtd, un: matUn }],
+        status:       "COTAÇÃO",
+        autorNome:    nomeUser,
+        autorId:      currentUser?.uid || null,
+        atorSolicitacao: nomeUser,
+        solicitadoEm: new Date().toISOString(),
+        updatedAt:    new Date().toISOString(),
+      }, currentUser?.uid, nomeUser);
+    } catch(e) { /* silencioso — não bloqueia */ }
     setMatNome("");setMatQtd("");
   }
 

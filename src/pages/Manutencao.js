@@ -201,9 +201,28 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     else window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");
   }
 
-  function adicionarMaterial() {
+  async function adicionarMaterial() {
     if(!matNome.trim()||!matQtd){alert("Informe nome e quantidade.");return;}
-    setForm(p=>({...p,materiais:[...p.materiais,{nome:matNome,qtd:Number(matQtd),un:matUn}]}));
+    const qtd = Number(matQtd);
+    setForm(p=>({...p,materiais:[...p.materiais,{nome:matNome,qtd,un:matUn}]}));
+    // Cria cotação automática em Compras
+    try {
+      await addComAuditoria("compras", {
+        titulo:       `${matNome} — ${form.titulo || "Manutenção"}`,
+        demandaTipo:  "manutencao",
+        demandaId:    manut?.id || null,
+        demandaNome:  form.titulo || manut?.titulo || "",
+        urgencia:     "normal",
+        obs:          "Gerado automaticamente a partir de material utilizado na manutenção.",
+        itens:        [{ nome: matNome, qtd, un: matUn }],
+        status:       "COTAÇÃO",
+        autorNome:    nomeUser,
+        autorId:      uid || null,
+        atorSolicitacao: nomeUser,
+        solicitadoEm: new Date().toISOString(),
+        updatedAt:    new Date().toISOString(),
+      }, uid, nomeUser);
+    } catch(e) { /* silencioso — não bloqueia */ }
     setMatNome("");setMatQtd("");
   }
 
