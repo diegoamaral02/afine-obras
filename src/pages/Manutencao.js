@@ -137,9 +137,14 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     materiais:    manut?.materiais    || [],
     semMaterial:       manut?.semMaterial       || false,
     motivoSemMaterial: manut?.motivoSemMaterial || "",
-    valorServico: manut?.valorServico || "",
-    inicioExecucao: manut?.inicioExecucao || "",
-    fimExecucao:    manut?.fimExecucao    || "",
+    valorServico:     manut?.valorServico     || "",
+    inicioExecucao:   manut?.inicioExecucao   || "",
+    fimExecucao:      manut?.fimExecucao      || "",
+    // Financeiro
+    orcamentoEnviado: manut?.orcamentoEnviado || "NÃO",
+    valorOrcamento:   manut?.valorOrcamento   || "",
+    dataOrcamento:    manut?.dataOrcamento    || "",
+    relatorioEnviado: manut?.relatorioEnviado || "NÃO",
   });
   const [impostoPercent, setImpostoPercent] = useState(manut?.impostoPercent || "");
   const [custoMaoDeObra, setCustoMaoDeObra] = useState(0);
@@ -154,6 +159,17 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   const [matUn,       setMatUn]       = useState("un");
   const [templateInfo, setTemplateInfo] = useState(null); // { tipoServico, itens }
   const [termoChavesModelo, setTermoChavesModelo] = useState("afine"); // "afine" | "bradesco"
+  const [despesasManut, setDespesasManut] = useState([]);
+
+  // Busca despesas vinculadas a esta manutenção
+  useEffect(()=>{
+    if(!manut?.id) return;
+    const q = query(collection(db,"despesas"), where("obraId","==",manut.id));
+    const unsub = onSnapshot(q, snap=>{
+      setDespesasManut(snap.docs.map(d=>({id:d.id,...d.data()})));
+    },()=>{});
+    return ()=>unsub();
+  },[manut?.id]); // eslint-disable-line
 
   // Busca template de checklist quando form.tipo muda
   useEffect(()=>{
@@ -353,10 +369,11 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 
   const PASSOS = isCampo
     ? [...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"]
-    : ["Dados","Endereço",...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"];
+    : ["Dados","Endereço","Financeiro",...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"];
   const PASSO_BASE = isCampo ? 3 : 1;
   const passoVisual = passo - PASSO_BASE + 1;
   const totalPassos = PASSOS.length;
+  const P_FIN    = !isCampo ? (PASSO_BASE + PASSOS.indexOf("Financeiro")) : -1;
   const P_CUSTOS = !isExternoUser ? (PASSO_BASE + PASSOS.indexOf("Custos")) : -1;
   const P_MAT    = PASSO_BASE + PASSOS.indexOf("Materiais");
   const P_FOTOS  = PASSO_BASE + PASSOS.indexOf("Fotos & Checklist");
@@ -636,6 +653,64 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
               <div style={{fontSize:12,color:"#185FA5",marginBottom:8}}>📍 {enderecoCompleto()}</div>
               <button className="btn btn-primary" onClick={abrirNavegacao} style={{fontSize:12}}>🗺️ Abrir navegação</button>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ── PASSO FINANCEIRO ──────────────────────────────────── */}
+      {passo===P_FIN && (
+        <div style={{display:"flex",flexDirection:"column",gap:14}}>
+          <div className="form-grid">
+            <div className="form-group"><label>Orçamento enviado?</label>
+              <select value={form.orcamentoEnviado} onChange={e=>set("orcamentoEnviado",e.target.value)}>
+                {["NÃO","SIM","PENDENTE"].map(s=><option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label>Valor do orçamento (R$)</label>
+              <input type="number" value={form.valorOrcamento} onChange={e=>set("valorOrcamento",e.target.value)} placeholder="0,00"/>
+            </div>
+            <div className="form-group"><label>Data do orçamento</label>
+              <input type="date" value={form.dataOrcamento} onChange={e=>set("dataOrcamento",e.target.value)}/>
+            </div>
+            <div className="form-group"><label>Relatório enviado?</label>
+              <select value={form.relatorioEnviado} onChange={e=>set("relatorioEnviado",e.target.value)}>
+                {["NÃO","SIM","PENDENTE"].map(s=><option key={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
+          {form.valorOrcamento && (
+            <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13}}>
+              💰 Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
+            </div>
+          )}
+          <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Despesas vinculadas a esta manutenção</div>
+          {despesasManut.length===0 ? (
+            <div style={{fontSize:12,color:"#7A7A7A"}}>Nenhuma despesa lançada com esta manutenção como centro de custo ainda.</div>
+          ) : (
+            <>
+              <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:12,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <span style={{fontSize:13,color:"#4A4A4A"}}>Total de {despesasManut.length} despesa(s)</span>
+                <strong style={{fontSize:18,color:"var(--vermelho)"}}>
+                  R$ {despesasManut.reduce((s,d)=>s+(d.valor||0),0).toLocaleString("pt-BR",{minimumFractionDigits:2})}
+                </strong>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Data</th><th>Descrição</th><th>Funcionário</th><th style={{textAlign:"right"}}>Valor</th></tr></thead>
+                  <tbody>
+                    {despesasManut.sort((a,b)=>(b.data||"").localeCompare(a.data||"")).slice(0,10).map(d=>(
+                      <tr key={d.id}>
+                        <td style={{fontSize:12}}>{d.data?.split("-").reverse().join("/")}</td>
+                        <td style={{fontSize:12}}>{d.descricao}</td>
+                        <td style={{fontSize:12}}>{d.funcionarioNome||"–"}</td>
+                        <td style={{textAlign:"right",fontWeight:600,fontSize:12}}>R$ {Number(d.valor||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {despesasManut.length>10 && <div style={{fontSize:11,color:"#7A7A7A"}}>+{despesasManut.length-10} despesa(s) — veja todas em Financeiro → Despesas.</div>}
+            </>
           )}
         </div>
       )}
