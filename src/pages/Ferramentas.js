@@ -7,6 +7,7 @@ import {
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import AssinaturaDigital from "../components/AssinaturaDigital";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 const hoje = () => new Date().toISOString().split("T")[0];
@@ -130,115 +131,63 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
   );
 }
 
-// ─── Pad de assinatura ───────────────────────────────────────────────────────
-function SignaturePad({ onChange }) {
-  const canvasRef = React.useRef();
-  const drawing   = React.useRef(false);
-  const [signed, setSigned] = React.useState(false);
-
-  function getPos(e, canvas) {
-    const rect = canvas.getBoundingClientRect();
-    const src  = e.touches ? e.touches[0] : e;
-    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
-  }
-
-  function start(e) {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    const { x, y } = getPos(e, canvas);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    drawing.current = true;
-  }
-
-  function move(e) {
-    e.preventDefault();
-    if (!drawing.current) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    const { x, y } = getPos(e, canvas);
-    ctx.lineWidth   = 2;
-    ctx.lineCap     = "round";
-    ctx.strokeStyle = "#1a1a1a";
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    setSigned(true);
-    onChange(canvas.toDataURL("image/png"));
-  }
-
-  function end() { drawing.current = false; }
-
-  function clear() {
-    const canvas = canvasRef.current;
-    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-    setSigned(false);
-    onChange(null);
-  }
-
-  return (
-    <div>
-      <div style={{position:"relative",border:"1px solid var(--border)",borderRadius:8,background:"#fff",overflow:"hidden"}}>
-        <canvas ref={canvasRef} width={460} height={110} style={{display:"block",width:"100%",height:110,cursor:"crosshair",touchAction:"none"}}
-          onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
-          onTouchStart={start} onTouchMove={move} onTouchEnd={end}/>
-        {!signed && (
-          <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none",color:"#aaa",fontSize:13}}>
-            Assine aqui
-          </div>
-        )}
-      </div>
-      <div style={{display:"flex",justifyContent:"flex-end",marginTop:4}}>
-        <button type="button" onClick={clear} style={{fontSize:11,color:"var(--cinza-med)",background:"none",border:"none",cursor:"pointer",padding:"2px 6px"}}>
-          🗑 Limpar assinatura
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ─── Modal de alocação ───────────────────────────────────────────────────────
-function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
+function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
   const nomeLogado = userProfile?.nome || currentUser?.email || "—";
   const [form, setForm] = useState({
     tipoDestino:   "obra",
     destinoId:     "",
-    responsavel:   "",
+    responsavelId: "",
     dataRetirada:  hoje(),
     dataDevolucao: "",
     observacao:    "",
   });
-  const [assinaturaRetirada, setAssinaturaRetirada] = useState(null);
+  const [enderecoDestino, setEnderecoDestino] = useState(null);
+  const [assinaturaRetirada,  setAssinaturaRetirada]  = useState(null);
   const [assinaturaLiberacao, setAssinaturaLiberacao] = useState(null);
   const [saving, setSaving] = useState(false);
   const set = (f,v) => setForm(p=>({...p,[f]:v}));
 
   const listaDestino = form.tipoDestino === "obra" ? obras : manutencoes;
 
+  function onDestinoChange(id) {
+    set("destinoId", id);
+    if (!id) { setEnderecoDestino(null); return; }
+    const item = listaDestino.find(o=>o.id===id);
+    if (!item) { setEnderecoDestino(null); return; }
+    const end = [item.logradouro, item.numero, item.bairro, item.cidade, item.uf]
+      .filter(Boolean).join(", ");
+    setEnderecoDestino(end || null);
+  }
+
+  const responsavelSelecionado = equipe.find(e=>e.id===form.responsavelId);
+
   async function save() {
-    if (!form.destinoId)          { addToast("Selecione o destino.","error"); return; }
-    if (!form.responsavel.trim()) { addToast("Informe o responsável.","error"); return; }
-    if (!form.dataDevolucao)      { addToast("Informe a data de devolução prevista.","error"); return; }
+    if (!form.destinoId)       { addToast("Selecione o destino.","error"); return; }
+    if (!form.responsavelId)   { addToast("Selecione o responsável.","error"); return; }
+    if (!form.dataDevolucao)   { addToast("Informe a data de devolução prevista.","error"); return; }
     setSaving(true);
     try {
-      const destino = listaDestino.find(o=>o.id===form.destinoId);
+      const destino     = listaDestino.find(o=>o.id===form.destinoId);
       const destinoNome = destino?.nome || destino?.titulo || "—";
       const alocacao = {
-        tipoDestino:          form.tipoDestino,
-        destinoId:            form.destinoId,
+        tipoDestino:         form.tipoDestino,
+        destinoId:           form.destinoId,
         destinoNome,
-        obraNome:             destinoNome,
-        responsavel:          form.responsavel,
-        assinaturaRetirada:   assinaturaRetirada  || null,
-        liberadoPor:          nomeLogado,
-        assinaturaLiberacao:  assinaturaLiberacao || null,
-        dataRetirada:         form.dataRetirada,
-        dataDevolucao:        form.dataDevolucao,
-        observacao:           form.observacao,
-        renovacoes:           0,
-        alocadoPor:           nomeLogado,
-        alocadoEm:            new Date().toISOString(),
+        obraNome:            destinoNome,
+        enderecoDestino:     enderecoDestino || null,
+        responsavelId:       form.responsavelId,
+        responsavel:         responsavelSelecionado?.nome || "—",
+        assinaturaRetirada:  assinaturaRetirada  || null,
+        liberadoPor:         nomeLogado,
+        assinaturaLiberacao: assinaturaLiberacao || null,
+        dataRetirada:        form.dataRetirada,
+        dataDevolucao:       form.dataDevolucao,
+        observacao:          form.observacao,
+        renovacoes:          0,
+        alocadoPor:          nomeLogado,
+        alocadoEm:           new Date().toISOString(),
       };
       await addDoc(collection(db,"ferramentas",ferramenta.id,"historico"), alocacao);
       await updateDoc(doc(db,"ferramentas",ferramenta.id), {
@@ -255,16 +204,18 @@ function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
   return (
     <Modal title="📤 Alocar ferramenta" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Alocando...":"Alocar"}</button></>}>
+      {/* Ferramenta */}
       <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:"10px 14px",marginBottom:16}}>
         <div style={{fontWeight:700,fontSize:14}}>{ferramenta.nome}</div>
         {ferramenta.codigo && <div style={{fontSize:12,color:"var(--cinza-med)"}}>{ferramenta.codigo}</div>}
       </div>
+
       {/* Tipo de destino */}
       <div className="form-group"><label className="required">Tipo de destino</label>
         <div style={{display:"flex",gap:8}}>
           {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"]].map(([val,lbl])=>(
             <button key={val} type="button"
-              onClick={()=>set("tipoDestino",val) || set("destinoId","")}
+              onClick={()=>{ set("tipoDestino",val); set("destinoId",""); setEnderecoDestino(null); }}
               style={{flex:1,padding:"8px 0",borderRadius:8,border:`2px solid ${form.tipoDestino===val?"var(--amarelo)":"var(--border)"}`,
                 background:form.tipoDestino===val?"rgba(245,196,0,.12)":"var(--input)",
                 fontWeight:form.tipoDestino===val?700:400,cursor:"pointer",fontSize:13,color:"var(--text)"}}>
@@ -273,29 +224,51 @@ function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
           ))}
         </div>
       </div>
+
       <div className="form-group">
         <label className="required">{form.tipoDestino==="obra"?"Obra de destino":"Manutenção de destino"}</label>
-        <select value={form.destinoId} onChange={e=>set("destinoId",e.target.value)}>
+        <select value={form.destinoId} onChange={e=>onDestinoChange(e.target.value)}>
           <option value="">Selecionar...</option>
           {listaDestino.map(o=><option key={o.id} value={o.id}>{o.nome || o.titulo}</option>)}
         </select>
       </div>
+
+      {/* Endereço auto-preenchido */}
+      {enderecoDestino && (
+        <div style={{background:"rgba(24,95,165,.07)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:"8px 12px",fontSize:12,color:"#185FA5",marginBottom:12,display:"flex",alignItems:"center",gap:6}}>
+          📍 {enderecoDestino}
+        </div>
+      )}
+
+      {/* Responsável — vinculado a Equipe */}
       <div className="form-group"><label className="required">Responsável pela retirada</label>
-        <input value={form.responsavel} onChange={e=>set("responsavel",e.target.value)} placeholder="Nome completo"/>
+        <select value={form.responsavelId} onChange={e=>set("responsavelId",e.target.value)}>
+          <option value="">Selecionar funcionário/equipe...</option>
+          {equipe.map(f=><option key={f.id} value={f.id}>{f.nome}{f.cargo?` — ${f.cargo}`:""}</option>)}
+        </select>
       </div>
-      <div className="form-group">
-        <label>Assinatura — responsável pela retirada</label>
-        <SignaturePad onChange={setAssinaturaRetirada}/>
-      </div>
-      <div className="form-group">
+
+      <AssinaturaDigital
+        label="Assinatura — responsável pela retirada"
+        assinatura={assinaturaRetirada}
+        onChange={setAssinaturaRetirada}
+        opcional
+      />
+
+      {/* Liberação — usuário logado */}
+      <div className="form-group" style={{marginTop:12}}>
         <label>Responsável pela liberação</label>
         <input value={nomeLogado} disabled style={{background:"var(--cinza-lt)",color:"var(--cinza-med)",cursor:"not-allowed"}}/>
       </div>
-      <div className="form-group">
-        <label>Assinatura — responsável pela liberação</label>
-        <SignaturePad onChange={setAssinaturaLiberacao}/>
-      </div>
-      <div className="form-grid">
+
+      <AssinaturaDigital
+        label="Assinatura — responsável pela liberação"
+        assinatura={assinaturaLiberacao}
+        onChange={setAssinaturaLiberacao}
+        opcional
+      />
+
+      <div className="form-grid" style={{marginTop:12}}>
         <div className="form-group"><label>Data de retirada</label>
           <input type="date" value={form.dataRetirada} onChange={e=>set("dataRetirada",e.target.value)}/>
         </div>
@@ -450,6 +423,7 @@ export default function Ferramentas() {
   const [ferramentas, setFerramentas] = useState([]);
   const [obras, setObras]             = useState([]);
   const [manutencoes, setManutencoes] = useState([]);
+  const [equipe, setEquipe]           = useState([]);
   const [loading, setLoading]         = useState(true);
   const [toasts, setToasts]           = useState([]);
   const [busca, setBusca]             = useState("");
@@ -485,6 +459,7 @@ export default function Ferramentas() {
   useEffect(()=>{
     getDocs(query(collection(db,"obras"), orderBy("nome"))).then(snap=>setObras(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"manutencoes"), orderBy("titulo"))).then(snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    getDocs(query(collection(db,"equipe"), orderBy("nome"))).then(snap=>setEquipe(snap.docs.map(d=>({id:d.id,...d.data()}))));
   },[]);
 
   const lista = useMemo(()=>{
@@ -623,7 +598,7 @@ export default function Ferramentas() {
       {/* Modais */}
       {modalNovo     && <FerramModal obras={obras} onClose={()=>setModalNovo(false)} addToast={addToast}/>}
       {modalEdit     && <FerramModal ferramenta={modalEdit} obras={obras} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
-      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} manutencoes={manutencoes} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
+      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} manutencoes={manutencoes} equipe={equipe} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
       {modalDevolver && <DevolverModal ferramenta={modalDevolver} onClose={()=>setModalDevolver(null)} addToast={addToast}/>}
       {modalRenovar  && <RenovarModal ferramenta={modalRenovar} onClose={()=>setModalRenovar(null)} addToast={addToast}/>}
       {modalHistorico && <HistoricoModal ferramenta={modalHistorico} onClose={()=>setModalHistorico(null)}/>}
