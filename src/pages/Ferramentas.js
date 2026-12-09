@@ -1,7 +1,7 @@
 // src/pages/Ferramentas.js
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  collection, onSnapshot, query, orderBy, addDoc, updateDoc, doc,
+  collection, onSnapshot, query, orderBy, addDoc, updateDoc, deleteDoc, doc,
   serverTimestamp, getDocs,
 } from "firebase/firestore";
 import { db } from "../firebase";
@@ -437,11 +437,20 @@ export default function Ferramentas() {
   const [modalDevolver, setModalDevolver] = useState(null);
   const [modalRenovar,  setModalRenovar]  = useState(null);
   const [modalHistorico,setModalHistorico]= useState(null);
+  const [confirmExcluir,setConfirmExcluir]= useState(null);
 
   function addToast(msg, tipo="success") {
     const id = Date.now();
     setToasts(t=>[...t,{id,msg,tipo}]);
     setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)), 4000);
+  }
+
+  async function excluirFerramenta(f) {
+    try {
+      await deleteDoc(doc(db,"ferramentas",f.id));
+      addToast("Ferramenta excluída.");
+    } catch(err) { addToast("Erro ao excluir: "+err.message,"error"); }
+    setConfirmExcluir(null);
   }
 
   useEffect(()=>{
@@ -588,6 +597,7 @@ export default function Ferramentas() {
                     </>)}
                     <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalHistorico(f)}>📋 Histórico</button>
                     <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalEdit(f)}>✏️</button>
+                    <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--vermelho)"}} onClick={()=>setConfirmExcluir(f)} title="Excluir ferramenta">🗑</button>
                   </div>
                 </div>
               );
@@ -602,6 +612,24 @@ export default function Ferramentas() {
       {modalDevolver && <DevolverModal ferramenta={modalDevolver} onClose={()=>setModalDevolver(null)} addToast={addToast}/>}
       {modalRenovar  && <RenovarModal ferramenta={modalRenovar} onClose={()=>setModalRenovar(null)} addToast={addToast}/>}
       {modalHistorico && <HistoricoModal ferramenta={modalHistorico} onClose={()=>setModalHistorico(null)}/>}
+
+      {confirmExcluir && (
+        <Modal title="🗑 Excluir ferramenta" onClose={()=>setConfirmExcluir(null)}
+          footer={<>
+            <button className="btn" onClick={()=>setConfirmExcluir(null)}>Cancelar</button>
+            <button className="btn" style={{background:"var(--vermelho)",color:"#fff",border:"none"}} onClick={()=>excluirFerramenta(confirmExcluir)}>Excluir permanentemente</button>
+          </>}>
+          <div style={{background:"#fff0f0",border:"1px solid rgba(189,56,56,.25)",borderRadius:8,padding:"12px 14px",marginBottom:12,fontSize:13,color:"var(--vermelho)",fontWeight:600}}>
+            ⚠️ Esta ação é irreversível. O histórico de alocações também será perdido.
+          </div>
+          <p style={{fontSize:14,margin:0}}>Confirma a exclusão de <strong>{confirmExcluir.nome}</strong>{confirmExcluir.codigo ? ` (${confirmExcluir.codigo})` : ""}?</p>
+          {confirmExcluir.status === "alocada" && (
+            <div style={{marginTop:10,background:"rgba(245,196,0,.15)",border:"1px solid rgba(245,196,0,.4)",borderRadius:8,padding:"8px 12px",fontSize:12,color:"#7a5c00"}}>
+              ⚠️ Esta ferramenta está atualmente <strong>alocada</strong>. Certifique-se de registrar a devolução antes de excluir.
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }
