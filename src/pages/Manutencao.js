@@ -321,38 +321,15 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             if (!snap.empty) {
               // Já existe: atualizar valor e dados
               await updateDoc(doc(db, "financeiro", snap.docs[0].id), {
-                valor:      novoValor,
-                obraNome:   form.cliente  || "",
-                cliente:    form.cliente  || "",
+                valor:       novoValor,
+                obraNome:    form.cliente || "",
+                cliente:     form.cliente || "",
                 demandaNome: form.titulo  || "",
-                updatedAt:  agora,
+                updatedAt:   agora,
               });
               addToast("✓ Lançamento a receber atualizado no Financeiro!");
             } else {
-              // Não existe: criar
-              await addComAuditoria("financeiro", {
-                tipo:        "RECEBER",
-                descricao:   `Manutenção — ${form.titulo || form.cliente || "Manutenção"}`,
-                categoria:   "Medição / BM",
-                obraId:      obraId || "",
-                obraNome:    form.cliente || "",
-                cliente:     form.cliente || "",
-                demandaTipo: "manutencao",
-                demandaId:   manut.id,
-                demandaNome: form.titulo  || "",
-                valor:       novoValor,
-                valorPago:   0,
-                vencimento:  venc15,
-                competencia: mesAtual,
-                status:      "ABERTO",
-                obs:         `Cliente: ${form.cliente||""}. Gerado automaticamente ao concluir a manutenção.`,
-                origem:      `Manutenção concluída — ${form.titulo||""}`,
-                autorNome:   nomeUser,
-                autorId:     uid || "",
-                createdAt:   agora,
-                updatedAt:   agora,
-              }, uid, nomeUser);
-              addToast("✓ Manutenção concluída — lançamento a receber criado no Financeiro!");
+              addToast("⚠️ Nenhum lançamento a receber encontrado no Financeiro para esta manutenção.", "warning");
             }
           } catch(e) {
             addToast("Aviso: erro ao sincronizar Financeiro: " + e.message, "warning");
