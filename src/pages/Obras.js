@@ -440,8 +440,11 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
         const gestores = funcionarios.filter(f => isGestorOuAdm(f) && f.id);
         await Promise.all(gestores.map(g => enviarNotificacao(g.id, NOTIF.OBRA_ATRASADA(payload.nome || "Obra")).catch(()=>{})));
       }
-      // Se obra já concluída e lançamento já existe → sincronizar valor no Financeiro
-      if (statusFinal === "CONCLUÍDA" && obra?.lancamentoReceberGerado && obra?.id) {
+      // Obra CONCLUÍDA: upsert do lançamento A RECEBER no Financeiro
+      if (statusFinal === "CONCLUÍDA" && obra?.id) {
+        const proxMes = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
+        const venc15  = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
+        const novoValor = Number(payload.valorOrcamento) || 0;
         try {
           const snap = await getDocs(query(
             collection(db, "financeiro"),
@@ -450,45 +453,40 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             limit(1)
           ));
           if (!snap.empty) {
-            const lancDoc = snap.docs[0];
-            await updateDoc(doc(db, "financeiro", lancDoc.id), {
-              valor:     Number(payload.valorOrcamento) || lancDoc.data().valor || 0,
-              obraNome:  payload.nome || lancDoc.data().obraNome || "",
-              cliente:   payload.cliente || lancDoc.data().cliente || "",
+            // Já existe: atualizar valor, nome e cliente
+            await updateDoc(doc(db, "financeiro", snap.docs[0].id), {
+              valor:    novoValor,
+              obraNome: payload.nome    || "",
+              cliente:  payload.cliente || "",
               updatedAt: agora,
             });
-            addToast("✓ Valor do lançamento a receber atualizado no Financeiro!");
+            addToast("✓ Lançamento a receber atualizado no Financeiro!");
+          } else {
+            // Não existe ainda: criar
+            await addComAuditoria("financeiro", {
+              tipo:        "RECEBER",
+              descricao:   `Saldo contratual — ${payload.nome || "Obra"}`,
+              categoria:   "Saldo contratual",
+              obraId:      obra.id,
+              obraNome:    payload.nome    || "",
+              cliente:     payload.cliente || "",
+              valor:       novoValor,
+              valorPago:   0,
+              vencimento:  venc15,
+              competencia: agora.slice(0,7),
+              status:      "ABERTO",
+              obs:         `Cliente: ${payload.cliente||""}. Gerado automaticamente ao concluir a obra.`,
+              origem:      `Obra concluída — ${payload.nome||""}`,
+              autorNome:   nomeUser,
+              autorId:     currentUser?.uid || "",
+              createdAt:   agora,
+              updatedAt:   agora,
+            }, currentUser?.uid, nomeUser);
+            await updateComAuditoria("obras", obra.id, { lancamentoReceberGerado: true }, currentUser?.uid, nomeUser).catch(()=>{});
+            addToast("✓ Obra concluída — lançamento a receber criado no Financeiro!");
           }
-        } catch(e) { /* silencioso */ }
-      }
-      // Ao concluir obra (sem lançamento já gerado), cria A RECEBER automaticamente
-      if (statusFinal === "CONCLUÍDA" && !obra?.lancamentoReceberGerado) {
-        const proxMes = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
-        const venc15  = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
-        try {
-          await addComAuditoria("financeiro", {
-            tipo:        "RECEBER",
-            descricao:   `Saldo contratual — ${payload.nome || "Obra"}`,
-            categoria:   "Saldo contratual",
-            obraId:      obra?.id || "",
-            obraNome:    payload.nome || "",
-            cliente:     payload.cliente || "",
-            valor:       Number(payload.valorOrcamento) || 0,
-            valorPago:   0,
-            vencimento:  venc15,
-            competencia: agora.slice(0,7),
-            status:      "ABERTO",
-            obs:         `Cliente: ${payload.cliente||""}. Gerado automaticamente ao concluir a obra.`,
-            origem:      `Obra concluída — ${payload.nome||""}`,
-            autorNome:   nomeUser,
-            autorId:     currentUser?.uid || "",
-            createdAt:   agora,
-            updatedAt:   agora,
-          }, currentUser?.uid, nomeUser);
-          await updateComAuditoria("obras", obra.id, { lancamentoReceberGerado: true }, currentUser?.uid, nomeUser).catch(()=>{});
-          addToast("✓ Obra concluída — lançamento a receber criado no Financeiro!");
         } catch(e) {
-          addToast("Obra concluída, mas erro ao criar lançamento: " + e.message, "warning");
+          addToast("Aviso: erro ao sincronizar Financeiro: " + e.message, "warning");
         }
       }
       onClose();

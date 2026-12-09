@@ -1,7 +1,7 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
 import { buscarCEP } from "../utils/cep";
 import React, { useEffect, useState, useMemo } from "react";
-import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
@@ -304,38 +304,58 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             .then(snap => snap.docs.forEach(d => enviarNotificacao(d.id, NOTIF.SEM_OT(form.titulo||"Manutenção")).catch(()=>{})))
             .catch(()=>{});
         }
-        // Ao concluir manutenção: cria A RECEBER automaticamente no Financeiro
-        if (form.status === "CONCLUÍDA" && manut?.status !== "CONCLUÍDA") {
+        // Manutenção CONCLUÍDA: upsert do lançamento A RECEBER no Financeiro
+        if (form.status === "CONCLUÍDA" && manut?.id) {
           const mesAtual = new Date().toISOString().slice(0,7);
-          const proxMes = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
-          const venc15  = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
-          const agora   = new Date().toISOString();
+          const proxMes  = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
+          const venc15   = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
+          const agora    = new Date().toISOString();
+          const novoValor = Number(form.valorServico) || 0;
           try {
-            await addComAuditoria("financeiro", {
-              tipo:        "RECEBER",
-              descricao:   `Manutenção — ${form.titulo || form.cliente || "Manutenção"}`,
-              categoria:   "Medição / BM",
-              obraId:      obraId || "",
-              obraNome:    form.cliente || "",
-              cliente:     form.cliente || "",
-              demandaTipo: "manutencao",
-              demandaId:   manut?.id || "",
-              demandaNome: form.titulo || "",
-              valor:       Number(form.valorServico) || 0,
-              valorPago:   0,
-              vencimento:  venc15,
-              competencia: mesAtual,
-              status:      "ABERTO",
-              obs:         `Cliente: ${form.cliente||""}. Gerado automaticamente ao concluir a manutenção.`,
-              origem:      `Manutenção concluída — ${form.titulo||""}`,
-              autorNome:   nomeUser,
-              autorId:     uid || "",
-              createdAt:   agora,
-              updatedAt:   agora,
-            }, uid, nomeUser);
-            addToast("✓ Manutenção concluída — lançamento a receber criado no Financeiro!");
+            const snap = await getDocs(query(
+              collection(db, "financeiro"),
+              where("demandaId", "==", manut.id),
+              where("tipo", "==", "RECEBER"),
+              limit(1)
+            ));
+            if (!snap.empty) {
+              // Já existe: atualizar valor e dados
+              await updateDoc(doc(db, "financeiro", snap.docs[0].id), {
+                valor:      novoValor,
+                obraNome:   form.cliente  || "",
+                cliente:    form.cliente  || "",
+                demandaNome: form.titulo  || "",
+                updatedAt:  agora,
+              });
+              addToast("✓ Lançamento a receber atualizado no Financeiro!");
+            } else {
+              // Não existe: criar
+              await addComAuditoria("financeiro", {
+                tipo:        "RECEBER",
+                descricao:   `Manutenção — ${form.titulo || form.cliente || "Manutenção"}`,
+                categoria:   "Medição / BM",
+                obraId:      obraId || "",
+                obraNome:    form.cliente || "",
+                cliente:     form.cliente || "",
+                demandaTipo: "manutencao",
+                demandaId:   manut.id,
+                demandaNome: form.titulo  || "",
+                valor:       novoValor,
+                valorPago:   0,
+                vencimento:  venc15,
+                competencia: mesAtual,
+                status:      "ABERTO",
+                obs:         `Cliente: ${form.cliente||""}. Gerado automaticamente ao concluir a manutenção.`,
+                origem:      `Manutenção concluída — ${form.titulo||""}`,
+                autorNome:   nomeUser,
+                autorId:     uid || "",
+                createdAt:   agora,
+                updatedAt:   agora,
+              }, uid, nomeUser);
+              addToast("✓ Manutenção concluída — lançamento a receber criado no Financeiro!");
+            }
           } catch(e) {
-            addToast("Manutenção concluída, mas erro ao criar lançamento: " + e.message, "warning");
+            addToast("Aviso: erro ao sincronizar Financeiro: " + e.message, "warning");
           }
         }
         onClose();
