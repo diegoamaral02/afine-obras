@@ -27,7 +27,7 @@ import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import { useToast } from "../hooks/useToast";
 import { Ocorrencias } from "./Equipe";
 import Medicao from "./Medicao";
-import LancamentoReceberModal from "../components/LancamentoReceberModal";
+
 import Diario from "./Diario";
 import GanttChart from "../components/GanttChart";
 import HistoricoAlteracoes from "../components/HistoricoAlteracoes";
@@ -92,7 +92,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
   const { userProfile, currentUser } = useAuth();
   const { confirm, confirmModal } = useConfirm();
   const isCampoUser = isCampo(userProfile);
-  const [lancamentoReceber, setLancamentoReceber] = useState(null);
+
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
   const [aba, setAba] = useState(() => {
     if (!isCampoUser) return "dados";
@@ -440,23 +440,35 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
         const gestores = funcionarios.filter(f => isGestorOuAdm(f) && f.id);
         await Promise.all(gestores.map(g => enviarNotificacao(g.id, NOTIF.OBRA_ATRASADA(payload.nome || "Obra")).catch(()=>{})));
       }
-      // Ao concluir obra (sem lançamento já gerado), abre modal financeiro
+      // Ao concluir obra (sem lançamento já gerado), cria A RECEBER automaticamente
       if (statusFinal === "CONCLUÍDA" && !obra?.lancamentoReceberGerado) {
         const proxMes = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
         const venc15  = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
-        setLancamentoReceber({
-          descricao:   payload.nome || "",
-          obraId:      obra?.id     || "",
-          obraNome:    payload.nome || "",
-          competencia: agora.slice(0,7),
-          vencimento:  venc15,
-          categoria:   "Saldo contratual",
-          obs:         `Cliente: ${payload.cliente||""}`,
-          origem:      `Obra concluída — ${payload.nome||""}`,
-          valor:       payload.valorOrcamento ? String(payload.valorOrcamento) : "",
-        });
-        setSaving(false);
-        return;
+        try {
+          await addComAuditoria("financeiro", {
+            tipo:        "RECEBER",
+            descricao:   `Saldo contratual — ${payload.nome || "Obra"}`,
+            categoria:   "Saldo contratual",
+            obraId:      obra?.id || "",
+            obraNome:    payload.nome || "",
+            cliente:     payload.cliente || "",
+            valor:       Number(payload.valorOrcamento) || 0,
+            valorPago:   0,
+            vencimento:  venc15,
+            competencia: agora.slice(0,7),
+            status:      "ABERTO",
+            obs:         `Cliente: ${payload.cliente||""}. Gerado automaticamente ao concluir a obra.`,
+            origem:      `Obra concluída — ${payload.nome||""}`,
+            autorNome:   nomeUser,
+            autorId:     currentUser?.uid || "",
+            createdAt:   agora,
+            updatedAt:   agora,
+          }, currentUser?.uid, nomeUser);
+          await updateComAuditoria("obras", obra.id, { lancamentoReceberGerado: true }, currentUser?.uid, nomeUser).catch(()=>{});
+          addToast("✓ Obra concluída — lançamento a receber criado no Financeiro!");
+        } catch(e) {
+          addToast("Obra concluída, mas erro ao criar lançamento: " + e.message, "warning");
+        }
       }
       onClose();
     } else if (resultado.enfileirado) {
@@ -478,23 +490,6 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     ? [...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital"]
     : ["dados","endereço","financeiro","cronograma",...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital",...(obra?.id?["historico"]:[])];
   const LABELS = { dados:"Dados", "endereço":"Endereço", financeiro:"Financeiro", cronograma:"📅 Cronograma", custos:"💰 Custos", materiais:"Materiais", fotos_checklist:"Fotos & Checklist", os_digital:"OS Digital", descaracterizacao:"📋 Descaracterização", termo_chaves:"🔑 Termo de Chaves", historico:"🕑 Histórico" };
-
-  if (lancamentoReceber) {
-    return (
-      <LancamentoReceberModal
-        dados={lancamentoReceber}
-        onClose={() => { setLancamentoReceber(null); onClose(); }}
-        onSalvo={async () => {
-          // Marca que lançamento já foi gerado para não abrir novamente
-          if (obra?.id) {
-            await updateComAuditoria("obras", obra.id, { lancamentoReceberGerado: true }, currentUser?.uid, nomeUser).catch(()=>{});
-          }
-          setLancamentoReceber(null);
-          onClose();
-        }}
-      />
-    );
-  }
 
   return (
     <>{confirmModal}
