@@ -131,10 +131,11 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
 }
 
 // ─── Modal de alocação ───────────────────────────────────────────────────────
-function AlocarModal({ ferramenta, obras, onClose, addToast }) {
+function AlocarModal({ ferramenta, obras, manutencoes, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
   const [form, setForm] = useState({
-    obraId:        "",
+    tipoDestino:   "obra",
+    destinoId:     "",
     responsavel:   "",
     dataRetirada:  hoje(),
     dataDevolucao: "",
@@ -143,16 +144,22 @@ function AlocarModal({ ferramenta, obras, onClose, addToast }) {
   const [saving, setSaving] = useState(false);
   const set = (f,v) => setForm(p=>({...p,[f]:v}));
 
+  const listaDestino = form.tipoDestino === "obra" ? obras : manutencoes;
+
   async function save() {
-    if (!form.obraId)        { addToast("Selecione a obra.","error"); return; }
+    if (!form.destinoId)          { addToast("Selecione o destino.","error"); return; }
     if (!form.responsavel.trim()) { addToast("Informe o responsável.","error"); return; }
-    if (!form.dataDevolucao) { addToast("Informe a data de devolução prevista.","error"); return; }
+    if (!form.dataDevolucao)      { addToast("Informe a data de devolução prevista.","error"); return; }
     setSaving(true);
     try {
-      const obra = obras.find(o=>o.id===form.obraId);
+      const destino = listaDestino.find(o=>o.id===form.destinoId);
+      const destinoNome = destino?.nome || destino?.titulo || "—";
       const alocacao = {
-        obraId:        form.obraId,
-        obraNome:      obra?.nome || "—",
+        tipoDestino:   form.tipoDestino,
+        destinoId:     form.destinoId,
+        destinoNome,
+        // compatibilidade com campo legado "obraNome"
+        obraNome:      destinoNome,
         responsavel:   form.responsavel,
         dataRetirada:  form.dataRetirada,
         dataDevolucao: form.dataDevolucao,
@@ -161,9 +168,7 @@ function AlocarModal({ ferramenta, obras, onClose, addToast }) {
         alocadoPor:    userProfile?.nome || currentUser?.email || "—",
         alocadoEm:     new Date().toISOString(),
       };
-      // salva alocação no histórico
       await addDoc(collection(db,"ferramentas",ferramenta.id,"historico"), alocacao);
-      // atualiza documento principal
       await updateDoc(doc(db,"ferramentas",ferramenta.id), {
         status: "alocada",
         alocacaoAtual: alocacao,
@@ -182,10 +187,25 @@ function AlocarModal({ ferramenta, obras, onClose, addToast }) {
         <div style={{fontWeight:700,fontSize:14}}>{ferramenta.nome}</div>
         {ferramenta.codigo && <div style={{fontSize:12,color:"var(--cinza-med)"}}>{ferramenta.codigo}</div>}
       </div>
-      <div className="form-group"><label className="required">Obra de destino</label>
-        <select value={form.obraId} onChange={e=>set("obraId",e.target.value)}>
-          <option value="">Selecionar obra...</option>
-          {obras.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
+      {/* Tipo de destino */}
+      <div className="form-group"><label className="required">Tipo de destino</label>
+        <div style={{display:"flex",gap:8}}>
+          {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"]].map(([val,lbl])=>(
+            <button key={val} type="button"
+              onClick={()=>set("tipoDestino",val) || set("destinoId","")}
+              style={{flex:1,padding:"8px 0",borderRadius:8,border:`2px solid ${form.tipoDestino===val?"var(--amarelo)":"var(--border)"}`,
+                background:form.tipoDestino===val?"rgba(245,196,0,.12)":"var(--input)",
+                fontWeight:form.tipoDestino===val?700:400,cursor:"pointer",fontSize:13,color:"var(--text)"}}>
+              {lbl}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="form-group">
+        <label className="required">{form.tipoDestino==="obra"?"Obra de destino":"Manutenção de destino"}</label>
+        <select value={form.destinoId} onChange={e=>set("destinoId",e.target.value)}>
+          <option value="">Selecionar...</option>
+          {listaDestino.map(o=><option key={o.id} value={o.id}>{o.nome || o.titulo}</option>)}
         </select>
       </div>
       <div className="form-group"><label className="required">Responsável pela retirada</label>
@@ -345,6 +365,7 @@ function HistoricoModal({ ferramenta, onClose }) {
 export default function Ferramentas() {
   const [ferramentas, setFerramentas] = useState([]);
   const [obras, setObras]             = useState([]);
+  const [manutencoes, setManutencoes] = useState([]);
   const [loading, setLoading]         = useState(true);
   const [toasts, setToasts]           = useState([]);
   const [busca, setBusca]             = useState("");
@@ -379,6 +400,7 @@ export default function Ferramentas() {
 
   useEffect(()=>{
     getDocs(query(collection(db,"obras"), orderBy("nome"))).then(snap=>setObras(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    getDocs(query(collection(db,"manutencoes"), orderBy("titulo"))).then(snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
   },[]);
 
   const lista = useMemo(()=>{
@@ -517,7 +539,7 @@ export default function Ferramentas() {
       {/* Modais */}
       {modalNovo     && <FerramModal obras={obras} onClose={()=>setModalNovo(false)} addToast={addToast}/>}
       {modalEdit     && <FerramModal ferramenta={modalEdit} obras={obras} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
-      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
+      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} manutencoes={manutencoes} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
       {modalDevolver && <DevolverModal ferramenta={modalDevolver} onClose={()=>setModalDevolver(null)} addToast={addToast}/>}
       {modalRenovar  && <RenovarModal ferramenta={modalRenovar} onClose={()=>setModalRenovar(null)} addToast={addToast}/>}
       {modalHistorico && <HistoricoModal ferramenta={modalHistorico} onClose={()=>setModalHistorico(null)}/>}
