@@ -52,16 +52,21 @@ function fmt(d) {
 
 // ─── Modal genérico ──────────────────────────────────────────────────────────
 function Modal({ title, onClose, children, footer, wide }) {
+  useEffect(()=>{
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return ()=>{ document.body.style.overflow = prev; };
+  },[]);
   return (
-    <div style={{position:"fixed",inset:0,zIndex:3000,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+    <div style={{position:"fixed",inset:0,zIndex:3000,background:"rgba(0,0,0,0.65)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(2px)"}}
       onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
-      <div style={{background:"var(--card)",borderRadius:16,width:"100%",maxWidth:wide?720:520,maxHeight:"90vh",overflow:"auto",display:"flex",flexDirection:"column",boxShadow:"0 8px 40px rgba(0,0,0,.35)"}}>
-        <div style={{padding:"18px 20px 12px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,background:"var(--card)",zIndex:1}}>
-          <span style={{fontWeight:700,fontSize:16}}>{title}</span>
-          <button onClick={onClose} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"var(--text)",lineHeight:1}}>✕</button>
+      <div style={{background:"var(--card)",borderRadius:20,width:"100%",maxWidth:wide?720:500,maxHeight:"92vh",overflow:"hidden",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,.5)"}}>
+        <div style={{padding:"20px 24px 14px",borderBottom:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"space-between",background:"var(--card)"}}>
+          <span style={{fontWeight:800,fontSize:17}}>{title}</span>
+          <button onClick={onClose} style={{background:"var(--cinza-lt)",border:"none",width:32,height:32,borderRadius:"50%",fontSize:16,cursor:"pointer",color:"var(--text)",display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
         </div>
-        <div style={{padding:"16px 20px",flex:1,overflowY:"auto"}}>{children}</div>
-        {footer && <div style={{padding:"12px 20px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8,position:"sticky",bottom:0,background:"var(--card)"}}>{footer}</div>}
+        <div style={{padding:"20px 24px",flex:1,overflowY:"auto"}}>{children}</div>
+        {footer && <div style={{padding:"14px 24px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:10,background:"var(--card)"}}>{footer}</div>}
       </div>
     </div>
   );
@@ -109,37 +114,59 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
     setSaving(false);
   }
 
+  const secStyle = {fontSize:11,fontWeight:700,color:"var(--cinza-med)",textTransform:"uppercase",letterSpacing:.6,marginBottom:8,marginTop:4};
   return (
     <Modal title={editando?"✏️ Editar ferramenta":"🔨 Cadastrar ferramenta"} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"Salvar"}</button></>}>
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        <div className="form-group"><label className="required">Nome da ferramenta</label>
-          <input value={form.nome} onChange={e=>set("nome",e.target.value)} placeholder="Ex: Furadeira de impacto"/>
-        </div>
-        <div className="form-grid">
-          <div className="form-group"><label>Categoria</label>
-            <select value={form.categoria} onChange={e=>set("categoria",e.target.value)}>
-              <option value="">Selecionar...</option>
-              {CATEGORIAS.map(c=><option key={c}>{c}</option>)}
-            </select>
+      footer={<><button className="btn" onClick={onClose} style={{minWidth:90}}>Cancelar</button><button className="btn btn-primary" onClick={save} disabled={saving} style={{minWidth:90}}>{saving?"Salvando...":"Salvar"}</button></>}>
+      <div style={{display:"flex",flexDirection:"column",gap:0}}>
+
+        {/* Identificação */}
+        <div style={secStyle}>Identificação</div>
+        <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:18}}>
+          <div className="form-group" style={{margin:0}}>
+            <label className="required" style={{fontWeight:600}}>Nome da ferramenta</label>
+            <input value={form.nome} onChange={e=>set("nome",e.target.value)} placeholder="Ex: Furadeira de impacto" style={{fontSize:14}}/>
           </div>
-          <div className="form-group"><label>Código interno</label>
-            <input value={form.codigo} onChange={e=>set("codigo",e.target.value)} placeholder="Ex: FERR-001"/>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            <div className="form-group" style={{margin:0}}>
+              <label style={{fontWeight:600}}>Categoria</label>
+              <select value={form.categoria} onChange={e=>set("categoria",e.target.value)}>
+                <option value="">Selecionar...</option>
+                {CATEGORIAS.map(c=><option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="form-group" style={{margin:0}}>
+              <label style={{fontWeight:600}}>Código interno</label>
+              <input value={form.codigo} onChange={e=>set("codigo",e.target.value)} placeholder="Ex: FERR-001"/>
+            </div>
           </div>
         </div>
-        <div className="form-grid">
-          <div className="form-group"><label>Marca</label>
-            <input value={form.marca} onChange={e=>set("marca",e.target.value)} placeholder="Ex: Bosch"/>
+
+        {/* Especificações */}
+        <div style={secStyle}>Especificações</div>
+        <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:18}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            <div className="form-group" style={{margin:0}}>
+              <label style={{fontWeight:600}}>Marca</label>
+              <input value={form.marca} onChange={e=>set("marca",e.target.value)} placeholder="Ex: Bosch"/>
+            </div>
+            <div className="form-group" style={{margin:0}}>
+              <label style={{fontWeight:600}}>Modelo</label>
+              <input value={form.modelo} onChange={e=>set("modelo",e.target.value)} placeholder="Ex: GSB 20-2"/>
+            </div>
           </div>
-          <div className="form-group"><label>Modelo</label>
-            <input value={form.modelo} onChange={e=>set("modelo",e.target.value)} placeholder="Ex: GSB 20-2"/>
+          <div className="form-group" style={{margin:0}}>
+            <label style={{fontWeight:600}}>Número de série</label>
+            <input value={form.numeroserie} onChange={e=>set("numeroserie",e.target.value)} placeholder="Ex: SN123456"/>
           </div>
         </div>
-        <div className="form-group"><label>Número de série</label>
-          <input value={form.numeroserie} onChange={e=>set("numeroserie",e.target.value)} placeholder="Ex: SN123456"/>
-        </div>
-        <div className="form-group"><label>Observação</label>
-          <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={2} placeholder="Estado de conservação, acessórios incluídos..."/>
+
+        {/* Observação */}
+        <div style={secStyle}>Observação</div>
+        <div className="form-group" style={{margin:0}}>
+          <textarea value={form.observacao} onChange={e=>set("observacao",e.target.value)} rows={3}
+            placeholder="Estado de conservação, acessórios incluídos, etc."
+            style={{resize:"vertical",fontSize:13}}/>
         </div>
       </div>
     </Modal>
