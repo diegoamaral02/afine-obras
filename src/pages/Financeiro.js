@@ -528,8 +528,8 @@ function AbaContasPagar({ lancs, obras, addToast }) {
                 <div style={{fontSize:11,color:"#7A7A7A"}}>Vence: {fmtDate(l.vencimento)}</div>
                 <StatusBadge status={l.status}/>
                 <div style={{display:"flex",gap:4}}>
-                  {["ABERTO","VENCIDO","PARCIAL"].includes(l.status)&&(
-                    {!isFiscal&&<button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Pago</button>}
+                  {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(l.status)&&(
+                    <button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Pago</button>
                   )}
                   {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
                 </div>
