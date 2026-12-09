@@ -612,13 +612,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           </div>
           <div className="form-grid">
             <div className="form-group">
-              <label>Valor do serviço (R$)</label>
-              <input type="number" min="0" step="0.01" placeholder="0,00"
-                value={form.valorServico} onChange={e=>set("valorServico",e.target.value)}/>
-            </div>
-          </div>
-          <div className="form-grid">
-            <div className="form-group">
               <label>Início da execução</label>
               <input type="datetime-local" value={form.inicioExecucao} onChange={e=>set("inicioExecucao",e.target.value)}/>
             </div>
@@ -661,6 +654,9 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       {passo===P_FIN && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="form-grid">
+            <div className="form-group"><label>Valor do serviço (R$)</label>
+              <input type="number" min="0" step="0.01" value={form.valorServico} onChange={e=>set("valorServico",e.target.value)} placeholder="0,00"/>
+            </div>
             <div className="form-group"><label>Orçamento enviado?</label>
               <select value={form.orcamentoEnviado} onChange={e=>set("orcamentoEnviado",e.target.value)}>
                 {["NÃO","SIM","PENDENTE"].map(s=><option key={s}>{s}</option>)}
@@ -678,9 +674,10 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
               </select>
             </div>
           </div>
-          {form.valorOrcamento && (
-            <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13}}>
-              💰 Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
+          {(form.valorServico || form.valorOrcamento) && (
+            <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13,display:"flex",gap:24,flexWrap:"wrap"}}>
+              {form.valorServico && <span>🔧 Valor do serviço: <strong>R$ {Number(form.valorServico).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
+              {form.valorOrcamento && <span>💰 Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
             </div>
           )}
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Despesas vinculadas a esta manutenção</div>
