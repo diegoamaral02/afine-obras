@@ -346,6 +346,18 @@ service cloud.firestore {
       }
     }
 
+    // ── Ferramentas ───────────────────────────────────────────────
+    match /ferramentas/{id} {
+      allow read:   if isAuth();
+      allow create: if isEncarregado();
+      allow update: if isEncarregado();
+      allow delete: if isGestor();
+      match /historico/{hid} {
+        allow read:  if isAuth();
+        allow write: if isEncarregado();
+      }
+    }
+
     // ── Notificações (por usuário) ────────────────────────────────
     // enviarNotificacao() escreve em notificacoes/{uid}/items/{docId}
     match /notificacoes/{uid_destino}/items/{id} {
