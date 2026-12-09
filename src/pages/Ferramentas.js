@@ -388,10 +388,14 @@ export default function Ferramentas() {
   }
 
   useEffect(()=>{
-    const unsub = onSnapshot(query(collection(db,"ferramentas"), orderBy("nome")), snap=>{
-      setFerramentas(snap.docs.map(d=>({id:d.id,...d.data()})));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      query(collection(db,"ferramentas"), orderBy("nome")),
+      snap=>{
+        setFerramentas(snap.docs.map(d=>({id:d.id,...d.data()})));
+        setLoading(false);
+      },
+      ()=>setLoading(false) // erro (ex: índice ausente) — apenas libera o loading
+    );
     return unsub;
   },[]);
 
