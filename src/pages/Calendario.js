@@ -45,6 +45,7 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
     titulo:       agendamento?.titulo       || "",
     demandaTipo:  agendamento?.demandaTipo  || "obra",
     demandaId:    agendamento?.demandaId    || "",
+    demandaLivre: agendamento?.demandaLivre || "",
     dataInicio:   agendamento?.dataInicio   || diaInicial || new Date().toISOString().split("T")[0],
     dataFim:      agendamento?.dataFim      || diaInicial || new Date().toISOString().split("T")[0],
     turno:        agendamento?.turno        || "integral",
@@ -55,6 +56,7 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
   const [saving, setSaving] = useState(false);
   function set(f,v) { setForm(p=>({...p,[f]:v})); }
 
+  const isLivre = form.demandaTipo === "outro";
   const demandas = form.demandaTipo==="obra" ? obras : manutencoes;
 
   function handleDemanda(id) {
@@ -72,15 +74,16 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
   }
 
   async function save() {
-    if (!form.demandaId) { addToast("Selecione a demanda.","error"); return; }
+    if (!isLivre && !form.demandaId) { addToast("Selecione a demanda.","error"); return; }
+    if (isLivre && !form.demandaLivre.trim()) { addToast("Informe a descrição da demanda.","error"); return; }
     if (!form.dataInicio||!form.dataFim) { addToast("Informe as datas.","error"); return; }
     if (form.dataFim < form.dataInicio) { addToast("Data fim anterior à data início.","error"); return; }
     setSaving(true);
-    const demanda = demandas.find(d=>d.id===form.demandaId);
+    const demanda = isLivre ? null : demandas.find(d=>d.id===form.demandaId);
     const payload = {
       ...form,
-      demandaNome: demanda?.nome||demanda?.titulo||form.titulo||"",
-      privado: temPrivacidade && !form.publico,
+      demandaNome: isLivre ? form.demandaLivre.trim() : (demanda?.nome||demanda?.titulo||form.titulo||""),
+      privado: !form.publico,
     };
     try {
       if (isEdicao) {
@@ -111,17 +114,26 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
 
         <div className="form-grid">
           <div className="form-group"><label className="required">Tipo de demanda</label>
-            <select value={form.demandaTipo} onChange={e=>{set("demandaTipo",e.target.value);set("demandaId","");}}>
+            <select value={form.demandaTipo} onChange={e=>{set("demandaTipo",e.target.value);set("demandaId","");set("demandaLivre","");}}>
               <option value="obra">Obra</option>
               <option value="manutencao">Manutenção</option>
+              <option value="outro">Outro / Livre</option>
             </select>
           </div>
-          <div className="form-group"><label className="required">Demanda</label>
-            <select value={form.demandaId} onChange={e=>handleDemanda(e.target.value)}>
-              <option value="">Selecione...</option>
-              {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
-            </select>
-          </div>
+          {isLivre ? (
+            <div className="form-group"><label className="required">Descrição da demanda</label>
+              <input type="text" value={form.demandaLivre}
+                onChange={e=>{set("demandaLivre",e.target.value);set("titulo",e.target.value);}}
+                placeholder="Ex.: Reunião, Vistoria, Administrativo..."/>
+            </div>
+          ) : (
+            <div className="form-group"><label className="required">Demanda</label>
+              <select value={form.demandaId} onChange={e=>handleDemanda(e.target.value)}>
+                <option value="">Selecione...</option>
+                {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
+              </select>
+            </div>
+          )}
           <div className="form-group"><label className="required">Data início</label>
             <input type="date" value={form.dataInicio} onChange={e=>set("dataInicio",e.target.value)}/>
           </div>

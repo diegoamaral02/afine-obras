@@ -204,10 +204,12 @@ export function getDepartamentoEfetivo(userProfile) {
 //   "mostrar apenas minha agenda" (Campo já é restrito sem opção; Financeiro e
 //   Compras sempre veem todas as agendas não-privadas, sem esse filtro).
 export function agendaPrivadaPorPadrao(userProfile) {
-  return ["gestao","financeiro","adm"].includes(getDepartamentoEfetivo(userProfile));
+  // Todos os departamentos exceto campo têm agenda privada por padrão
+  return getDepartamentoEfetivo(userProfile) !== "campo";
 }
 export function temFiltroSoMinhaAgenda(userProfile) {
-  return ["fiscal","gestao","adm"].includes(getDepartamentoEfetivo(userProfile));
+  // Todos os departamentos exceto campo têm o toggle "só minha agenda"
+  return getDepartamentoEfetivo(userProfile) !== "campo";
 }
 
 // ─── Classificação em 3 "baldes" usada para organizar o MENU (App.js) ───────
