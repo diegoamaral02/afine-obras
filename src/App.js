@@ -77,11 +77,17 @@ const MENU = [
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
     { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"] },
+    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras"] },
   ]},
 ];
 
 // FIX: Accordion com persistência localStorage
-const AccordionGroup = memo(({ group, perfil, badges, onNavigate }) => {
+const AccordionGroup = memo(({ group, perfil, departamento, badges, onNavigate }) => {
   const location = useLocation();
   const hasActive = group.items.some(i => location.pathname === i.to || location.pathname.startsWith(i.to+"/"));
 
@@ -101,7 +107,9 @@ const AccordionGroup = memo(({ group, perfil, badges, onNavigate }) => {
     });
   }, [group.id]);
 
-  const visibleItems = group.items.filter(i => i.roles.includes(perfil));
+  const visibleItems = group.items.filter(i =>
+    i.roles.includes(perfil) && !(i.hideDepts?.includes(departamento))
+  );
   if (!visibleItems.length) return null;
 
   return (
@@ -224,7 +232,7 @@ function Sidebar({ obraAtual, badges, sideOpen, setSideOpen }) {
       )}
       <nav style={{flex:1,overflowY:"auto",paddingTop:4}}>
         {MENU.map(group=>(
-          <AccordionGroup key={group.id} group={group} perfil={perfilMenu} badges={badges} onNavigate={onNavigate}/>
+          <AccordionGroup key={group.id} group={group} perfil={perfilMenu} departamento={depKey} badges={badges} onNavigate={onNavigate}/>
         ))}
       </nav>
       <div className="sidebar-footer">
@@ -428,6 +436,10 @@ function AppShell() {
             <Route path="/sla/config"             element={<SLAConfig/>}/>
             <Route path="/checklist-templates"    element={<ChecklistTemplates/>}/>
             <Route path="/ponto"             element={<PontoEletronico/>}/>
+            <Route path="/garantias"         element={<Garantias/>}/>
+            <Route path="/bi"               element={<BITendencias/>}/>
+            <Route path="/analistas"         element={<AnalistasContatos/>}/>
+            <Route path="/audit-log"        element={<AuditLog/>}/>
             <Route path="/seed"               element={<SeedPage/>}/>
             <Route path="*"                   element={<NotFound/>}/>
           </Routes>
