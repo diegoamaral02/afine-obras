@@ -896,11 +896,12 @@ export default function MateriaisGlobal() {
   const [salvandoInventario, setSalvandoInventario] = useState(false);
   const inventarioData = useMemo(() => new Date().toLocaleString("pt-BR"), []);
 
-  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
-  const canEdit = !isCampo(userProfile) && !isFiscal;
-  // Editar e excluir: adm master (adm===true), gestão, financeiro, comercial e compras
-  // adm===true garante acesso total independente do departamento configurado
-  const canManage = !isFiscal && (userProfile?.adm === true || isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile));
+  const isFiscal   = getDepartamentoEfetivo(userProfile) === "fiscal";
+  const isCompras  = getDepartamentoEfetivo(userProfile) === "compras";
+  const canEdit    = !isCampo(userProfile) && !isFiscal;
+  // Editar e excluir: adm, gestão, financeiro, comercial, compras, estoquista
+  // Compras tem permissão explícita para excluir materiais
+  const canManage  = !isFiscal && (userProfile?.adm === true || isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile) || isCompras);
   const { confirm, confirmModal } = useConfirm();
 
   async function excluirMaterial(m) {
