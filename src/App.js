@@ -59,7 +59,7 @@ const MENU = [
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
     { to:"/obras",         icon:"🏗️", label:"Obras",         roles:["gestor","encarregado","campo"] },
     { to:"/manutencao",    icon:"🔧", label:"Manutenção",     roles:["gestor","encarregado","campo"] },
-    { to:"/ocorrencias",   icon:"⚡", label:"Ocorrências",    roles:["gestor","encarregado","campo"], hideDepts:["financeiro"] },
+    { to:"/ocorrencias",   icon:"⚡", label:"Ocorrências",    roles:["gestor","encarregado","campo"], hideDepts:["financeiro","fiscal"] },
     { to:"/gerenciamento", icon:"📋", label:"Gerenciamento",  roles:["gestor","encarregado","campo"] },
   ]},
   { id:"suprimentos", label:"Suprimentos", roles:["gestor","encarregado","campo"], items:[
@@ -80,9 +80,9 @@ const MENU = [
     { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras"] },
     { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras"] },
     { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
-    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras"] },
+    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras","fiscal"] },
     { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
-    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
+    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","fiscal"] },
   ]},
 ];
 

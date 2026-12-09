@@ -6,6 +6,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
+import { getDepartamentoEfetivo } from "../constants/departamentos";
 import Modal from "../components/Modal";
 import AssinaturaDigital from "../components/AssinaturaDigital";
 
@@ -420,6 +421,9 @@ function HistoricoModal({ ferramenta, onClose }) {
 
 // ─── Componente principal ────────────────────────────────────────────────────
 export default function Ferramentas() {
+  const { userProfile } = useAuth();
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
+
   const [ferramentas, setFerramentas] = useState([]);
   const [obras, setObras]             = useState([]);
   const [manutencoes, setManutencoes] = useState([]);
@@ -507,7 +511,7 @@ export default function Ferramentas() {
           <h1 style={{fontSize:22,fontWeight:800,margin:0}}>🔨 Ferramentas</h1>
           <div style={{fontSize:13,color:"var(--cinza-med)",marginTop:2}}>{ferramentas.length} ferramenta{ferramentas.length!==1?"s":""} cadastrada{ferramentas.length!==1?"s":""}</div>
         </div>
-        <button className="btn btn-primary" onClick={()=>setModalNovo(true)}>+ Nova ferramenta</button>
+        {!isFiscal && <button className="btn btn-primary" onClick={()=>setModalNovo(true)}>+ Nova ferramenta</button>}
       </div>
 
       {/* Painel de faróis */}
@@ -588,16 +592,16 @@ export default function Ferramentas() {
 
                   {/* Ações */}
                   <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"flex-start"}}>
-                    {f.status==="disponivel" && (
+                    {!isFiscal && f.status==="disponivel" && (
                       <button className="btn btn-primary" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalAlocar(f)}>📤 Alocar</button>
                     )}
-                    {f.status==="alocada" && (<>
+                    {!isFiscal && f.status==="alocada" && (<>
                       <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--verde)"}} onClick={()=>setModalDevolver(f)}>📥 Devolver</button>
                       <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"#a855f7"}} onClick={()=>setModalRenovar(f)}>🔄 Renovar</button>
                     </>)}
                     <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalHistorico(f)}>📋 Histórico</button>
-                    <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalEdit(f)}>✏️</button>
-                    <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--vermelho)"}} onClick={()=>setConfirmExcluir(f)} title="Excluir ferramenta">🗑</button>
+                    {!isFiscal && <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalEdit(f)}>✏️</button>}
+                    {!isFiscal && <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--vermelho)"}} onClick={()=>setConfirmExcluir(f)} title="Excluir ferramenta">🗑</button>}
                   </div>
                 </div>
               );

@@ -4,6 +4,7 @@ import { collection, onSnapshot, getDocs, addDoc, doc, query, orderBy, limit, wh
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { useAgenda } from "../contexts/AgendaContext";
 import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
 import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
@@ -241,6 +242,7 @@ function KPICard({ label, valor, sub, cor, icon, trend, trendLabel, alerta }) {
 // ── Sub-aba: Lançamentos ──────────────────────────────────────────────────────
 function AbaLancamentos({ lancs, obras, addToast }) {
   const { currentUser, userProfile } = useAuth();
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const hj = hoje();
   const [filtro,      setFiltro]      = useState("todos");
   const [obraFiltro,  setObraFiltro]  = useState("");
@@ -402,14 +404,14 @@ function AbaLancamentos({ lancs, obras, addToast }) {
                     <td><StatusBadge status={l.status}/></td>
                     <td>
                       <div style={{display:"flex",gap:4}}>
-                        {["ABERTO","VENCIDO"].includes(l.status)&&(
+                        {!isFiscal&&["ABERTO","VENCIDO"].includes(l.status)&&(
                           <button title={l.tipo==="PAGAR"?"Marcar pago":"Marcar recebido"}
                             onClick={()=>marcarRapido(l,l.tipo==="PAGAR"?"PAGO":"RECEBIDO")}
                             style={{background:"var(--verde-lt)",border:"1px solid rgba(45,106,31,.3)",borderRadius:6,cursor:"pointer",fontSize:13,padding:"3px 7px"}}>
                             ✓
                           </button>
                         )}
-                        <button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>
+                        {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
                       </div>
                     </td>
                   </tr>
@@ -438,6 +440,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
 // ── Sub-aba: Contas a Pagar ────────────────────────────────────────────────────
 function AbaContasPagar({ lancs, obras, addToast }) {
   const { currentUser, userProfile } = useAuth();
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const hj=hoje();
   const [modal,  setModal]  = useState(null);
   const [filtro, setFiltro] = useState("aberto");
@@ -526,9 +529,9 @@ function AbaContasPagar({ lancs, obras, addToast }) {
                 <StatusBadge status={l.status}/>
                 <div style={{display:"flex",gap:4}}>
                   {["ABERTO","VENCIDO","PARCIAL"].includes(l.status)&&(
-                    <button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Pago</button>
+                    {!isFiscal&&<button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Pago</button>}
                   )}
-                  <button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>
+                  {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
                 </div>
               </div>
             </div>
@@ -543,6 +546,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
 // ── Sub-aba: Contas a Receber ─────────────────────────────────────────────────
 function AbaContasReceber({ lancs, obras, addToast }) {
   const { currentUser, userProfile } = useAuth();
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const hj=hoje();
   const [modal,  setModal]  = useState(null);
   const [filtro, setFiltro] = useState("aberto");
@@ -625,8 +629,8 @@ function AbaContasReceber({ lancs, obras, addToast }) {
                 <div style={{fontSize:11,color:"#7A7A7A"}}>Vence: {fmtDate(l.vencimento)}</div>
                 <StatusBadge status={l.status}/>
                 <div style={{display:"flex",gap:4}}>
-                  {["ABERTO","VENCIDO"].includes(l.status)&&<button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Recebido</button>}
-                  <button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>
+                  {!isFiscal&&["ABERTO","VENCIDO"].includes(l.status)&&<button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Recebido</button>}
+                  {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
                 </div>
               </div>
             </div>
@@ -897,6 +901,8 @@ function AbaAging({ lancs, obras, addToast }) {
 
 // ── Página principal ──────────────────────────────────────────────────────────
 export default function Financeiro() {
+  const { userProfile } = useAuth();
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const { toasts, addToast } = useToast();
   const { obras } = useAgenda();
   const [lancs,   setLancs]   = useState([]);
@@ -944,7 +950,7 @@ export default function Financeiro() {
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
       <div className="panel-header">
         <div><div className="panel-title">Financeiro</div><div style={{fontSize:12,color:"#7A7A7A"}}>{lancs.length} lançamentos · {new Date().toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</div></div>
-        <button className="btn btn-primary" onClick={()=>setModal({lanc:null})}>+ Lançamento</button>
+        {!isFiscal && <button className="btn btn-primary" onClick={()=>setModal({lanc:null})}>+ Lançamento</button>}
       </div>
 
       {/* KPIs globais em 2 linhas */}

@@ -9,7 +9,7 @@ import { fmtDate } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
 import { useToast } from "../hooks/useToast";
-import { isCampo, isGestorOuAdm, isNivelIntermediario } from "../constants/departamentos";
+import { isCampo, isGestorOuAdm, isNivelIntermediario, getDepartamentoEfetivo } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { enviarNotificacao } from "../hooks/useNotificacoes";
 import { exportarExcel } from "../utils/exportExcel";
@@ -896,10 +896,11 @@ export default function MateriaisGlobal() {
   const [salvandoInventario, setSalvandoInventario] = useState(false);
   const inventarioData = useMemo(() => new Date().toLocaleString("pt-BR"), []);
 
-  const canEdit = !isCampo(userProfile);
+  const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
+  const canEdit = !isCampo(userProfile) && !isFiscal;
   // Editar e excluir: adm master (adm===true), gestão, financeiro, comercial e compras
   // adm===true garante acesso total independente do departamento configurado
-  const canManage = userProfile?.adm === true || isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile);
+  const canManage = !isFiscal && (userProfile?.adm === true || isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile));
   const { confirm, confirmModal } = useConfirm();
 
   async function excluirMaterial(m) {
