@@ -29,6 +29,7 @@ import Medicao         from "./pages/Medicao";
 import Calendario      from "./pages/Calendario";
 import Comercial       from "./pages/Comercial";
 import MateriaisGlobal from "./pages/Materiais";
+import Ferramentas    from "./pages/Ferramentas";
 import Gerenciamento   from "./pages/Gerenciamento";
 import SeedPage        from "./pages/SeedPage";
 import SLADashboard    from "./pages/SLADashboard";
@@ -65,6 +66,7 @@ const MENU = [
     { to:"/compras",      icon:"🛒", label:"Compras",      roles:["gestor","encarregado","campo"] },
     { to:"/materiais",    icon:"📦", label:"Materiais",    roles:["gestor","encarregado"] },
     { to:"/fornecedores", icon:"🤝", label:"Fornecedores", roles:["gestor","encarregado"] },
+    { to:"/ferramentas",  icon:"🔨", label:"Ferramentas",  roles:["gestor","encarregado","campo"] },
   ]},
   { id:"pessoas", label:"Pessoas & Clientes", roles:["gestor","encarregado","campo"], items:[
     { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"] },
@@ -427,6 +429,7 @@ function AppShell() {
             <Route path="/despesas"           element={<Despesas/>}/>
             <Route path="/dre"                element={<Navigate to="/financeiro?tab=dre" replace/>}/>
             <Route path="/materiais"          element={<MateriaisGlobal/>}/>
+            <Route path="/ferramentas"        element={<Ferramentas/>}/>
             <Route path="/sla"               element={<SLADashboard/>}/>
             <Route path="/sla/config"             element={<SLAConfig/>}/>
             <Route path="/checklist-templates"    element={<ChecklistTemplates/>}/>
