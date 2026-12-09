@@ -152,10 +152,12 @@ function ComparativoObras({ obras, lancs }) {
     return selecionadas.map(id => {
       const obra = obras.find(o => o.id === id);
       const lancsObra = lancs.filter(l => l.obraId === id && l.data >= corteISO);
-      const rec = lancsObra.filter(l => l.tipo === "RECEITA" && l.status === "PAGO").reduce((s, l) => s + (l.valor || 0), 0);
-      const pag = lancsObra.filter(l => l.tipo === "DESPESA" && l.status === "PAGO").reduce((s, l) => s + (l.valor || 0), 0);
-      const aRec = lancsObra.filter(l => l.tipo === "RECEITA" && l.status !== "PAGO").reduce((s, l) => s + (l.valor || 0), 0);
-      const aPag = lancsObra.filter(l => l.tipo === "DESPESA" && l.status !== "PAGO").reduce((s, l) => s + (l.valor || 0), 0);
+      const pago    = s => ["PAGO","RECEBIDO"].includes(s);
+      const emAberto= s => ["ABERTO","VENCIDO","PARCIAL"].includes(s);
+      const rec  = lancsObra.filter(l => l.tipo === "RECEBER" && pago(l.status)).reduce((s, l) => s + (l.valor || 0), 0);
+      const pag  = lancsObra.filter(l => l.tipo === "PAGAR"   && pago(l.status)).reduce((s, l) => s + (l.valor || 0), 0);
+      const aRec = lancsObra.filter(l => l.tipo === "RECEBER" && emAberto(l.status)).reduce((s, l) => s + (l.valor || 0), 0);
+      const aPag = lancsObra.filter(l => l.tipo === "PAGAR"   && emAberto(l.status)).reduce((s, l) => s + (l.valor || 0), 0);
       return { id, nome: obra?.nome || id, prog: obra?.progresso || 0, rec, pag, saldo: rec - pag, aRec, aPag };
     });
   }, [selecionadas, lancs, corteISO, obras]);
@@ -254,7 +256,7 @@ export default function PainelGerencial() {
     });
     const u2 = onSnapshot(query(collection(db, "financeiro"), limit(500)), snap =>
       setLancs(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u3 = onSnapshot(query(collection(db, "manutencoes"), where("status", "in", ["ABERTA", "EM ANDAMENTO"]), limit(100)), snap =>
+    const u3 = onSnapshot(query(collection(db, "manutencoes"), limit(500)), snap =>
       setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     const u4 = onSnapshot(query(collection(db, "compras"), limit(200)), snap =>
       setCompras(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
@@ -269,20 +271,27 @@ export default function PainelGerencial() {
   const obrasStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
     const em3ISO  = em3dias.toISOString().split("T")[0];
+    const ativas  = obras.filter(o => o.status === "EM ANDAMENTO");
     return {
-      ativas:    obras.filter(o => o.status === "EM ANDAMENTO"),
-      concluidas:obras.filter(o => o.status === "CONCLUÍDA"),
-      atrasadas: obras.filter(o => o.status === "EM ANDAMENTO" && o.termino && o.termino <= em3ISO && (o.progresso || 0) < 100),
-      progMedio: obras.filter(o => o.status === "EM ANDAMENTO").length > 0
-        ? Math.round(obras.filter(o => o.status === "EM ANDAMENTO").reduce((s, o) => s + (o.progresso || 0), 0) / obras.filter(o => o.status === "EM ANDAMENTO").length)
+      ativas,
+      concluidas:  obras.filter(o => o.status === "CONCLUÍDA"),
+      paralisadas: obras.filter(o => ["PARALISADA","CANCELADA"].includes(o.status)),
+      atrasadas:   ativas.filter(o => o.termino && o.termino <= em3ISO && (o.progresso || 0) < 100),
+      progMedio:   ativas.length > 0
+        ? Math.round(ativas.reduce((s, o) => s + (o.progresso || 0), 0) / ativas.length)
         : 0,
     };
   }, [obras, hoje]);
 
-  const manutsAtrasadas = useMemo(() => {
+  const manutsStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
     const em3ISO  = em3dias.toISOString().split("T")[0];
-    return manuts.filter(m => ["ABERTA", "EM ANDAMENTO"].includes(m.status) && m.dataPrevista && m.dataPrevista <= em3ISO);
+    const abertas = manuts.filter(m => ["ABERTA","EM ANDAMENTO"].includes(m.status));
+    return {
+      abertas,
+      concluidas: manuts.filter(m => m.status === "CONCLUÍDA"),
+      atrasadas:  abertas.filter(m => m.dataPrevista && m.dataPrevista <= em3ISO),
+    };
   }, [manuts, hoje]);
 
   const comprasStats = useMemo(() => ({
@@ -314,14 +323,16 @@ export default function PainelGerencial() {
 
   // ── Drill-down helpers ────────────────────────────────────────────────────
   const drillReceitas = useCallback(() => {
-    const linhas = lancs.filter(l => l.tipo === "RECEITA" && l.status !== "PAGO")
-      .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+    const linhas = lancs
+      .filter(l => l.tipo === "RECEBER" && ["ABERTO","VENCIDO","PARCIAL"].includes(l.status))
+      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
     setDrill({
       titulo: "💰 A Receber — detalhe",
       colunas: [
         { key: "descricao", label: "Descrição" },
-        { key: "obra", label: "Obra" },
-        { key: "data", label: "Vencimento", render: r => fmtDate(r.data) },
+        { key: "obraNome", label: "Obra / Demanda" },
+        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento) },
+        { key: "status", label: "Status", render: r => r.status },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--verde)" },
       ],
       linhas,
@@ -329,14 +340,16 @@ export default function PainelGerencial() {
   }, [lancs]);
 
   const drillDespesas = useCallback(() => {
-    const linhas = lancs.filter(l => l.tipo === "DESPESA" && l.status !== "PAGO")
-      .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+    const linhas = lancs
+      .filter(l => l.tipo === "PAGAR" && ["ABERTO","VENCIDO","PARCIAL"].includes(l.status))
+      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
     setDrill({
       titulo: "📤 A Pagar — detalhe",
       colunas: [
         { key: "descricao", label: "Descrição" },
-        { key: "obra", label: "Obra" },
-        { key: "data", label: "Vencimento", render: r => fmtDate(r.data) },
+        { key: "obraNome", label: "Obra / Centro de custo" },
+        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento) },
+        { key: "status", label: "Status", render: r => r.status },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--vermelho)" },
       ],
       linhas,
@@ -344,14 +357,15 @@ export default function PainelGerencial() {
   }, [lancs]);
 
   const drillVencidos = useCallback(() => {
-    const linhas = lancs.filter(l => l.status !== "PAGO" && l.data && l.data < hoje)
-      .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+    const linhas = lancs
+      .filter(l => ["ABERTO","VENCIDO","PARCIAL"].includes(l.status) && l.vencimento && l.vencimento < hoje)
+      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
     setDrill({
       titulo: "⚠️ Vencidos — detalhe",
       colunas: [
         { key: "descricao", label: "Descrição" },
-        { key: "tipo", label: "Tipo" },
-        { key: "data", label: "Vencimento", render: r => fmtDate(r.data), cor: () => "var(--vermelho)" },
+        { key: "tipo", label: "Tipo", render: r => r.tipo === "RECEBER" ? "A Receber" : "A Pagar" },
+        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento), cor: () => "var(--vermelho)" },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor) },
       ],
       linhas,
@@ -370,6 +384,45 @@ export default function PainelGerencial() {
       linhas: obrasStats.ativas,
     });
   }, [obrasStats]);
+
+  const drillObrasConc = useCallback(() => {
+    setDrill({
+      titulo: "✅ Obras concluídas — detalhe",
+      colunas: [
+        { key: "nome", label: "Obra" },
+        { key: "cliente", label: "Cliente" },
+        { key: "termino", label: "Conclusão", render: r => fmtDate(r.termino) },
+        { key: "valorOrcamento", label: "Orçamento", right: true, render: r => fmt(r.valorOrcamento) },
+      ],
+      linhas: obrasStats.concluidas,
+    });
+  }, [obrasStats]);
+
+  const drillManuts = useCallback(() => {
+    setDrill({
+      titulo: "🔧 Manutenções abertas — detalhe",
+      colunas: [
+        { key: "titulo", label: "Título" },
+        { key: "cliente", label: "Cliente" },
+        { key: "dataPrevista", label: "Previsão", render: r => fmtDate(r.dataPrevista) },
+        { key: "status", label: "Status", render: r => r.status },
+      ],
+      linhas: manutsStats.abertas,
+    });
+  }, [manutsStats]);
+
+  const drillManutsConc = useCallback(() => {
+    setDrill({
+      titulo: "✅ Manutenções concluídas — detalhe",
+      colunas: [
+        { key: "titulo", label: "Título" },
+        { key: "cliente", label: "Cliente" },
+        { key: "dataConclusao", label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
+        { key: "valorServico", label: "Valor serviço", right: true, render: r => fmt(r.valorServico) },
+      ],
+      linhas: manutsStats.concluidas,
+    });
+  }, [manutsStats]);
 
   // ── Widgets ───────────────────────────────────────────────────────────────
   const widgets = {
@@ -446,7 +499,8 @@ export default function PainelGerencial() {
           <Gauge pct={comercialStats.txConv} cor="var(--afine-yellow-dk)" label="Conversão" />
         </div>
         <div style={{ fontSize: 12, color: "#7A7A7A" }}>
-          Manutenções abertas: <strong style={{ color: "var(--vermelho)" }}>{manuts.length}</strong>
+          Manutenções abertas: <strong style={{ color: "var(--vermelho)" }}>{manutsStats.abertas.length}</strong>
+          &nbsp;·&nbsp;Concluídas: <strong style={{ color: "var(--verde)" }}>{manutsStats.concluidas.length}</strong>
           &nbsp;·&nbsp;Pipeline: <strong style={{ color: "var(--afine-yellow-dk)" }}>{fmt(comercialStats.pipeline)}</strong>
         </div>
         <div style={{ fontSize: 10, color: "#C0C0C0", marginTop: 8, cursor: "move" }}>⠿ arrastar</div>
@@ -487,14 +541,17 @@ export default function PainelGerencial() {
 
       {/* KPIs — clicáveis para drill-down */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 20 }}>
-        <KPICard label="A receber"       valor={fmt(kpis.totalRec)}           icon="💰" cor="var(--verde)"                   sub="em aberto" onClick={drillReceitas} />
-        <KPICard label="A pagar"         valor={fmt(kpis.totalPag)}           icon="📤" cor="var(--vermelho)"                sub="em aberto" onClick={drillDespesas} />
-        <KPICard label="Saldo projetado" valor={fmt(kpis.saldo)}              icon="🏦" cor={kpis.saldo >= 0 ? "var(--verde)" : "var(--vermelho)"} />
-        <KPICard label="Vencidos"        valor={`${kpis.vencidosCount} lanç`} icon="⚠️" cor={kpis.vencidosCount > 0 ? "var(--vermelho)" : "var(--verde)"} sub={kpis.vencidosCount > 0 ? "atenção" : "ok"} onClick={drillVencidos} />
-        <KPICard label="Obras ativas"    valor={obrasStats.ativas.length}     icon="🏗️" sub={`${obrasStats.atrasadas.length} atrasada(s)`} cor={obrasStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} onClick={drillObras} />
-        <KPICard label="Prog. médio"     valor={`${obrasStats.progMedio}%`}   icon="📊" cor="var(--afine-yellow-dk)" />
-        <KPICard label="Pipeline"        valor={fmt(comercialStats.pipeline)} icon="📈" cor="var(--afine-yellow-dk)" />
-        <KPICard label="Conversão"       valor={`${comercialStats.txConv}%`}  icon="🎯" sub={`${comercialStats.contratos} contratos`} />
+        <KPICard label="A receber"           valor={fmt(kpis.totalRec)}              icon="💰" cor="var(--verde)"                                            sub="em aberto"                                                onClick={drillReceitas} />
+        <KPICard label="A pagar"             valor={fmt(kpis.totalPag)}              icon="📤" cor="var(--vermelho)"                                         sub="em aberto"                                                onClick={drillDespesas} />
+        <KPICard label="Saldo projetado"     valor={fmt(kpis.saldo)}                 icon="🏦" cor={kpis.saldo >= 0 ? "var(--verde)" : "var(--vermelho)"}                                                                                   />
+        <KPICard label="Vencidos"            valor={`${kpis.vencidosCount} lanç`}    icon="⚠️" cor={kpis.vencidosCount > 0 ? "var(--vermelho)" : "var(--verde)"} sub={kpis.vencidosCount > 0 ? "atenção" : "ok"}           onClick={drillVencidos} />
+        <KPICard label="Obras ativas"        valor={obrasStats.ativas.length}        icon="🏗️" cor={obrasStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${obrasStats.atrasadas.length} atrasada(s)`}    onClick={drillObras} />
+        <KPICard label="Obras concluídas"    valor={obrasStats.concluidas.length}    icon="✅" cor="var(--verde)"                                             sub={`${obrasStats.paralisadas.length} paralisada/cancelada`}  onClick={drillObrasConc} />
+        <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s)`}  onClick={drillManuts} />
+        <KPICard label="Manutenções concl."  valor={manutsStats.concluidas.length}   icon="🔩" cor="var(--verde)"                                             sub="concluídas"                                               onClick={drillManutsConc} />
+        <KPICard label="Prog. médio obras"   valor={`${obrasStats.progMedio}%`}      icon="📊" cor="var(--afine-yellow-dk)"                                                                                                             />
+        <KPICard label="Pipeline"            valor={fmt(comercialStats.pipeline)}    icon="📈" cor="var(--afine-yellow-dk)"                                                                                                             />
+        <KPICard label="Conversão"           valor={`${comercialStats.txConv}%`}     icon="🎯" sub={`${comercialStats.contratos} contratos`}                                                                                            />
       </div>
 
       {kpis.vencidosCount > 0 && (
@@ -543,10 +600,10 @@ export default function PainelGerencial() {
       )}
 
       {/* Alertas — Manutenções atrasadas */}
-      {manutsAtrasadas.length > 0 && (
+      {manutsStats.atrasadas.length > 0 && (
         <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
           <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>🔧 Manutenções com desvio de prazo</div>
-          {manutsAtrasadas.map(m => {
+          {manutsStats.atrasadas.map(m => {
             const atrasada = m.dataPrevista < hoje;
             return (
               <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
