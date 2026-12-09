@@ -65,8 +65,8 @@ const MENU = [
   { id:"suprimentos", label:"Suprimentos", roles:["gestor","encarregado","campo"], items:[
     { to:"/compras",      icon:"🛒", label:"Compras",      roles:["gestor","encarregado","campo"] },
     { to:"/materiais",    icon:"📦", label:"Materiais",    roles:["gestor","encarregado"] },
-    { to:"/fornecedores", icon:"🤝", label:"Fornecedores", roles:["gestor","encarregado"] },
     { to:"/ferramentas",  icon:"🔨", label:"Ferramentas",  roles:["gestor","encarregado","campo"] },
+    { to:"/fornecedores", icon:"🤝", label:"Fornecedores", roles:["gestor","encarregado"] },
   ]},
   { id:"pessoas", label:"Pessoas & Clientes", roles:["gestor","encarregado","campo"], items:[
     { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"] },
