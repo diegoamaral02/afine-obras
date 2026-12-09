@@ -1,7 +1,7 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
-import { collection, onSnapshot, doc, query, where, getDocs, limit } from "firebase/firestore";
+import { collection, onSnapshot, doc, query, where, getDocs, limit, updateDoc } from "firebase/firestore";
 import { db, storage } from "../firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { statusBadge, fmtDate } from "../utils/helpers";
@@ -439,6 +439,27 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
       if (atrasada) {
         const gestores = funcionarios.filter(f => isGestorOuAdm(f) && f.id);
         await Promise.all(gestores.map(g => enviarNotificacao(g.id, NOTIF.OBRA_ATRASADA(payload.nome || "Obra")).catch(()=>{})));
+      }
+      // Se obra já concluída e lançamento já existe → sincronizar valor no Financeiro
+      if (statusFinal === "CONCLUÍDA" && obra?.lancamentoReceberGerado && obra?.id) {
+        try {
+          const snap = await getDocs(query(
+            collection(db, "financeiro"),
+            where("obraId", "==", obra.id),
+            where("tipo", "==", "RECEBER"),
+            limit(1)
+          ));
+          if (!snap.empty) {
+            const lancDoc = snap.docs[0];
+            await updateDoc(doc(db, "financeiro", lancDoc.id), {
+              valor:     Number(payload.valorOrcamento) || lancDoc.data().valor || 0,
+              obraNome:  payload.nome || lancDoc.data().obraNome || "",
+              cliente:   payload.cliente || lancDoc.data().cliente || "",
+              updatedAt: agora,
+            });
+            addToast("✓ Valor do lançamento a receber atualizado no Financeiro!");
+          }
+        } catch(e) { /* silencioso */ }
       }
       // Ao concluir obra (sem lançamento já gerado), cria A RECEBER automaticamente
       if (statusFinal === "CONCLUÍDA" && !obra?.lancamentoReceberGerado) {
