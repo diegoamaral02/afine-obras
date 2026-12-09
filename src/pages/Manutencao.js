@@ -662,9 +662,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                 {["NÃO","SIM","PENDENTE"].map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
-            <div className="form-group"><label>Valor do orçamento (R$)</label>
-              <input type="number" value={form.valorOrcamento} onChange={e=>set("valorOrcamento",e.target.value)} placeholder="0,00"/>
-            </div>
             <div className="form-group"><label>Data do orçamento</label>
               <input type="date" value={form.dataOrcamento} onChange={e=>set("dataOrcamento",e.target.value)}/>
             </div>
@@ -674,10 +671,9 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
               </select>
             </div>
           </div>
-          {(form.valorServico || form.valorOrcamento) && (
-            <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13,display:"flex",gap:24,flexWrap:"wrap"}}>
-              {form.valorServico && <span>🔧 Valor do serviço: <strong>R$ {Number(form.valorServico).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
-              {form.valorOrcamento && <span>💰 Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
+          {form.valorServico && (
+            <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13}}>
+              🔧 Valor do serviço: <strong>R$ {Number(form.valorServico).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
             </div>
           )}
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Despesas vinculadas a esta manutenção</div>
