@@ -369,10 +369,10 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
         <>
           <button className="btn" onClick={onClose}>Fechar</button>
           {passo>PASSO_BASE&&<button className="btn" onClick={()=>setPasso(p=>p-1)}>← Anterior</button>}
-          {passo<(PASSO_BASE+totalPassos-1)
-            ?<button className="btn btn-primary" onClick={proximoPasso}>Próximo →</button>
-            :<button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"💾 Salvar"}</button>
+          {passo<(PASSO_BASE+totalPassos-1)&&
+            <button className="btn" onClick={proximoPasso}>Próximo →</button>
           }
+          <button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"💾 Salvar"}</button>
         </>
       }>
 
