@@ -3,7 +3,12 @@ import React, { useState, useRef } from "react";
 import { collection, writeBatch, doc, getDocs, query, where, limit, Timestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
-import { isGestorOuAdm } from "../constants/departamentos";
+import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
+
+function podeImportar(userProfile) {
+  const dep = getDepartamentoEfetivo(userProfile);
+  return ["gestao", "adm", "fiscal", "compras"].includes(dep);
+}
 
 // ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
 const STATUS_MAP = {
@@ -190,8 +195,8 @@ export default function ImportacaoSalesforce() {
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
 
-  if (!isGestorOuAdm(userProfile)) {
-    return <div className="empty-state"><p>Acesso restrito a gestores.</p></div>;
+  if (!podeImportar(userProfile)) {
+    return <div className="empty-state"><p>Acesso restrito a gestão, adm, fiscal e compras.</p></div>;
   }
 
   // ── Etapa 1: Upload do arquivo ───────────────────────────────────────────────

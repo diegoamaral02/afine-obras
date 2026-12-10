@@ -57,7 +57,7 @@ const MENU = [
   { id:"principal", label:"Principal", roles:["gestor","encarregado","campo"], items:[
     { to:"/",                    icon:"🏠", label:"Painel",               roles:["gestor","encarregado"] },
     { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"] },
-    { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor"] },
+    { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor","encarregado"], hideDepts:["financeiro","comercial","estoquista","encarregado"] },
     { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"] },
   ]},
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
