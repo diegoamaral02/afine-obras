@@ -881,6 +881,7 @@ export default function MateriaisGlobal() {
   const [loading,    setLoading]    = useState(true);
   const [search,     setSearch]     = useState("");
   const [filtroCateg,setFiltroCateg]= useState("todas");
+  const [filtroKPI,  setFiltroKPI]  = useState(null); // "zerado" | "critico" | "movs"
   const [aba,        setAba]        = useState("estoque");
   const [searchCompras, setSearchCompras] = useState("");
   const [obraExpandida, setObraExpandida] = useState(null);
@@ -992,7 +993,10 @@ export default function MateriaisGlobal() {
     const q = search.toLowerCase();
     const mQ = !q || m.nome?.toLowerCase().includes(q) || m.categoria?.toLowerCase().includes(q);
     const mC = filtroCateg==="todas" || m.categoria===filtroCateg;
-    return mQ && mC;
+    const mK = !filtroKPI
+      || (filtroKPI==="zerado"  && m.saldo<=0)
+      || (filtroKPI==="critico" && m.estoqueMin>0 && m.saldo<=m.estoqueMin);
+    return mQ && mC && mK;
   });
   const { itens: matPagina, PaginacaoUI: MatPaginacaoUI } = usePagination(filtered, 25);
 
@@ -1078,13 +1082,42 @@ export default function MateriaisGlobal() {
       </div>
 
       <div className="metrics-grid" style={{marginBottom:16}}>
-        <div className="metric"><div className="metric-label">Itens em estoque</div><div className="metric-value blue">{totalItens}</div></div>
-        <div className="metric"><div className="metric-label">Abaixo do mínimo</div><div className="metric-value amber">{abaixoMin}</div></div>
-        <div className="metric"><div className="metric-label">Zerados</div><div className="metric-value red">{zerados}</div></div>
-        <div className="metric"><div className="metric-label">Movimentações</div><div className="metric-value">{movs.length}</div></div>
-        <div className="metric"><div className="metric-label">Valor total estoque</div><div className="metric-value" style={{fontSize:14}}>{fmt(valorTotalEstoque)}</div></div>
-        <div className="metric"><div className="metric-label">Giro do mês</div><div className="metric-value">{giroMes === "–" ? "–" : `${giroMes}×`}</div></div>
+        <div className="metric" style={{cursor:"pointer",outline:filtroKPI===null&&aba==="estoque"?"2px solid var(--afine-yellow-dk)":"none",borderRadius:8}}
+          onClick={()=>{setFiltroKPI(null);setAba("estoque");}}>
+          <div className="metric-label">Itens em estoque</div><div className="metric-value blue">{totalItens}</div>
+          <div style={{fontSize:9,color:"var(--cinza-med)",marginTop:2}}>ver todos →</div>
+        </div>
+        <div className="metric" style={{cursor:"pointer",outline:filtroKPI==="critico"?"2px solid var(--laranja)":"none",borderRadius:8}}
+          onClick={()=>{setFiltroKPI("critico");setAba("estoque");}}>
+          <div className="metric-label">Abaixo do mínimo</div><div className="metric-value amber">{abaixoMin}</div>
+          <div style={{fontSize:9,color:"var(--cinza-med)",marginTop:2}}>filtrar →</div>
+        </div>
+        <div className="metric" style={{cursor:"pointer",outline:filtroKPI==="zerado"?"2px solid var(--vermelho)":"none",borderRadius:8}}
+          onClick={()=>{setFiltroKPI("zerado");setAba("estoque");}}>
+          <div className="metric-label">Zerados</div><div className="metric-value red">{zerados}</div>
+          <div style={{fontSize:9,color:"var(--cinza-med)",marginTop:2}}>filtrar →</div>
+        </div>
+        <div className="metric" style={{cursor:"pointer"}}
+          onClick={()=>{setFiltroKPI(null);setAba("movs");}}>
+          <div className="metric-label">Movimentações</div><div className="metric-value">{movs.length}</div>
+          <div style={{fontSize:9,color:"var(--cinza-med)",marginTop:2}}>ver todas →</div>
+        </div>
+        <div className="metric">
+          <div className="metric-label">Valor total estoque</div><div className="metric-value" style={{fontSize:14}}>{fmt(valorTotalEstoque)}</div>
+        </div>
+        <div className="metric">
+          <div className="metric-label">Giro do mês</div><div className="metric-value">{giroMes === "–" ? "–" : `${giroMes}×`}</div>
+        </div>
       </div>
+      {filtroKPI && (
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+          <span style={{fontSize:12,color:"var(--cinza-med)"}}>Filtro ativo:</span>
+          <span style={{fontSize:12,fontWeight:600,background:"var(--cinza-lt)",padding:"2px 10px",borderRadius:20}}>
+            {filtroKPI==="zerado"?"Zerados":"Abaixo do mínimo"}
+          </span>
+          <button onClick={()=>setFiltroKPI(null)} style={{fontSize:11,background:"none",border:"1px solid var(--border)",borderRadius:20,padding:"2px 8px",cursor:"pointer",color:"var(--cinza-med)"}}>✕ Limpar</button>
+        </div>
+      )}
 
       {abaixoMin > 0 && (
         <div className="alert alert-warning" style={{marginBottom:14,fontSize:12}}>
