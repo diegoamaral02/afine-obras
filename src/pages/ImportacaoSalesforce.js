@@ -26,10 +26,16 @@ const STATUS_COR = {
   "EM PAUSA": "#8B5CF6", "CONCLUÍDA": "#10B981", "CANCELADA": "#6B7280",
 };
 
-// ── Parser CSV ─────────────────────────────────────────────────────────────────
+// ── Parser CSV — detecta automaticamente vírgula ou ponto e vírgula ──────────
 function parseCSV(text) {
-  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
+  // Remove BOM UTF-8 se presente
+  const clean = text.replace(/^﻿/, "");
+  const lines = clean.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
   if (lines.length < 2) return { headers: [], rows: [] };
+
+  // Detecta o delimitador pela primeira linha (ponto e vírgula é padrão no Salesforce PT-BR)
+  const firstLine = lines[0];
+  const sep = (firstLine.split(";").length > firstLine.split(",").length) ? ";" : ",";
 
   function parseLine(line) {
     const fields = [];
@@ -38,14 +44,14 @@ function parseCSV(text) {
       const c = line[i];
       if (c === '"') {
         if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ;
-      } else if (c === "," && !inQ) { fields.push(cur.trim()); cur = ""; }
+      } else if (c === sep && !inQ) { fields.push(cur.trim()); cur = ""; }
       else cur += c;
     }
     fields.push(cur.trim());
     return fields;
   }
 
-  const headers = parseLine(lines[0]).map(h => h.trim());
+  const headers = parseLine(lines[0]).map(h => h.replace(/^"|"$/g, "").trim());
   const rows = lines.slice(1)
     .map(line => { const v = parseLine(line); return headers.map((h, i) => [h, (v[i] || "").trim()]); })
     .map(pairs => Object.fromEntries(pairs))
@@ -107,18 +113,18 @@ const CAMPOS = [
 
 // ── Sugestão automática de mapeamento por nome de coluna ──────────────────────
 const SUGESTOES = {
-  salesforceId:    ["id", "case_number", "casenumber", "sf_id", "número", "numero", "case number"],
-  titulo:          ["subject", "titulo", "título", "assunto", "summary", "nome", "case subject"],
-  cliente:         ["account_name", "account name", "cliente", "client", "empresa", "conta"],
+  salesforceId:    ["número do caso", "numero do caso", "case number", "id", "case_number", "casenumber", "sf_id", "número", "numero"],
+  titulo:          ["assunto", "subject", "titulo", "título", "summary", "nome", "case subject"],
+  cliente:         ["nome da conta", "account name", "account_name", "cliente", "client", "empresa", "conta"],
   status:          ["status", "estado", "case_status", "case status"],
-  prioridade:      ["priority", "prioridade", "severidade", "severity"],
+  prioridade:      ["prioridade", "priority", "severidade", "severity"],
   cidade:          ["cidade", "city", "municipio", "município"],
-  uf:              ["uf", "state"],
-  tipoServico:     ["type", "tipo", "tipo_servico", "type of work", "service type"],
-  descricao:       ["description", "descricao", "descrição", "detalhes", "details"],
-  dataPrevista:    ["close_date", "due_date", "data_prevista", "prazo", "close date"],
-  dataCriacao:     ["created_date", "createdate", "data_criacao", "created date", "data de criação"],
-  responsavelNome: ["owner_name", "owner name", "responsavel", "responsável", "assigned_to", "assigned to"],
+  uf:              ["uf", "state", "estado"],
+  tipoServico:     ["tipo", "type", "tipo_servico", "type of work", "service type"],
+  descricao:       ["descrição", "descricao", "description", "detalhes", "details"],
+  dataPrevista:    ["data limite conclusão", "data limite conclusao", "close_date", "due_date", "data_prevista", "prazo", "close date"],
+  dataCriacao:     ["data/hora de abertura", "data de criação", "created_date", "createdate", "data_criacao", "created date"],
+  responsavelNome: ["proprietário do caso", "proprietario do caso", "owner_name", "owner name", "responsavel", "responsável", "assigned_to"],
 };
 
 function sugerirMapa(headers) {
