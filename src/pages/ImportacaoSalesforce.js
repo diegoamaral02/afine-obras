@@ -112,32 +112,53 @@ const CAMPOS = [
 ];
 
 // ── Sugestão automática de mapeamento por nome de coluna ──────────────────────
+// Sugestões em ordem de prioridade — mais específico primeiro
+// IMPORTANTE: não usar termos genéricos que aparecem dentro de outras palavras (ex: "id" dentro de "prioridade")
 const SUGESTOES = {
-  salesforceId:    ["número do caso", "numero do caso", "case number", "id", "case_number", "casenumber", "sf_id", "número", "numero"],
-  titulo:          ["assunto", "subject", "titulo", "título", "summary", "nome", "case subject"],
+  salesforceId:    ["número do caso", "numero do caso", "case number", "case_number", "casenumber", "sf_id", "salesforce_id"],
+  titulo:          ["assunto", "subject", "case subject", "titulo", "título", "summary"],
   cliente:         ["nome da conta", "account name", "account_name", "cliente", "client", "empresa", "conta"],
-  status:          ["status", "estado", "case_status", "case status"],
+  status:          ["status", "case_status", "case status"],
   prioridade:      ["prioridade", "priority", "severidade", "severity"],
-  cidade:          ["cidade", "city", "municipio", "município"],
-  uf:              ["uf", "state", "estado"],
-  tipoServico:     ["tipo", "type", "tipo_servico", "type of work", "service type"],
+  cidade:          ["cidade de cobrança", "cidade de cobranca", "cidade", "city", "municipio", "município"],
+  uf:              ["uf", "estado_uf", "state"],
+  tipoServico:     ["tipo de serviço", "tipo de servico", "tipo", "type", "type of work", "service type"],
   descricao:       ["descrição", "descricao", "description", "detalhes", "details"],
-  dataPrevista:    ["data limite conclusão", "data limite conclusao", "close_date", "due_date", "data_prevista", "prazo", "close date"],
-  dataCriacao:     ["data/hora de abertura", "data de criação", "created_date", "createdate", "data_criacao", "created date"],
-  responsavelNome: ["proprietário do caso", "proprietario do caso", "owner_name", "owner name", "responsavel", "responsável", "assigned_to"],
+  dataPrevista:    ["data limite conclusão", "data limite conclusao", "close_date", "due_date", "data_prevista", "prazo"],
+  dataCriacao:     ["data/hora de abertura", "data de criação", "data de criacao", "created_date", "createdate"],
+  responsavelNome: ["proprietário do caso", "proprietario do caso", "owner_name", "owner name", "responsável", "responsavel"],
 };
 
 function sugerirMapa(headers) {
   const mapa = {};
+  const usadas = new Set(); // evita atribuir a mesma coluna a dois campos
+
   CAMPOS.forEach(({ key }) => {
     const sugs = SUGESTOES[key] || [];
-    const encontrado = headers.find(h =>
-      sugs.some(s => h.toLowerCase().trim() === s.toLowerCase())
-    ) || headers.find(h =>
-      sugs.some(s => h.toLowerCase().trim().includes(s.toLowerCase()))
+
+    // 1ª passagem: match exato (mais seguro)
+    let encontrado = headers.find(h =>
+      !usadas.has(h) && sugs.some(s => h.toLowerCase().trim() === s.toLowerCase())
     );
+
+    // 2ª passagem: a sugestão começa com o cabeçalho (ex: "Data limite conclusão" começa com "data limite")
+    if (!encontrado) {
+      encontrado = headers.find(h =>
+        !usadas.has(h) && sugs.some(s => h.toLowerCase().trim().startsWith(s.toLowerCase()))
+      );
+    }
+
+    // 3ª passagem: o cabeçalho contém a sugestão completa (apenas para sugestões com 3+ palavras)
+    if (!encontrado) {
+      encontrado = headers.find(h =>
+        !usadas.has(h) && sugs.some(s => s.split(" ").length >= 2 && h.toLowerCase().includes(s.toLowerCase()))
+      );
+    }
+
     mapa[key] = encontrado || "";
+    if (encontrado) usadas.add(encontrado);
   });
+
   return mapa;
 }
 
