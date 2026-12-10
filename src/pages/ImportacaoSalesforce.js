@@ -8,7 +8,7 @@ import { isGestorOuAdm } from "../constants/departamentos";
 // ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
 const STATUS_MAP = {
   // Aberta
-  "new": "ABERTA", "nova": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
+  "new": "ABERTA", "nova": "ABERTA", "novo": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
   // Em andamento
   "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
   "em execução": "EM ANDAMENTO", "em execucao": "EM ANDAMENTO", "em análise": "EM ANDAMENTO",
@@ -24,7 +24,7 @@ const STATUS_MAP = {
 
 const PRIORIDADE_MAP = {
   "high": "alta", "alta": "alta",
-  "medium": "normal", "normal": "normal", "média": "normal", "media": "normal",
+  "medium": "normal", "normal": "normal", "média": "normal", "media": "normal", "médio": "normal", "medio": "normal",
   "low": "baixa", "baixa": "baixa",
   "critical": "CRÍTICA", "crítica": "CRÍTICA", "critica": "CRÍTICA",
 };
