@@ -249,7 +249,7 @@ export default function PainelManutencao() {
   }, [navigate]);
 
   useEffect(() => {
-    const unsub = onSnapshot(query(collection(db, "manutencoes"), limit(500)), snap => {
+    const unsub = onSnapshot(query(collection(db, "manutencoes"), limit(10000)), snap => {
       setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       setLoading(false);
     });
