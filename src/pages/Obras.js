@@ -13,6 +13,7 @@ import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { exportarObraParaPDF, exportarOSParaPDF, exportarTermoRecebimentoParaPDF, exportarTermoChavesBradescoParaPDF, exportarTermoChavesParaPDF } from "../utils/exportPDF";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
 import { buscarCEP } from "../utils/cep";
+import { OcorrenciasAba } from "./OcorrenciasCanteiro";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -510,8 +511,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
   const isExternoUser = isExterno(userProfile);
   const ABAS = isCampoUser
     ? [...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital"]
-    : ["dados","endereço","financeiro","cronograma",...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital",...(obra?.id?["historico"]:[])];
-  const LABELS = { dados:"Dados", "endereço":"Endereço", financeiro:"Financeiro", cronograma:"📅 Cronograma", custos:"💰 Custos", materiais:"Materiais", fotos_checklist:"Fotos & Checklist", os_digital:"OS Digital", descaracterizacao:"📋 Descaracterização", termo_chaves:"🔑 Termo de Chaves", historico:"🕑 Histórico" };
+    : ["dados","endereço","financeiro","cronograma",...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital",...(obra?.id?["ocorrencias","historico"]:[])];
+  const LABELS = { dados:"Dados", "endereço":"Endereço", financeiro:"Financeiro", cronograma:"📅 Cronograma", custos:"💰 Custos", materiais:"Materiais", fotos_checklist:"Fotos & Checklist", os_digital:"OS Digital", descaracterizacao:"📋 Descaracterização", termo_chaves:"🔑 Termo de Chaves", ocorrencias:"⚡ Ocorrências", historico:"🕑 Histórico" };
 
   return (
     <>{confirmModal}
@@ -1325,6 +1326,12 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
               )}
             </>
           )}
+        </div>
+      )}
+
+      {aba==="ocorrencias" && obra?.id && (
+        <div style={{padding:"8px 0"}}>
+          <OcorrenciasAba obraId={obra.id} />
         </div>
       )}
 

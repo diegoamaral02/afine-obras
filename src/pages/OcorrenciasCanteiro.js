@@ -349,8 +349,14 @@ function OcorrCard({ o, onEdit }) {
   );
 }
 
-// ── Página principal ──────────────────────────────────────────────────────────
-export default function OcorrenciasCanteiro() {
+// ── Componente reutilizável (usado como aba em Obras) ─────────────────────────
+// obraId: quando passado, filtra e pré-seleciona a obra no modal
+export function OcorrenciasAba({ obraId }) {
+  return <OcorrenciasCanteiro obraId={obraId} />;
+}
+
+// ── Página / componente principal ─────────────────────────────────────────────
+export default function OcorrenciasCanteiro({ obraId } = {}) {
   const { userProfile, currentUser } = useAuth();
   const { obras: todasObras } = useAgenda();
   const { toasts, addToast } = useToast();
@@ -366,14 +372,16 @@ export default function OcorrenciasCanteiro() {
   const [filtroTipo,   setFiltroTipo]   = useState("");
   const [search,       setSearch]       = useState("");
 
-  // Carrega ocorrências (todas — cross-obra)
+  // Carrega ocorrências (filtradas por obra quando usado como aba)
   useEffect(() => {
-    return onSnapshot(
-      query(collection(db, "ocorrencias"), orderBy("createdAt", "desc")),
+    const q = obraId
+      ? query(collection(db, "ocorrencias"), where("obraId", "==", obraId), orderBy("createdAt", "desc"))
+      : query(collection(db, "ocorrencias"), orderBy("createdAt", "desc"));
+    return onSnapshot(q,
       snap => { setOcorr(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
       () => setLoading(false)
     );
-  }, []);
+  }, [obraId]);
 
   // Carrega usuários
   useEffect(() => {
@@ -431,7 +439,7 @@ export default function OcorrenciasCanteiro() {
           <div className="panel-title">⚡ Ocorrências de Canteiro</div>
           <div style={{ fontSize: 12, color: "var(--cinza-med)" }}>Chamados rápidos — qualquer problema no canteiro</div>
         </div>
-        <button className="btn btn-primary" onClick={() => setModal({ ocorr: null })}>+ Nova ocorrência</button>
+        <button className="btn btn-primary" onClick={() => setModal({ ocorr: obraId ? { obraId, obraNome: todasObras.find(o=>o.id===obraId)?.nome||"" } : null })}>+ Nova ocorrência</button>
       </div>
 
       {/* KPIs */}
@@ -455,11 +463,13 @@ export default function OcorrenciasCanteiro() {
             onClick={() => setFiltroStatus(f.value)}>{f.label}</button>
         ))}
 
-        <select value={filtroObra} onChange={e => setFiltroObra(e.target.value)}
-          style={{ marginLeft:"auto", fontSize:12, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"var(--branco)" }}>
-          <option value="">Todas as obras</option>
-          {todasObras.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
-        </select>
+        {!obraId && (
+          <select value={filtroObra} onChange={e => setFiltroObra(e.target.value)}
+            style={{ marginLeft:"auto", fontSize:12, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"var(--branco)" }}>
+            <option value="">Todas as obras</option>
+            {todasObras.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
+          </select>
+        )}
 
         <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)}
           style={{ fontSize:12, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"var(--branco)" }}>
