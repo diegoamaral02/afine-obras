@@ -1,5 +1,6 @@
 // src/pages/PainelManutencao.js — Painel Gerencial de Manutenção
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { collection, onSnapshot, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
@@ -51,12 +52,15 @@ function KPISkeleton() {
   );
 }
 
-function DrillModal({ titulo, colunas, linhas, onFechar }) {
+function DrillModal({ titulo, colunas, linhas, onFechar, onRowClick }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
       <div style={{ background: "#fff", borderRadius: 14, width: "100%", maxWidth: 760, maxHeight: "82vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontWeight: 700, fontSize: 16 }}>{titulo}</div>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>{titulo}</div>
+            {onRowClick && <div style={{ fontSize: 11, color: "#7A7A7A", marginTop: 2 }}>Clique em uma linha para abrir a demanda</div>}
+          </div>
           <button onClick={onFechar} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#7A7A7A" }}>×</button>
         </div>
         <div style={{ overflowY: "auto", padding: "12px 20px" }}>
@@ -69,16 +73,23 @@ function DrillModal({ titulo, colunas, linhas, onFechar }) {
                     {colunas.map(c => (
                       <th key={c.key} style={{ textAlign: c.right ? "right" : "left", padding: "6px 8px", borderBottom: "2px solid var(--border)", color: "#7A7A7A", fontWeight: 600, fontSize: 11, textTransform: "uppercase" }}>{c.label}</th>
                     ))}
+                    {onRowClick && <th style={{ width: 32 }} />}
                   </tr>
                 </thead>
                 <tbody>
                   {linhas.map((row, i) => (
-                    <tr key={i} style={{ borderBottom: "1px solid var(--cinza-lt)" }}>
+                    <tr key={i}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      style={{ borderBottom: "1px solid var(--cinza-lt)", cursor: onRowClick ? "pointer" : "default", transition: "background .1s" }}
+                      onMouseEnter={e => { if (onRowClick) e.currentTarget.style.background = "#F5F5F0"; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = ""; }}
+                    >
                       {colunas.map(c => (
-                        <td key={c.key} style={{ padding: "7px 8px", textAlign: c.right ? "right" : "left", color: c.cor ? c.cor(row) : "#1A1A1A" }}>
+                        <td key={c.key} style={{ padding: "8px 8px", textAlign: c.right ? "right" : "left", color: c.cor ? c.cor(row) : "#1A1A1A" }}>
                           {c.render ? c.render(row) : row[c.key]}
                         </td>
                       ))}
+                      {onRowClick && <td style={{ padding: "8px 4px", color: "#C0C0C0", fontSize: 12 }}>→</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -228,9 +239,14 @@ function ComparativoManuts({ manuts }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 export default function PainelManutencao() {
+  const navigate = useNavigate();
   const [manuts,  setManuts]  = useState([]);
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null);
+
+  const abrirManut = useCallback((row) => {
+    navigate("/manutencao", { state: { abrirId: row.id } });
+  }, [navigate]);
 
   useEffect(() => {
     const unsub = onSnapshot(query(collection(db, "manutencoes"), limit(500)), snap => {
@@ -361,7 +377,7 @@ export default function PainelManutencao() {
 
   return (
     <div>
-      {drill && <DrillModal titulo={drill.titulo} colunas={drill.colunas} linhas={drill.linhas} onFechar={() => setDrill(null)} />}
+      {drill && <DrillModal titulo={drill.titulo} colunas={drill.colunas} linhas={drill.linhas} onFechar={() => setDrill(null)} onRowClick={abrirManut} />}
 
       {/* Cabeçalho */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>

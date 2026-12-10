@@ -1,6 +1,7 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
 import { buscarCEP } from "../utils/cep";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
@@ -1132,6 +1133,8 @@ function ModalConfirmacaoExclusao({ nome, onConfirmar, onCancelar }) {
 export default function Manutencao({ obraAtual }) {
   const { userProfile, currentUser } = useAuth();
   const { toasts, addToast } = useToast();
+  const location = useLocation();
+  const abrirIdHandled = useRef(false);
   const [manuts,       setManuts]       = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);
   const [clientes,     setClientes]     = useState([]);
@@ -1164,6 +1167,18 @@ export default function Manutencao({ obraAtual }) {
       setFuncionarios(snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status==="ATIVO"||!f.status));
     });
   },[]);
+
+  // Abre modal diretamente se navegou do Painel com state.abrirId
+  useEffect(()=>{
+    const id = location?.state?.abrirId;
+    if (!id || abrirIdHandled.current || loading || manuts.length === 0) return;
+    const encontrado = manuts.find(m => m.id === id);
+    if (encontrado) {
+      abrirIdHandled.current = true;
+      setAba("todas");
+      setModal({ manut: encontrado });
+    }
+  },[location?.state?.abrirId, manuts, loading]);
 
   useEffect(()=>{
     return onSnapshot(collection(db,"clientes"),snap=>{
