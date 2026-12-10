@@ -310,11 +310,12 @@ export default function PainelManutencao() {
 
   // ── Drill-downs ─────────────────────────────────────────────────────────────
   const colBase = [
-    { key: "titulo",      label: "Título", render: r => r.titulo || r.nome || "–" },
-    { key: "cliente",     label: "Cliente" },
-    { key: "cidade",      label: "Cidade" },
-    { key: "dataPrevista",label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-    { key: "status",      label: "Status", render: r => r.status,
+    { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+    { key: "cliente",        label: "Cliente" },
+    { key: "cidade",         label: "Cidade" },
+    { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
+    { key: "dataPrevista",   label: "Previsão", render: r => fmtDate(r.dataPrevista) },
+    { key: "status",         label: "Status", render: r => r.status,
       cor: r => STATUS_COR[r.status] || "#1A1A1A" },
   ];
 
@@ -333,10 +334,11 @@ export default function PainelManutencao() {
   const drillConcluidas = useCallback(() => setDrill({
     titulo: "✅ Concluídas",
     colunas: [
-      { key: "titulo",        label: "Título", render: r => r.titulo || r.nome || "–" },
-      { key: "cliente",       label: "Cliente" },
-      { key: "dataConclusao", label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
-      { key: "valorServico",  label: "Valor", right: true, render: r => fmt(r.valorServico), cor: () => "var(--verde)" },
+      { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+      { key: "cliente",        label: "Cliente" },
+      { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
+      { key: "dataConclusao",  label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
+      { key: "valorServico",   label: "Valor", right: true, render: r => fmt(r.valorServico), cor: () => "var(--verde)" },
     ],
     linhas: stats.concluidas.sort((a, b) => (b.dataConclusao || "").localeCompare(a.dataConclusao || "")),
   }), [stats.concluidas]);
@@ -354,11 +356,12 @@ export default function PainelManutencao() {
   const drillUrgentes = useCallback(() => setDrill({
     titulo: "🚨 Alta prioridade / Urgentes",
     colunas: [
-      { key: "titulo",      label: "Título", render: r => r.titulo || r.nome || "–" },
-      { key: "cliente",     label: "Cliente" },
-      { key: "prioridade",  label: "Prioridade", cor: r => PRIORIDADE_COR[r.prioridade] || "#1A1A1A" },
-      { key: "dataPrevista",label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-      { key: "status",      label: "Status" },
+      { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+      { key: "cliente",        label: "Cliente" },
+      { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
+      { key: "prioridade",     label: "Prioridade", cor: r => PRIORIDADE_COR[r.prioridade] || "#1A1A1A" },
+      { key: "dataPrevista",   label: "Previsão", render: r => fmtDate(r.dataPrevista) },
+      { key: "status",         label: "Status" },
     ],
     linhas: stats.urgentes,
   }), [stats.urgentes]);
