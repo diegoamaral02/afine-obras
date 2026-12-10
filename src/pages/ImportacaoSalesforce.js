@@ -39,36 +39,46 @@ const STATUS_COR = {
   "EM PAUSA": "#8B5CF6", "CONCLUÍDA": "#10B981", "CANCELADA": "#6B7280",
 };
 
-// ── Parser CSV — detecta automaticamente vírgula ou ponto e vírgula ──────────
+// ── Parser CSV robusto — suporta campos multi-linha dentro de aspas ───────────
 function parseCSV(text) {
-  // Remove BOM UTF-8 se presente
-  const clean = text.replace(/^﻿/, "");
-  const lines = clean.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
-  if (lines.length < 2) return { headers: [], rows: [] };
+  // Remove BOM UTF-8
+  const clean = text.replace(/^﻿/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 
-  // Detecta o delimitador pela primeira linha (ponto e vírgula é padrão no Salesforce PT-BR)
-  const firstLine = lines[0];
+  // Detecta separador pela primeira linha não-vazia
+  const firstNL = clean.indexOf("\n");
+  const firstLine = firstNL > -1 ? clean.substring(0, firstNL) : clean;
   const sep = (firstLine.split(";").length > firstLine.split(",").length) ? ";" : ",";
 
-  function parseLine(line) {
-    const fields = [];
-    let cur = "", inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (c === '"') {
-        if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ;
-      } else if (c === sep && !inQ) { fields.push(cur.trim()); cur = ""; }
-      else cur += c;
-    }
-    fields.push(cur.trim());
-    return fields;
-  }
+  // Parse completo respeitando campos entre aspas com \n dentro
+  const records = [];
+  let field = "", fields = [], inQ = false;
 
-  const headers = parseLine(lines[0]).map(h => h.replace(/^"|"$/g, "").trim());
-  const rows = lines.slice(1)
-    .map(line => { const v = parseLine(line); return headers.map((h, i) => [h, (v[i] || "").trim()]); })
-    .map(pairs => Object.fromEntries(pairs))
+  for (let i = 0; i < clean.length; i++) {
+    const c = clean[i];
+    if (c === '"') {
+      if (inQ && clean[i + 1] === '"') { field += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === sep && !inQ) {
+      fields.push(field.trim()); field = "";
+    } else if (c === "\n" && !inQ) {
+      fields.push(field.trim()); field = "";
+      if (fields.some(f => f)) records.push(fields);
+      fields = [];
+    } else {
+      field += c;
+    }
+  }
+  // Última linha
+  fields.push(field.trim());
+  if (fields.some(f => f)) records.push(fields);
+
+  if (records.length < 2) return { headers: [], rows: [] };
+
+  const headers = records[0].map(h => h.replace(/^"|"$/g, "").trim());
+  const rows = records.slice(1)
+    .map(vals => Object.fromEntries(headers.map((h, i) => [h, (vals[i] || "").trim()])))
     .filter(r => Object.values(r).some(v => v));
+
   return { headers, rows };
 }
 
@@ -246,7 +256,8 @@ export default function ImportacaoSalesforce() {
     setEtapa("importando");
     try {
       const agora = Timestamp.now();
-      const validos = preview.filter(d => d.salesforceId);
+      // Filtra apenas registros com ID numérico válido (ex: 05947440)
+      const validos = preview.filter(d => d.salesforceId && /^\d{5,20}$/.test(d.salesforceId.trim()));
 
       // Usa salesforceId como ID do documento — sem consulta prévia (upsert automático)
       const LOTE = 450;
@@ -254,7 +265,9 @@ export default function ImportacaoSalesforce() {
         const lote = validos.slice(i, i + LOTE);
         const batch = writeBatch(db);
         lote.forEach(dados => {
-          const ref = doc(db, "manutencoes", `sf_${dados.salesforceId}`);
+          // Sanitiza ID: remove /\. e caracteres especiais, limita a 100 chars
+        const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
+        const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
           batch.set(ref, {
             ...dados,
             origem: "salesforce",
