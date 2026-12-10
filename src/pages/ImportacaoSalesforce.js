@@ -1,6 +1,6 @@
 // src/pages/ImportacaoSalesforce.js
 import React, { useState, useRef } from "react";
-import { collection, writeBatch, doc, getDocs, query, where, limit, Timestamp } from "firebase/firestore";
+import { collection, writeBatch, doc, Timestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
@@ -245,35 +245,28 @@ export default function ImportacaoSalesforce() {
   async function confirmarImportacao() {
     setEtapa("importando");
     try {
-      let criadas = 0, atualizadas = 0;
       const agora = Timestamp.now();
+      const validos = preview.filter(d => d.salesforceId);
 
-      // Processa em lotes de 500 (limite do Firestore batch)
+      // Usa salesforceId como ID do documento — sem consulta prévia (upsert automático)
       const LOTE = 450;
-      for (let i = 0; i < preview.length; i += LOTE) {
-        const lote = preview.slice(i, i + LOTE).filter(d => d.salesforceId);
+      for (let i = 0; i < validos.length; i += LOTE) {
+        const lote = validos.slice(i, i + LOTE);
         const batch = writeBatch(db);
-
-        for (const dados of lote) {
-          const snap = await getDocs(
-            query(collection(db, "manutencoes"),
-              where("salesforceId", "==", dados.salesforceId), limit(1))
-          );
-
-          if (snap.empty) {
-            const ref = doc(collection(db, "manutencoes"));
-            batch.set(ref, { ...dados, origem: "salesforce", createdAt: agora, updatedAt: agora, importadoEm: agora });
-            criadas++;
-          } else {
-            batch.update(snap.docs[0].ref, { ...dados, updatedAt: agora, importadoEm: agora });
-            atualizadas++;
-          }
-        }
-
+        lote.forEach(dados => {
+          const ref = doc(db, "manutencoes", `sf_${dados.salesforceId}`);
+          batch.set(ref, {
+            ...dados,
+            origem: "salesforce",
+            createdAt: agora,
+            updatedAt: agora,
+            importadoEm: agora,
+          }, { merge: true });
+        });
         await batch.commit();
       }
 
-      setResultado({ criadas, atualizadas, total: preview.length });
+      setResultado({ criadas: validos.length, atualizadas: 0, total: validos.length });
       setEtapa("resultado");
     } catch (err) {
       setErro("Erro ao importar: " + err.message);
