@@ -7,11 +7,19 @@ import { isGestorOuAdm } from "../constants/departamentos";
 
 // ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
 const STATUS_MAP = {
+  // Aberta
   "new": "ABERTA", "nova": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
+  // Em andamento
   "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
-  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA",
-  "closed": "CONCLUÍDA", "concluída": "CONCLUÍDA", "concluida": "CONCLUÍDA", "resolved": "CONCLUÍDA",
-  "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA",
+  "em execução": "EM ANDAMENTO", "em execucao": "EM ANDAMENTO", "em análise": "EM ANDAMENTO",
+  // Em pausa
+  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA", "aguardando": "EM PAUSA",
+  // Concluída — incluindo variações PT-BR do Salesforce
+  "closed": "CONCLUÍDA", "concluída": "CONCLUÍDA", "concluido": "CONCLUÍDA", "concluída": "CONCLUÍDA",
+  "resolved": "CONCLUÍDA", "implantado": "CONCLUÍDA", "implantada": "CONCLUÍDA",
+  "encerrado": "CONCLUÍDA", "encerrada": "CONCLUÍDA", "finalizado": "CONCLUÍDA",
+  // Cancelada
+  "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA", "cancelado": "CANCELADA",
 };
 
 const PRIORIDADE_MAP = {
@@ -78,16 +86,23 @@ function normalizarLinha(row, mapa) {
   const statusRaw = get("status").toLowerCase();
   const prioRaw = get("prioridade").toLowerCase();
 
+  // Se o assunto for vazio ou traço, usa as primeiras 80 chars da descrição como título
+  const tituloRaw = get("titulo");
+  const descRaw   = get("descricao");
+  const titulo = (tituloRaw && tituloRaw !== "-" && tituloRaw !== "–")
+    ? tituloRaw
+    : descRaw.replace(/\s+/g, " ").substring(0, 80).trim() || "(sem título)";
+
   return {
     salesforceId: sfId,
-    titulo: get("titulo"),
+    titulo,
     cliente: get("cliente"),
     cidade: get("cidade"),
     uf: get("uf"),
     status: STATUS_MAP[statusRaw] || "ABERTA",
     prioridade: PRIORIDADE_MAP[prioRaw] || "normal",
     tipoServico: get("tipoServico"),
-    descricao: get("descricao"),
+    descricao: descRaw,
     dataPrevista: normalizarData(get("dataPrevista")),
     dataCriacao: normalizarData(get("dataCriacao")),
     responsavelNome: get("responsavelNome"),

@@ -15,23 +15,14 @@ const SF_IMPORT_KEY = defineSecret("SF_IMPORT_KEY");
 
 // ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
 const STATUS_MAP = {
-  "new":          "ABERTA",
-  "nova":         "ABERTA",
-  "aberta":       "ABERTA",
-  "open":         "ABERTA",
-  "in progress":  "EM ANDAMENTO",
-  "em andamento": "EM ANDAMENTO",
-  "working":      "EM ANDAMENTO",
-  "on hold":      "EM PAUSA",
-  "em pausa":     "EM PAUSA",
-  "paused":       "EM PAUSA",
-  "closed":       "CONCLUÍDA",
-  "concluída":    "CONCLUÍDA",
-  "concluida":    "CONCLUÍDA",
-  "resolved":     "CONCLUÍDA",
-  "canceled":     "CANCELADA",
-  "cancelled":    "CANCELADA",
-  "cancelada":    "CANCELADA",
+  "new": "ABERTA", "nova": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
+  "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
+  "em execução": "EM ANDAMENTO", "em execucao": "EM ANDAMENTO", "em análise": "EM ANDAMENTO",
+  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA", "aguardando": "EM PAUSA",
+  "closed": "CONCLUÍDA", "concluída": "CONCLUÍDA", "concluido": "CONCLUÍDA",
+  "resolved": "CONCLUÍDA", "implantado": "CONCLUÍDA", "implantada": "CONCLUÍDA",
+  "encerrado": "CONCLUÍDA", "encerrada": "CONCLUÍDA", "finalizado": "CONCLUÍDA",
+  "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA", "cancelado": "CANCELADA",
 };
 
 const PRIORIDADE_MAP = {
