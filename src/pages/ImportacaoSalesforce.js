@@ -1,0 +1,460 @@
+// src/pages/ImportacaoSalesforce.js
+import React, { useState, useRef } from "react";
+import { collection, writeBatch, doc, getDocs, query, where, limit, Timestamp } from "firebase/firestore";
+import { db } from "../firebase";
+import { useAuth } from "../contexts/AuthContext";
+import { isGestorOuAdm } from "../constants/departamentos";
+
+// ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
+const STATUS_MAP = {
+  "new": "ABERTA", "nova": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
+  "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
+  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA",
+  "closed": "CONCLUÍDA", "concluída": "CONCLUÍDA", "concluida": "CONCLUÍDA", "resolved": "CONCLUÍDA",
+  "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA",
+};
+
+const PRIORIDADE_MAP = {
+  "high": "alta", "alta": "alta",
+  "medium": "normal", "normal": "normal", "média": "normal", "media": "normal",
+  "low": "baixa", "baixa": "baixa",
+  "critical": "CRÍTICA", "crítica": "CRÍTICA", "critica": "CRÍTICA",
+};
+
+const STATUS_COR = {
+  "ABERTA": "#3B82F6", "EM ANDAMENTO": "#F59E0B",
+  "EM PAUSA": "#8B5CF6", "CONCLUÍDA": "#10B981", "CANCELADA": "#6B7280",
+};
+
+// ── Parser CSV ─────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim());
+  if (lines.length < 2) return { headers: [], rows: [] };
+
+  function parseLine(line) {
+    const fields = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ;
+      } else if (c === "," && !inQ) { fields.push(cur.trim()); cur = ""; }
+      else cur += c;
+    }
+    fields.push(cur.trim());
+    return fields;
+  }
+
+  const headers = parseLine(lines[0]).map(h => h.trim());
+  const rows = lines.slice(1)
+    .map(line => { const v = parseLine(line); return headers.map((h, i) => [h, (v[i] || "").trim()]); })
+    .map(pairs => Object.fromEntries(pairs))
+    .filter(r => Object.values(r).some(v => v));
+  return { headers, rows };
+}
+
+function normalizarData(val) {
+  if (!val) return "";
+  const iso = val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = val.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return "";
+}
+
+function normalizarLinha(row, mapa) {
+  const get = campo => {
+    const col = mapa[campo];
+    return col ? (row[col] || "").trim() : "";
+  };
+
+  const sfId = get("salesforceId");
+  const statusRaw = get("status").toLowerCase();
+  const prioRaw = get("prioridade").toLowerCase();
+
+  return {
+    salesforceId: sfId,
+    titulo: get("titulo"),
+    cliente: get("cliente"),
+    cidade: get("cidade"),
+    uf: get("uf"),
+    status: STATUS_MAP[statusRaw] || "ABERTA",
+    prioridade: PRIORIDADE_MAP[prioRaw] || "normal",
+    tipoServico: get("tipoServico"),
+    descricao: get("descricao"),
+    dataPrevista: normalizarData(get("dataPrevista")),
+    dataCriacao: normalizarData(get("dataCriacao")),
+    responsavelNome: get("responsavelNome"),
+    numeroCaso: sfId,
+  };
+}
+
+// ── Mapa padrão: campos Afine → nome de coluna do CSV ─────────────────────────
+const CAMPOS = [
+  { key: "salesforceId",   label: "ID / Número do Caso *",   obrigatorio: true },
+  { key: "titulo",         label: "Título / Assunto *",       obrigatorio: true },
+  { key: "cliente",        label: "Cliente / Conta",          obrigatorio: false },
+  { key: "status",         label: "Status",                   obrigatorio: false },
+  { key: "prioridade",     label: "Prioridade",               obrigatorio: false },
+  { key: "cidade",         label: "Cidade",                   obrigatorio: false },
+  { key: "uf",             label: "UF / Estado",              obrigatorio: false },
+  { key: "tipoServico",    label: "Tipo de Serviço",          obrigatorio: false },
+  { key: "descricao",      label: "Descrição",                obrigatorio: false },
+  { key: "dataPrevista",   label: "Data Prevista / Prazo",    obrigatorio: false },
+  { key: "dataCriacao",    label: "Data de Criação",          obrigatorio: false },
+  { key: "responsavelNome",label: "Responsável",              obrigatorio: false },
+];
+
+// ── Sugestão automática de mapeamento por nome de coluna ──────────────────────
+const SUGESTOES = {
+  salesforceId:    ["id", "case_number", "casenumber", "sf_id", "número", "numero", "case number"],
+  titulo:          ["subject", "titulo", "título", "assunto", "summary", "nome", "case subject"],
+  cliente:         ["account_name", "account name", "cliente", "client", "empresa", "conta"],
+  status:          ["status", "estado", "case_status", "case status"],
+  prioridade:      ["priority", "prioridade", "severidade", "severity"],
+  cidade:          ["cidade", "city", "municipio", "município"],
+  uf:              ["uf", "state"],
+  tipoServico:     ["type", "tipo", "tipo_servico", "type of work", "service type"],
+  descricao:       ["description", "descricao", "descrição", "detalhes", "details"],
+  dataPrevista:    ["close_date", "due_date", "data_prevista", "prazo", "close date"],
+  dataCriacao:     ["created_date", "createdate", "data_criacao", "created date", "data de criação"],
+  responsavelNome: ["owner_name", "owner name", "responsavel", "responsável", "assigned_to", "assigned to"],
+};
+
+function sugerirMapa(headers) {
+  const mapa = {};
+  CAMPOS.forEach(({ key }) => {
+    const sugs = SUGESTOES[key] || [];
+    const encontrado = headers.find(h =>
+      sugs.some(s => h.toLowerCase().trim() === s.toLowerCase())
+    ) || headers.find(h =>
+      sugs.some(s => h.toLowerCase().trim().includes(s.toLowerCase()))
+    );
+    mapa[key] = encontrado || "";
+  });
+  return mapa;
+}
+
+// ── Componente principal ───────────────────────────────────────────────────────
+export default function ImportacaoSalesforce() {
+  const { userProfile } = useAuth();
+  const fileRef = useRef(null);
+
+  const [etapa, setEtapa]       = useState("upload");   // upload | mapeamento | preview | importando | resultado
+  const [headers, setHeaders]   = useState([]);
+  const [rows, setRows]         = useState([]);
+  const [mapa, setMapa]         = useState({});
+  const [preview, setPreview]   = useState([]);
+  const [resultado, setResultado] = useState(null);
+  const [erro, setErro]         = useState("");
+
+  if (!isGestorOuAdm(userProfile)) {
+    return <div className="empty-state"><p>Acesso restrito a gestores.</p></div>;
+  }
+
+  // ── Etapa 1: Upload do arquivo ───────────────────────────────────────────────
+  function handleArquivo(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErro("");
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const { headers: hs, rows: rs } = parseCSV(ev.target.result);
+      if (hs.length === 0 || rs.length === 0) {
+        setErro("Arquivo inválido: nenhuma linha encontrada.");
+        return;
+      }
+      setHeaders(hs);
+      setRows(rs);
+      setMapa(sugerirMapa(hs));
+      setEtapa("mapeamento");
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  // ── Etapa 2: Mapeamento ──────────────────────────────────────────────────────
+  function avancarParaPreview() {
+    if (!mapa.salesforceId || !mapa.titulo) {
+      setErro("Mapeie pelo menos: ID do Caso e Título.");
+      return;
+    }
+    setErro("");
+    setPreview(rows.map(r => normalizarLinha(r, mapa)));
+    setEtapa("preview");
+  }
+
+  // ── Etapa 3: Preview e confirmação ──────────────────────────────────────────
+  async function confirmarImportacao() {
+    setEtapa("importando");
+    try {
+      let criadas = 0, atualizadas = 0;
+      const agora = Timestamp.now();
+
+      // Processa em lotes de 500 (limite do Firestore batch)
+      const LOTE = 450;
+      for (let i = 0; i < preview.length; i += LOTE) {
+        const lote = preview.slice(i, i + LOTE).filter(d => d.salesforceId);
+        const batch = writeBatch(db);
+
+        for (const dados of lote) {
+          const snap = await getDocs(
+            query(collection(db, "manutencoes"),
+              where("salesforceId", "==", dados.salesforceId), limit(1))
+          );
+
+          if (snap.empty) {
+            const ref = doc(collection(db, "manutencoes"));
+            batch.set(ref, { ...dados, origem: "salesforce", createdAt: agora, updatedAt: agora, importadoEm: agora });
+            criadas++;
+          } else {
+            batch.update(snap.docs[0].ref, { ...dados, updatedAt: agora, importadoEm: agora });
+            atualizadas++;
+          }
+        }
+
+        await batch.commit();
+      }
+
+      setResultado({ criadas, atualizadas, total: preview.length });
+      setEtapa("resultado");
+    } catch (err) {
+      setErro("Erro ao importar: " + err.message);
+      setEtapa("preview");
+    }
+  }
+
+  function reiniciar() {
+    setEtapa("upload");
+    setHeaders([]); setRows([]); setMapa({}); setPreview([]); setResultado(null); setErro("");
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  // ── Render ───────────────────────────────────────────────────────────────────
+  return (
+    <div>
+      <div className="panel-header">
+        <div>
+          <div className="panel-title">🔄 Importação Salesforce</div>
+          <div style={{ fontSize: 12, color: "var(--cinza-med)" }}>
+            Importe demandas do Salesforce via CSV — cria novas e atualiza existentes pelo ID do caso
+          </div>
+        </div>
+      </div>
+
+      {/* Barra de progresso */}
+      <div style={{ display: "flex", gap: 0, marginBottom: 28, borderRadius: 8, overflow: "hidden", border: "1px solid var(--border)" }}>
+        {[
+          { key: "upload",      label: "1. Arquivo" },
+          { key: "mapeamento",  label: "2. Colunas" },
+          { key: "preview",     label: "3. Revisão" },
+          { key: "resultado",   label: "4. Resultado" },
+        ].map(({ key, label }) => {
+          const ativas = ["upload","mapeamento","preview","importando","resultado"];
+          const idx = ativas.indexOf(etapa === "importando" ? "preview" : etapa);
+          const meuIdx = ativas.indexOf(key);
+          const ativo = etapa === key || (etapa === "importando" && key === "preview");
+          const feito = meuIdx < idx;
+          return (
+            <div key={key} style={{
+              flex: 1, padding: "10px 0", textAlign: "center", fontSize: 12, fontWeight: ativo ? 700 : 400,
+              background: ativo ? "var(--afine-yellow)" : feito ? "#d1fae5" : "var(--cinza-lt)",
+              color: ativo ? "var(--afine-black)" : feito ? "#065f46" : "var(--cinza-med)",
+              borderRight: "1px solid var(--border)",
+            }}>
+              {feito ? "✓ " : ""}{label}
+            </div>
+          );
+        })}
+      </div>
+
+      {erro && (
+        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", marginBottom: 16, color: "#dc2626", fontSize: 13 }}>
+          ⚠️ {erro}
+        </div>
+      )}
+
+      {/* ── Etapa 1: Upload ── */}
+      {etapa === "upload" && (
+        <div style={{ maxWidth: 480 }}>
+          <div style={{ background: "var(--cinza-lt)", borderRadius: 12, border: "2px dashed var(--border)", padding: "36px 24px", textAlign: "center", marginBottom: 20 }}>
+            <div style={{ fontSize: 36, marginBottom: 12 }}>📁</div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione o arquivo CSV do Salesforce</div>
+            <div style={{ fontSize: 12, color: "var(--cinza-med)", marginBottom: 16 }}>
+              Exporte o relatório de demandas do Salesforce em formato CSV
+            </div>
+            <input ref={fileRef} type="file" accept=".csv,.txt" onChange={handleArquivo}
+              style={{ display: "none" }} id="sf-csv-input" />
+            <label htmlFor="sf-csv-input" className="btn btn-primary" style={{ cursor: "pointer" }}>
+              Escolher arquivo CSV
+            </label>
+          </div>
+
+          <div style={{ background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "12px 16px", fontSize: 12 }}>
+            <strong>Como exportar do Salesforce:</strong>
+            <ol style={{ margin: "8px 0 0 16px", lineHeight: 1.8 }}>
+              <li>Acesse <strong>Relatórios</strong> no Salesforce</li>
+              <li>Abra o relatório de demandas/casos de manutenção</li>
+              <li>Clique em <strong>Exportar → Formato: CSV</strong></li>
+              <li>Faça o upload do arquivo exportado aqui</li>
+            </ol>
+          </div>
+        </div>
+      )}
+
+      {/* ── Etapa 2: Mapeamento de colunas ── */}
+      {etapa === "mapeamento" && (
+        <div>
+          <div style={{ marginBottom: 16, fontSize: 13, color: "var(--cinza-med)" }}>
+            Arquivo lido: <strong>{rows.length} registros</strong>. Mapeie as colunas do CSV para os campos do sistema.
+            Os campos com <span style={{ color: "#dc2626" }}>*</span> são obrigatórios.
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 20 }}>
+            {CAMPOS.map(({ key, label, obrigatorio }) => (
+              <div key={key} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: obrigatorio ? "#1a1a1a" : "var(--cinza-med)" }}>
+                  {label} {obrigatorio && <span style={{ color: "#dc2626" }}>*</span>}
+                </label>
+                <select
+                  value={mapa[key] || ""}
+                  onChange={e => setMapa(m => ({ ...m, [key]: e.target.value }))}
+                  style={{ fontSize: 12, padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--branco)" }}
+                >
+                  <option value="">— não mapear —</option>
+                  {headers.map(h => <option key={h} value={h}>{h}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+
+          {/* Preview das primeiras 3 linhas */}
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Prévia (3 primeiras linhas):</div>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", fontSize: 11, borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "var(--cinza-lt)" }}>
+                    {headers.map(h => <th key={h} style={{ padding: "6px 8px", textAlign: "left", borderBottom: "1px solid var(--border)" }}>{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(0, 3).map((r, i) => (
+                    <tr key={i}>
+                      {headers.map(h => <td key={h} style={{ padding: "5px 8px", borderBottom: "1px solid var(--border)", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r[h]}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn" onClick={reiniciar}>← Voltar</button>
+            <button className="btn btn-primary" onClick={avancarParaPreview}>Avançar → Revisar</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Etapa 3: Preview ── */}
+      {etapa === "preview" && (
+        <div>
+          <div style={{ marginBottom: 16, fontSize: 13 }}>
+            <strong>{preview.length} registros</strong> prontos para importar.
+            O sistema fará <strong>upsert pelo ID do caso</strong>: registros novos serão criados, existentes serão atualizados.
+          </div>
+
+          <div style={{ overflowX: "auto", marginBottom: 20 }}>
+            <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "var(--cinza-lt)" }}>
+                  {["ID Caso","Título","Cliente","Status","Prioridade","Cidade","Data Prevista","Responsável"].map(h => (
+                    <th key={h} style={{ padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.slice(0, 50).map((d, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid var(--border)" }}>
+                    <td style={{ padding: "5px 10px", fontFamily: "monospace", fontSize: 11 }}>{d.salesforceId}</td>
+                    <td style={{ padding: "5px 10px", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.titulo}</td>
+                    <td style={{ padding: "5px 10px" }}>{d.cliente}</td>
+                    <td style={{ padding: "5px 10px" }}>
+                      <span style={{ background: STATUS_COR[d.status] + "22", color: STATUS_COR[d.status], borderRadius: 4, padding: "2px 6px", fontSize: 11, fontWeight: 600 }}>
+                        {d.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: "5px 10px" }}>{d.prioridade}</td>
+                    <td style={{ padding: "5px 10px" }}>{d.cidade}</td>
+                    <td style={{ padding: "5px 10px" }}>{d.dataPrevista}</td>
+                    <td style={{ padding: "5px 10px" }}>{d.responsavelNome}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {preview.length > 50 && (
+              <div style={{ textAlign: "center", fontSize: 12, color: "var(--cinza-med)", padding: "8px 0" }}>
+                … e mais {preview.length - 50} registros
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn" onClick={() => setEtapa("mapeamento")}>← Voltar</button>
+            <button className="btn btn-primary" onClick={confirmarImportacao}>
+              ✅ Confirmar e importar {preview.length} registros
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Importando ── */}
+      {etapa === "importando" && (
+        <div style={{ textAlign: "center", padding: "48px 0" }}>
+          <div className="spinner" style={{ margin: "0 auto 16px" }} />
+          <div style={{ fontWeight: 600 }}>Importando dados do Salesforce…</div>
+          <div style={{ fontSize: 12, color: "var(--cinza-med)", marginTop: 6 }}>Aguarde, pode levar alguns segundos</div>
+        </div>
+      )}
+
+      {/* ── Resultado ── */}
+      {etapa === "resultado" && resultado && (
+        <div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
+            <div className="metric" style={{ background: "#ecfdf5" }}>
+              <div className="metric-label">Criadas</div>
+              <div className="metric-value green">{resultado.criadas}</div>
+            </div>
+            <div className="metric" style={{ background: "#eff6ff" }}>
+              <div className="metric-label">Atualizadas</div>
+              <div className="metric-value" style={{ color: "#3B82F6" }}>{resultado.atualizadas}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Total processado</div>
+              <div className="metric-value">{resultado.total}</div>
+            </div>
+          </div>
+
+          <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, padding: "14px 16px", marginBottom: 20, fontSize: 13 }}>
+            ✅ Importação concluída com sucesso! As demandas já estão disponíveis em <strong>Manutenção</strong>.
+          </div>
+
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn btn-primary" onClick={reiniciar}>+ Nova importação</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Rodapé informativo (configuração SendGrid) ── */}
+      {etapa === "upload" && (
+        <div style={{ marginTop: 32, padding: "16px", background: "var(--cinza-lt)", borderRadius: 10, fontSize: 12 }}>
+          <strong>🤖 Automatizar às 08:00 (via SendGrid)</strong>
+          <p style={{ margin: "8px 0 0", color: "var(--cinza-med)", lineHeight: 1.7 }}>
+            Para receber o CSV automaticamente por e-mail, configure o SendGrid Inbound Parse apontando para a Cloud Function
+            <code style={{ background: "#e5e7eb", padding: "1px 4px", borderRadius: 3 }}> importarSalesforceCsv</code>.
+            Instrução completa: peça ao administrador do sistema para configurar.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
