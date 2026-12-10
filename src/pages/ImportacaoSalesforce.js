@@ -142,7 +142,7 @@ const SUGESTOES = {
   prioridade:      ["prioridade", "priority", "severidade", "severity"],
   cidade:          ["cidade de cobrança", "cidade de cobranca", "cidade", "city", "municipio", "município"],
   uf:              ["uf", "estado_uf", "state"],
-  tipoServico:     ["tipo de serviço", "tipo de servico", "tipo", "type", "type of work", "service type"],
+  tipoServico:     ["sintoma", "tipo de serviço", "tipo de servico", "tipo", "type", "type of work", "service type"],
   descricao:       ["descrição", "descricao", "description", "detalhes", "details"],
   dataPrevista:    ["data limite conclusão", "data limite conclusao", "close_date", "due_date", "data_prevista", "prazo"],
   dataCriacao:     ["data/hora de abertura", "data de criação", "data de criacao", "created_date", "createdate"],
