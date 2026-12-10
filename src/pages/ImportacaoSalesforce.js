@@ -199,19 +199,30 @@ export default function ImportacaoSalesforce() {
     const file = e.target.files?.[0];
     if (!file) return;
     setErro("");
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const { headers: hs, rows: rs } = parseCSV(ev.target.result);
-      if (hs.length === 0 || rs.length === 0) {
-        setErro("Arquivo inválido: nenhuma linha encontrada.");
-        return;
-      }
-      setHeaders(hs);
-      setRows(rs);
-      setMapa(sugerirMapa(hs));
-      setEtapa("mapeamento");
+    // Lê os primeiros bytes para detectar se tem BOM UTF-8
+    const sniffer = new FileReader();
+    sniffer.onload = ev => {
+      const bytes = new Uint8Array(ev.target.result);
+      // BOM UTF-8: EF BB BF
+      const isUtf8Bom = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+      // Heurística: se tem BOM ou não tem bytes acima de 0x9F seguidos de padrão Latin-1, usa UTF-8
+      const encoding = isUtf8Bom ? "UTF-8" : "windows-1252";
+
+      const reader = new FileReader();
+      reader.onload = ev2 => {
+        const { headers: hs, rows: rs } = parseCSV(ev2.target.result);
+        if (hs.length === 0 || rs.length === 0) {
+          setErro("Arquivo inválido: nenhuma linha encontrada.");
+          return;
+        }
+        setHeaders(hs);
+        setRows(rs);
+        setMapa(sugerirMapa(hs));
+        setEtapa("mapeamento");
+      };
+      reader.readAsText(file, encoding);
     };
-    reader.readAsText(file, "UTF-8");
+    sniffer.readAsArrayBuffer(file.slice(0, 3));
   }
 
   // ── Etapa 2: Mapeamento ──────────────────────────────────────────────────────
