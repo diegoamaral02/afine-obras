@@ -112,9 +112,9 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     // Alocação de campo (quem executa)
     alocadoIds:   manut?.alocadoIds   || (manut?.alocadoId ? [manut.alocadoId] : []),
     alocadoNomes: manut?.alocadoNomes || (manut?.alocadoNome ? [manut.alocadoNome] : []),
-    // Endereço
+    // Endereço (logradouro aceita tanto 'logradouro' quanto 'endereco' do import)
     cep:          manut?.cep          || "",
-    logradouro:   manut?.logradouro   || "",
+    logradouro:   manut?.logradouro   || manut?.endereco || "",
     numero:       manut?.numero       || "",
     bairro:       manut?.bairro       || "",
     cidade:       manut?.cidade       || "",
@@ -161,6 +161,25 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   const [templateInfo, setTemplateInfo] = useState(null); // { tipoServico, itens }
   const [termoChavesModelo, setTermoChavesModelo] = useState("afine"); // "afine" | "bradesco"
   const [despesasManut, setDespesasManut] = useState([]);
+
+  // Auto-preenche endereço da agência cadastrada quando form carrega sem endereço
+  useEffect(()=>{
+    if (!form.agenciaId || form.logradouro) return; // já tem endereço, não sobrescreve
+    const cli = clientes.find(c => c.id === form.clienteId);
+    const ag  = (cli?.agencias || []).find(a => a.id === form.agenciaId);
+    if (ag && ag.endereco) {
+      setForm(p => ({
+        ...p,
+        logradouro: ag.endereco || p.logradouro,
+        numero:     ag.numero   || p.numero,
+        cep:        ag.cep      || p.cep,
+        bairro:     ag.bairro   || p.bairro,
+        cidade:     ag.cidade   || p.cidade,
+        uf:         ag.uf       || p.uf,
+      }));
+    }
+  // eslint-disable-next-line
+  }, [clientes, form.agenciaId]);
 
   // Busca despesas vinculadas a esta manutenção
   useEffect(()=>{
