@@ -99,12 +99,13 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   const [form, setForm] = useState({
     titulo:       manut?.titulo       || "",
     cliente:      manut?.cliente      || "",
+    clienteNome:  manut?.clienteNome  || "",
     clienteId:    manut?.clienteId    || "",
     agencia:      manut?.agencia      || "",
     agenciaId:    manut?.agenciaId    || "",
     tipo:         manut?.tipo         || "corretiva",
     prioridade:   manut?.prioridade   || "normal",
-    numeroOT:     manut?.numeroOT     || "",
+    numeroOT:     manut?.numeroOT     || manut?.numeroCaso || "",
     semOT:        manut?.semOT        || false,
     // Responsável / Fiscal da demanda (acompanhamento)
     responsavelId:   manut?.responsavelId   || "",
@@ -261,7 +262,8 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     setMatNome("");setMatQtd("");
   }
 
-  const isItau = form.cliente?.toLowerCase().includes("itaú")||form.cliente?.toLowerCase().includes("itau");
+  const isItau = form.cliente?.toLowerCase().includes("itaú")||form.cliente?.toLowerCase().includes("itau")
+    || form.clienteNome?.toLowerCase().includes("itaú")||form.clienteNome?.toLowerCase().includes("itau");
   const otOk   = !isItau||form.semOT||form.numeroOT.trim();
   const fotosOk = fotos.length>=MIN_FOTOS;
   const osOk    = !!osDigital;
