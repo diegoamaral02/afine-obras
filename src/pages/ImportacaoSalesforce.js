@@ -583,7 +583,6 @@ export default function ImportacaoSalesforce() {
               </div>
             );
           })()}
-          </div>
 
           <div style={{ overflowX: "auto", marginBottom: 20 }}>
             <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
