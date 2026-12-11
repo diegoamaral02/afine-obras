@@ -309,7 +309,7 @@ export default function Medicao({ obraAtual }) {
               <table>
                 <thead><tr><th>Nº BM</th><th>Período</th><th>Serviços</th><th>Valor total</th><th>Status</th><th>Autor</th><th></th></tr></thead>
                 <tbody>
-                  {boletins.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).map(b=>(
+                  {boletins.sort((a,b)=>{const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);return ts(b.createdAt)-ts(a.createdAt);}).map(b=>(
                     <tr key={b.id}>
                       <td style={{fontWeight:700}}>{b.numero}</td>
                       <td style={{fontSize:12}}>{b.periodo||"–"}</td>
@@ -335,7 +335,7 @@ export default function Medicao({ obraAtual }) {
               <table>
                 <thead><tr><th>Serviço</th><th>Tipo</th><th>Itens OK</th><th>%</th><th>Resultado</th><th>Inspetor</th><th>Data</th><th></th></tr></thead>
                 <tbody>
-                  {fvsList.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).map(f=>(
+                  {fvsList.sort((a,b)=>{const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);return ts(b.createdAt)-ts(a.createdAt);}).map(f=>(
                     <tr key={f.id}>
                       <td style={{fontWeight:500}}>{f.escopoNome}</td>
                       <td><span className="badge badge-gray" style={{fontSize:10}}>{f.tipo}</span></td>

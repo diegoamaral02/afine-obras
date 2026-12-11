@@ -920,7 +920,7 @@ export default function MateriaisGlobal() {
     });
     const u2 = onSnapshot(query(collection(db,"movimentacoes"),limit(1000)), snap => {
       const data = snap.docs.map(d=>({id:d.id,...d.data()}));
-      data.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
+      const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setMovs(data);
     });
     const u3 = onSnapshot(query(collection(db,"manutencoes"),limit(500)), snap => setManut(snap.docs.map(d=>({id:d.id,...d.data()}))));
@@ -1447,7 +1447,7 @@ export default function MateriaisGlobal() {
                 <table>
                   <thead><tr><th>Data</th><th>Material</th><th>Qtd.</th><th>De</th><th>Para</th><th>Usuário</th><th>Obs.</th></tr></thead>
                   <tbody>
-                    {[...transferencias].sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).map(t=>(
+                    {[...transferencias].sort((a,b)=>{const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);return ts(b.createdAt)-ts(a.createdAt);}).map(t=>(
                       <tr key={t.id}>
                         <td style={{fontSize:12}}>{fmtDate(t.data)}</td>
                         <td style={{fontWeight:500}}>{t.materialNome}</td>

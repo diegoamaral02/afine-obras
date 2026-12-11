@@ -294,7 +294,7 @@ export default function PainelManutencao() {
       const label = d.toLocaleDateString("pt-BR", { month: "short" });
       return {
         label,
-        abertas:   manuts.filter(m => (m.createdAt || m.dataAbertura || "").startsWith(mes)).length,
+        abertas:   manuts.filter(m => { const v=m.createdAt?.toDate?.()?.toISOString()||m.dataAbertura||""; return v.startsWith(mes); }).length,
         conc:      concluidas.filter(m => (m.dataConclusao || "").startsWith(mes)).length,
       };
     });

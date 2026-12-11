@@ -459,7 +459,7 @@ export function Ocorrencias({ obraAtual }) {
     const q = query(collection(db,"ocorrencias"),where("obraId","==",obraAtual));
     return onSnapshot(q,snap=>{
       const data=snap.docs.map(d=>({id:d.id,...d.data()}));
-      data.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
+      const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setOcorr(data); setLoading(false);
     });
   },[obraAtual]);

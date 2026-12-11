@@ -1157,7 +1157,8 @@ export default function Manutencao({ obraAtual }) {
       : collection(db,"manutencoes");
     return onSnapshot(col,snap=>{
       const data=snap.docs.map(d=>({id:d.id,...d.data()}));
-      data.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
+      const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);
+      data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setManuts(data);setLoading(false);
     });
   },[obraAtual]);

@@ -269,7 +269,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
     }).sort((a,b)=>{
       if(ordem==="vencimento") return (a.vencimento||"").localeCompare(b.vencimento||"");
       if(ordem==="valor")       return (b.valor||0)-(a.valor||0);
-      if(ordem==="data")        return (b.createdAt||"").localeCompare(a.createdAt||"");
+      if(ordem==="data"){const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);return ts(b.createdAt)-ts(a.createdAt);}
       return 0;
     });
   },[lancs,filtro,obraFiltro,catFiltro,filtrosAv,search,ordem,hj]);
