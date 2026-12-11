@@ -1397,17 +1397,16 @@ export default function Manutencao({ obraAtual }) {
                     return (
                     <tr key={m.id} style={{background:atrasada?"rgba(198,40,40,.04)":""}}>
                       <td>
-                        {m.semOT
-                          ? <span className="badge badge-amber" style={{fontSize:10}}>S/OT</span>
-                          : <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroOT||"–"}</span>}
+                        {/* OT = numero do caso Salesforce ou OT interno */}
+                        <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroCaso||m.numeroOT||"–"}</span>
                       </td>
                       <td style={{fontSize:12}}>
-                        <div style={{fontWeight:600}}>{m.agencia||m.cliente||"–"}</div>
-                        {m.agencia&&m.cliente&&<div style={{fontSize:11,color:"#7A7A7A"}}>{m.cliente}</div>}
+                        <div style={{fontWeight:600}}>{m.agencia||m.agenciaNome||m.cliente||"–"}</div>
+                        {(m.agencia||m.agenciaNome)&&m.clienteNome&&<div style={{fontSize:11,color:"#7A7A7A"}}>{m.clienteNome}</div>}
                       </td>
-                      <td style={{fontSize:12,color:"#555"}}>{m.tipoServico||m.tipo||"–"}</td>
+                      <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
                       <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span></td>
-                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataAbertura)||"–"}</td>
+                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.inicioExecucao)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
                         {fmtDate(m.dataPrevista)||"–"}
