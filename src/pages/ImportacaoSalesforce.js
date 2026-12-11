@@ -1,5 +1,5 @@
 // src/pages/ImportacaoSalesforce.js
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { collection, writeBatch, doc, Timestamp, getDocs, query, where, updateDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
@@ -204,6 +204,15 @@ export default function ImportacaoSalesforce() {
   const [preview, setPreview]   = useState([]);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
+  const [clientes, setClientes] = useState([]);
+  const [clienteSel, setClienteSel] = useState(""); // id do cliente selecionado
+  const [novoClienteNome, setNovoClienteNome] = useState("");
+
+  useEffect(() => {
+    getDocs(collection(db, "clientes")).then(snap => {
+      setClientes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    });
+  }, []);
 
   if (!podeImportar(userProfile)) {
     return <div className="empty-state"><p>Acesso restrito a gestão, adm, fiscal e compras.</p></div>;
@@ -246,6 +255,10 @@ export default function ImportacaoSalesforce() {
       setErro("Mapeie pelo menos: ID do Caso e Título.");
       return;
     }
+    if (!clienteSel && !novoClienteNome.trim()) {
+      setErro("Selecione ou informe o nome do cliente (banco/empresa).");
+      return;
+    }
     setErro("");
     setPreview(rows.map(r => normalizarLinha(r, mapa)));
     setEtapa("preview");
@@ -258,13 +271,12 @@ export default function ImportacaoSalesforce() {
       const agora = Timestamp.now();
       const validos = preview.filter(d => d.salesforceId && /^\d{5,20}$/.test(d.salesforceId.trim()));
 
-      // ── 1. Upsert cliente BRADESCO + agências ────────────────────────────────
+      // ── 1. Upsert cliente selecionado + agências ─────────────────────────────
       // Coleta agências únicas do CSV (campo "cliente" = "Nome da conta" = nome da agência)
       const agenciasMap = {}; // nome → { nome, agenciaFilial, cidade, endereco }
       validos.forEach(d => {
         const nome = (d.cliente || "").trim();
         if (!nome || agenciasMap[nome]) return;
-        // Extrai código da agência do padrão "1234 - CIDADE NOME" ou "1234 - NOME"
         const match = nome.match(/^(\d+)\s*[-–]\s*(.+)$/);
         agenciasMap[nome] = {
           nome,
@@ -274,20 +286,24 @@ export default function ImportacaoSalesforce() {
         };
       });
 
-      // Busca o cliente BRADESCO existente
+      // Resolve cliente: selecionado existente ou cria novo
       let clienteId = null;
+      let clienteNomeStr = "";
       let agenciasExistentes = [];
-      const snapClientes = await getDocs(query(collection(db, "clientes"), where("nome", "==", "BRADESCO")));
-      if (!snapClientes.empty) {
-        const docCliente = snapClientes.docs[0];
-        clienteId = docCliente.id;
-        agenciasExistentes = docCliente.data().agencias || [];
+
+      if (clienteSel) {
+        // Usa cliente existente
+        const cli = clientes.find(c => c.id === clienteSel);
+        clienteId = clienteSel;
+        clienteNomeStr = cli?.nome || "";
+        agenciasExistentes = cli?.agencias || [];
       } else {
-        // Cria o cliente BRADESCO
+        // Cria novo cliente com o nome digitado
+        clienteNomeStr = novoClienteNome.trim();
         const refCliente = doc(collection(db, "clientes"));
         clienteId = refCliente.id;
         await setDoc(refCliente, {
-          nome: "BRADESCO", segmento: "Bancário", status: "ATIVO",
+          nome: clienteNomeStr, segmento: "Bancário", status: "ATIVO",
           agencias: [], createdAt: agora, updatedAt: agora,
         });
       }
@@ -319,7 +335,7 @@ export default function ImportacaoSalesforce() {
           batch.set(ref, {
             ...dados,
             clienteId,
-            clienteNome: "BRADESCO",
+            clienteNome: clienteNomeStr,
             agenciaId: agenciaNomeParaId[agenciaNome] || "",
             agenciaNome,
             origem: "salesforce",
@@ -341,7 +357,7 @@ export default function ImportacaoSalesforce() {
 
   function reiniciar() {
     setEtapa("upload");
-    setHeaders([]); setRows([]); setMapa({}); setPreview([]); setResultado(null); setErro("");
+    setHeaders([]); setRows([]); setMapa({}); setPreview([]); setResultado(null); setErro(""); setClienteSel(""); setNovoClienteNome("");
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -464,7 +480,35 @@ export default function ImportacaoSalesforce() {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
+          {/* ── Seleção de cliente ── */}
+          <div style={{ marginTop: 20, padding: "16px", background: "var(--cinza-lt)", borderRadius: 10, border: "1px solid var(--border)" }}>
+            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 10 }}>🏢 Cliente responsável pelas demandas</div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <select
+                value={clienteSel}
+                onChange={e => { setClienteSel(e.target.value); setNovoClienteNome(""); }}
+                style={{ flex: 1, minWidth: 200, padding: "7px 10px", borderRadius: 6, border: "1px solid var(--border)", fontSize: 13 }}
+              >
+                <option value="">— Novo cliente —</option>
+                {clientes.map(c => (
+                  <option key={c.id} value={c.id}>{c.nome}</option>
+                ))}
+              </select>
+              {!clienteSel && (
+                <input
+                  value={novoClienteNome}
+                  onChange={e => setNovoClienteNome(e.target.value)}
+                  placeholder="Nome do novo cliente (ex: ITAÚ)"
+                  style={{ flex: 1, minWidth: 200, padding: "7px 10px", borderRadius: 6, border: "1px solid var(--border)", fontSize: 13 }}
+                />
+              )}
+            </div>
+            <div style={{ fontSize: 11, color: "var(--cinza-med)", marginTop: 6 }}>
+              As agências serão criadas automaticamente dentro deste cliente.
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <button className="btn" onClick={reiniciar}>← Voltar</button>
             <button className="btn btn-primary" onClick={avancarParaPreview}>Avançar → Revisar</button>
           </div>
