@@ -94,7 +94,13 @@ function parseCSV(text) {
 
   if (records.length < 2) return { headers: [], rows: [] };
 
-  const headers = records[0].map(h => h.replace(/^"|"$/g, "").trim());
+  // Tornar headers únicos: se "Status" aparece 3x → "Status", "Status_2", "Status_3"
+  const rawHeaders = records[0].map(h => h.replace(/^"|"$/g, "").trim());
+  const headerCount = {};
+  const headers = rawHeaders.map(h => {
+    if (!headerCount[h]) { headerCount[h] = 1; return h; }
+    headerCount[h]++; return `${h}_${headerCount[h]}`;
+  });
   const rows = records.slice(1)
     .map(vals => Object.fromEntries(headers.map((h, i) => [h, (vals[i] || "").trim()])))
     .filter(r => Object.values(r).some(v => v));
