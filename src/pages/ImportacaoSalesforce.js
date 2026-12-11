@@ -311,7 +311,7 @@ export default function ImportacaoSalesforce() {
         // Usa cliente existente
         const cli = clientes.find(c => c.id === clienteSel);
         clienteId = clienteSel;
-        clienteNomeStr = cli?.nome || "";
+        clienteNomeStr = cli?.razaoSocial || cli?.nome || "";
         agenciasExistentes = cli?.agencias || [];
       } else {
         // Cria novo cliente com o nome digitado
@@ -319,7 +319,7 @@ export default function ImportacaoSalesforce() {
         const refCliente = doc(collection(db, "clientes"));
         clienteId = refCliente.id;
         await setDoc(refCliente, {
-          nome: clienteNomeStr, segmento: "Bancário", status: "ATIVO",
+          razaoSocial: clienteNomeStr, nome: clienteNomeStr, segmento: "Bancário", status: "ATIVO",
           agencias: [], createdAt: agora, updatedAt: agora,
         });
       }
@@ -336,8 +336,8 @@ export default function ImportacaoSalesforce() {
       const agenciaNomeParaId = {};
       todasAgencias.forEach(a => { agenciaNomeParaId[a.nome] = a.id; });
 
-      // Atualiza/cria o documento do cliente com todas as agências
-      await updateDoc(doc(db, "clientes", clienteId), { agencias: todasAgencias, updatedAt: agora });
+      // Atualiza/cria o documento do cliente com todas as agências (garante razaoSocial e nome)
+      await updateDoc(doc(db, "clientes", clienteId), { razaoSocial: clienteNomeStr, nome: clienteNomeStr, agencias: todasAgencias, updatedAt: agora });
 
       // ── 2. Upsert manutenções ────────────────────────────────────────────────
       const LOTE = 450;

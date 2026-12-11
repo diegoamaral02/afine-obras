@@ -187,6 +187,7 @@ function ClienteModal({ cliente, onClose, addToast }) {
   const [novaAgencia, setNovaAgencia] = useState({ nome:"", agenciaFilial:"", cep:"", endereco:"", numero:"", bairro:"", cidade:"", uf:"" });
   const [editandoAgenciaId, setEditandoAgenciaId] = useState(null);
   const [buscandoCEPAg, setBuscandoCEPAg] = useState(false);
+  const [agenciaModalAberta, setAgenciaModalAberta] = useState(false);
   function set(f,v) { setForm(p=>({...p,[f]:v})); }
 
   async function handleCEPAgencia(cep) {
@@ -202,17 +203,20 @@ function ClienteModal({ cliente, onClose, addToast }) {
   function iniciarEdicaoAgencia(a) {
     setNovaAgencia({ nome:a.nome||"", agenciaFilial:a.agenciaFilial||"", cep:a.cep||"", endereco:a.endereco||"", numero:a.numero||"", bairro:a.bairro||"", cidade:a.cidade||"", uf:a.uf||"" });
     setEditandoAgenciaId(a.id);
+    setAgenciaModalAberta(true);
+  }
+  function abrirNovaAgencia() {
+    setNovaAgencia({ nome:"", agenciaFilial:"", cep:"", endereco:"", numero:"", bairro:"", cidade:"", uf:"" });
+    setEditandoAgenciaId(null);
+    setAgenciaModalAberta(true);
   }
   function cancelarEdicaoAgencia() {
     setNovaAgencia({ nome:"", agenciaFilial:"", cep:"", endereco:"", numero:"", bairro:"", cidade:"", uf:"" });
     setEditandoAgenciaId(null);
+    setAgenciaModalAberta(false);
   }
   function salvarAgencia() {
     if(!novaAgencia.nome.trim()){ alert("Informe o nome/número da agência, loja ou filial."); return; }
-    if(!novaAgencia.cep.trim()||!novaAgencia.endereco.trim()||!novaAgencia.numero.trim()||!novaAgencia.cidade.trim()||!novaAgencia.uf.trim()){
-      alert("CEP, endereço, número, cidade e UF são obrigatórios.");
-      return;
-    }
     if (editandoAgenciaId) {
       set("agencias", form.agencias.map(a=>a.id===editandoAgenciaId ? { ...a, ...novaAgencia, nome:novaAgencia.nome.trim() } : a));
     } else {
@@ -310,35 +314,56 @@ function ClienteModal({ cliente, onClose, addToast }) {
             </div>
           )}
 
-          {editandoAgenciaId && (
-            <div style={{fontSize:11,fontWeight:600,color:"var(--afine-yellow-dk)",marginBottom:6}}>✏️ Editando agência — altere os campos e clique em Salvar</div>
+          <button className="btn btn-sm" style={{marginTop:4}} onClick={abrirNovaAgencia}>+ Nova agência</button>
+
+          {agenciaModalAberta && (
+            <Modal title={editandoAgenciaId ? "✏️ Editar agência" : "➕ Nova agência"} onClose={cancelarEdicaoAgencia}
+              footer={<><button className="btn" onClick={cancelarEdicaoAgencia}>Cancelar</button><button className="btn btn-primary" onClick={salvarAgencia}>{editandoAgenciaId?"✓ Salvar edição":"+ Adicionar"}</button></>}>
+              <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                <div style={{display:"flex",gap:8}}>
+                  <div style={{flex:2}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Nome / Nº da agência *</label>
+                    <input value={novaAgencia.nome} onChange={e=>setNovaAgencia(p=>({...p,nome:e.target.value}))} placeholder="Ex: 8846 - SP NOVA MORUMBI"/>
+                  </div>
+                  <div style={{flex:1}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Código (Ag/Filial)</label>
+                    <input value={novaAgencia.agenciaFilial} onChange={e=>setNovaAgencia(p=>({...p,agenciaFilial:e.target.value}))} placeholder="Ex: 8846"/>
+                  </div>
+                </div>
+                <div style={{display:"flex",gap:8}}>
+                  <div style={{flex:1}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>CEP</label>
+                    <div style={{display:"flex",gap:4,alignItems:"center"}}>
+                      <input value={novaAgencia.cep} onChange={e=>handleCEPAgencia(e.target.value)} placeholder="00000-000" maxLength={9}/>
+                      {buscandoCEPAg && <span style={{fontSize:11,color:"#7A7A7A",whiteSpace:"nowrap"}}>...</span>}
+                    </div>
+                  </div>
+                  <div style={{flex:"0 0 80px"}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Número</label>
+                    <input value={novaAgencia.numero} onChange={e=>setNovaAgencia(p=>({...p,numero:e.target.value}))} placeholder="Nº"/>
+                  </div>
+                  <div style={{flex:1}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Bairro</label>
+                    <input value={novaAgencia.bairro} onChange={e=>setNovaAgencia(p=>({...p,bairro:e.target.value}))} placeholder="Bairro"/>
+                  </div>
+                </div>
+                <div style={{display:"flex",gap:8}}>
+                  <div style={{flex:2}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Endereço (logradouro)</label>
+                    <input value={novaAgencia.endereco} onChange={e=>setNovaAgencia(p=>({...p,endereco:e.target.value}))} placeholder="Rua / Av. ..."/>
+                  </div>
+                  <div style={{flex:1}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Cidade</label>
+                    <input value={novaAgencia.cidade} onChange={e=>setNovaAgencia(p=>({...p,cidade:e.target.value}))} placeholder="Cidade"/>
+                  </div>
+                  <div style={{flex:"0 0 60px"}}>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>UF</label>
+                    <input value={novaAgencia.uf} onChange={e=>setNovaAgencia(p=>({...p,uf:e.target.value.toUpperCase()}))} placeholder="SP" maxLength={2}/>
+                  </div>
+                </div>
+              </div>
+            </Modal>
           )}
-          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
-            <input value={novaAgencia.nome} onChange={e=>setNovaAgencia(p=>({...p,nome:e.target.value}))}
-              placeholder="Nome / nº (ex: AG Cravinhos)" style={{flex:"2 1 180px"}}/>
-            <input value={novaAgencia.agenciaFilial} onChange={e=>setNovaAgencia(p=>({...p,agenciaFilial:e.target.value}))}
-              placeholder="Nº Agência/Filial (ex: 0442)" style={{flex:"1 1 140px"}}/>
-          </div>
-          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
-            <div style={{display:"flex",gap:6,alignItems:"center",flex:"1 1 140px"}}>
-              <input value={novaAgencia.cep} onChange={e=>handleCEPAgencia(e.target.value)} placeholder="CEP *" maxLength={9} style={{flex:1}}/>
-              {buscandoCEPAg && <span style={{fontSize:11,color:"#7A7A7A",whiteSpace:"nowrap"}}>Buscando...</span>}
-            </div>
-            <input value={novaAgencia.numero} onChange={e=>setNovaAgencia(p=>({...p,numero:e.target.value}))}
-              placeholder="Nº *" style={{flex:"0 1 70px"}}/>
-            <input value={novaAgencia.bairro} onChange={e=>setNovaAgencia(p=>({...p,bairro:e.target.value}))}
-              placeholder="Bairro" style={{flex:"1 1 120px"}}/>
-          </div>
-          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-            <input value={novaAgencia.endereco} onChange={e=>setNovaAgencia(p=>({...p,endereco:e.target.value}))}
-              placeholder="Endereço (logradouro) *" style={{flex:"2 1 200px"}}/>
-            <input value={novaAgencia.cidade} onChange={e=>setNovaAgencia(p=>({...p,cidade:e.target.value}))}
-              placeholder="Cidade *" style={{flex:"1 1 110px"}}/>
-            <input value={novaAgencia.uf} onChange={e=>setNovaAgencia(p=>({...p,uf:e.target.value.toUpperCase()}))}
-              placeholder="UF *" maxLength={2} style={{flex:"0 1 50px"}}/>
-            <button className="btn btn-primary btn-sm" onClick={salvarAgencia}>{editandoAgenciaId?"✓ Salvar edição":"+ Add"}</button>
-            {editandoAgenciaId && <button className="btn btn-sm" onClick={cancelarEdicaoAgencia}>Cancelar</button>}
-          </div>
         </div>
         <div className="form-group"><label>Observações</label>
           <textarea value={form.obs} onChange={e=>set("obs",e.target.value)} rows={2}/>
