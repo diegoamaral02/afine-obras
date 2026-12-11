@@ -205,13 +205,16 @@ function ClienteModal({ cliente, onClose, addToast }) {
     setNovaAgencia(ag);
     setEditandoAgenciaId(a.id);
     setAgenciaModalAberta(true);
-    // Auto-busca CEP se endereço e cidade preenchidos mas CEP vazio
+    // Auto-busca CEP via ViaCEP se endereço e cidade preenchidos mas CEP vazio
     if (!ag.cep && ag.endereco && ag.cidade && ag.uf) {
       setBuscandoCEPAg(true);
       try {
-        const uf = ag.uf.toUpperCase();
+        const uf = encodeURIComponent(ag.uf.toUpperCase());
+        // ViaCEP aceita cidade em qualquer case
         const cidade = encodeURIComponent(ag.cidade);
-        const logradouro = encodeURIComponent(ag.endereco.replace(/^(av\.|rua|r\.|al\.|alameda|pç\.|praça|est\.|estrada)\s*/i,""));
+        // Remover número do logradouro para busca
+        const logradouroBase = ag.endereco.replace(/,?\s*\d+.*$/, "").trim();
+        const logradouro = encodeURIComponent(logradouroBase);
         const res = await fetch(`https://viacep.com.br/ws/${uf}/${cidade}/${logradouro}/json/`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -220,7 +223,6 @@ function ClienteModal({ cliente, onClose, addToast }) {
             ...p,
             cep: found.cep || p.cep,
             bairro: found.bairro || p.bairro,
-            endereco: found.logradouro || p.endereco,
           }));
         }
       } catch(_) {}
@@ -354,11 +356,10 @@ function ClienteModal({ cliente, onClose, addToast }) {
                 </div>
                 <div style={{display:"flex",gap:8}}>
                   <div style={{flex:1}}>
-                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>CEP</label>
-                    <div style={{display:"flex",gap:4,alignItems:"center"}}>
-                      <input value={novaAgencia.cep} onChange={e=>handleCEPAgencia(e.target.value)} placeholder="00000-000" maxLength={9}/>
-                      {buscandoCEPAg && <span style={{fontSize:11,color:"#7A7A7A",whiteSpace:"nowrap"}}>...</span>}
-                    </div>
+                    <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>
+                      CEP {buscandoCEPAg && <span style={{fontWeight:400,color:"#7A7A7A",fontSize:11}}>buscando...</span>}
+                    </label>
+                    <input value={novaAgencia.cep} onChange={e=>handleCEPAgencia(e.target.value)} placeholder="Digite o CEP para preencher bairro" maxLength={9}/>
                   </div>
                   <div style={{flex:"0 0 80px"}}>
                     <label style={{fontSize:12,fontWeight:600,display:"block",marginBottom:4}}>Número</label>

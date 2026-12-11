@@ -1,18 +1,20 @@
 // src/components/Modal.js — AFINE branded with yellow accent bar
 import React, { useEffect } from "react";
+import ReactDOM from "react-dom";
 
 export default function Modal({ title, onClose, children, footer }) {
   useEffect(() => {
     const handler = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", handler);
+    const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", handler);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prev;
     };
   }, [onClose]);
 
-  return (
+  const content = (
     <div className="modal-bg" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
@@ -27,4 +29,6 @@ export default function Modal({ title, onClose, children, footer }) {
       </div>
     </div>
   );
+
+  return ReactDOM.createPortal(content, document.body);
 }
