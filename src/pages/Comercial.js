@@ -200,10 +200,32 @@ function ClienteModal({ cliente, onClose, addToast }) {
     }
   }
 
-  function iniciarEdicaoAgencia(a) {
-    setNovaAgencia({ nome:a.nome||"", agenciaFilial:a.agenciaFilial||"", cep:a.cep||"", endereco:a.endereco||"", numero:a.numero||"", bairro:a.bairro||"", cidade:a.cidade||"", uf:a.uf||"" });
+  async function iniciarEdicaoAgencia(a) {
+    const ag = { nome:a.nome||"", agenciaFilial:a.agenciaFilial||"", cep:a.cep||"", endereco:a.endereco||"", numero:a.numero||"", bairro:a.bairro||"", cidade:a.cidade||"", uf:a.uf||"" };
+    setNovaAgencia(ag);
     setEditandoAgenciaId(a.id);
     setAgenciaModalAberta(true);
+    // Auto-busca CEP se endereço e cidade preenchidos mas CEP vazio
+    if (!ag.cep && ag.endereco && ag.cidade && ag.uf) {
+      setBuscandoCEPAg(true);
+      try {
+        const uf = ag.uf.toUpperCase();
+        const cidade = encodeURIComponent(ag.cidade);
+        const logradouro = encodeURIComponent(ag.endereco.replace(/^(av\.|rua|r\.|al\.|alameda|pç\.|praça|est\.|estrada)\s*/i,""));
+        const res = await fetch(`https://viacep.com.br/ws/${uf}/${cidade}/${logradouro}/json/`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const found = data[0];
+          setNovaAgencia(p => ({
+            ...p,
+            cep: found.cep || p.cep,
+            bairro: found.bairro || p.bairro,
+            endereco: found.logradouro || p.endereco,
+          }));
+        }
+      } catch(_) {}
+      setBuscandoCEPAg(false);
+    }
   }
   function abrirNovaAgencia() {
     setNovaAgencia({ nome:"", agenciaFilial:"", cep:"", endereco:"", numero:"", bairro:"", cidade:"", uf:"" });

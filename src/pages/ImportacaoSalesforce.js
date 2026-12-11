@@ -290,13 +290,19 @@ export default function ImportacaoSalesforce() {
         const nome = (d.cliente || "").trim();
         if (!nome || agenciasMap[nome]) return;
         const match = nome.match(/^(\d+)\s*[-–]\s*(.+)$/);
+        // Separa "Av. Giovanni Gronchi, 2911" em logradouro + número
+        const enderecoRaw = d.endereco || "";
+        const splitEnd = enderecoRaw.match(/^(.+?),\s*(\d+\S*)$/);
+        const logradouro = splitEnd ? splitEnd[1].trim() : enderecoRaw;
+        const numEnd = splitEnd ? splitEnd[2].trim() : (d.numero || "");
+
         agenciasMap[nome] = {
           nome,
           agenciaFilial: match ? match[1] : "",
           cidade: d.cidade || "",
           uf: d.uf || "",
-          endereco: d.endereco || "",
-          numero: d.numero || "",
+          endereco: logradouro,
+          numero: numEnd,
           cep: d.cep || "",
           bairro: d.bairro || "",
         };
