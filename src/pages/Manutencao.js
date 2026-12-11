@@ -128,7 +128,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     vencGarantia: manut?.vencGarantia || "",
     descProntas:  manut?.descProntas  || [],
     descExtras:   manut?.descExtras   || [],
-    descExtra:    manut?.descExtra    || "",
+    descExtra:    manut?.descExtra    || manut?.descricao || "",
     obs:          manut?.obs          || "",
     camposCustom: manut?.camposCustom || {},
     // Termo de Entrega de Chaves — disponível para qualquer tipo de manutenção

@@ -123,6 +123,7 @@ function normalizarLinha(row, mapa) {
     sintoma: get("sintoma") || get("tipoServico"),
     tipoServico: get("tipoServico") || get("sintoma"),
     descricao: descRaw,
+    descExtra: descRaw,
     dataPrevista: normalizarData(get("dataPrevista")),
     dataCriacao: normalizarData(get("dataCriacao")),
     responsavelNome: get("responsavelNome"),
