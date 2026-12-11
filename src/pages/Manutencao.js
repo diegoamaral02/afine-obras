@@ -1375,41 +1375,60 @@ export default function Manutencao({ obraAtual }) {
           {!loading&&filtered.length===0&&<div className="empty-state"><div className="empty-icon">🔧</div><p>Nenhuma manutenção encontrada</p></div>}
           {!loading&&filtered.length>0&&(
             <>
-            <div className="table-wrap desktop-only">
-              <table>
-                <thead><tr><th>Título</th><th>Cliente / Agência</th><th>Responsável / Equipe</th><th>OT · Prior.</th><th>Status</th><th></th></tr></thead>
+            <div className="table-wrap desktop-only" style={{overflowX:"auto"}}>
+              <table style={{minWidth:1100}}>
+                <thead><tr>
+                  <th style={{minWidth:80}}>OT</th>
+                  <th style={{minWidth:160}}>Agência</th>
+                  <th style={{minWidth:120}}>Sintoma</th>
+                  <th style={{minWidth:100}}>Status</th>
+                  <th style={{minWidth:90}}>Entrada</th>
+                  <th style={{minWidth:100}}>1º Atendimento</th>
+                  <th style={{minWidth:100}}>Limite Conclusão</th>
+                  <th style={{minWidth:120}}>Gestor Afine</th>
+                  <th style={{minWidth:90,textAlign:"right"}}>Valor Orç.</th>
+                  <th style={{minWidth:80,textAlign:"center"}}>Ag. Orç.</th>
+                  <th style={{width:80}}></th>
+                </tr></thead>
                 <tbody>
-                  {filtered.map(m=>(
-                    <tr key={m.id} style={{background:m.prioridade==="urgente"?"rgba(184,50,50,.03)":""}}>
+                  {filtered.map(m=>{
+                    const atrasada = m.dataPrevista && m.dataPrevista < hoje && !["CONCLUÍDA","CANCELADA"].includes(m.status);
+                    const aguardandoOrc = m.orcamentoEnviado === "NÃO" || (!m.orcamentoEnviado && !m.valorOrcamento);
+                    return (
+                    <tr key={m.id} style={{background:atrasada?"rgba(198,40,40,.04)":""}}>
                       <td>
-                        <div style={{fontWeight:600,fontSize:13}}>{m.titulo}</div>
-                        {m.criadoPorNome&&<div style={{fontSize:10,color:"#aaa",marginTop:2}}>por {m.criadoPorNome}</div>}
+                        {m.semOT
+                          ? <span className="badge badge-amber" style={{fontSize:10}}>S/OT</span>
+                          : <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroOT||"–"}</span>}
                       </td>
                       <td style={{fontSize:12}}>
-                        <div>{m.cliente}</div>
-                        {m.agencia&&<div style={{fontSize:11,color:"#7A7A7A"}}>📍 {m.agencia}</div>}
+                        <div style={{fontWeight:600}}>{m.agencia||m.cliente||"–"}</div>
+                        {m.agencia&&m.cliente&&<div style={{fontSize:11,color:"#7A7A7A"}}>{m.cliente}</div>}
                       </td>
-                      <td>
-                        {m.responsavelNome&&<div style={{fontSize:11,color:"#185FA5",fontWeight:600,marginBottom:3}}>👤 {m.responsavelNome}</div>}
-                        {m.alocadoNomes?.length>0?(
-                          <span style={{fontSize:11,background:"var(--afine-yellow-lt)",color:"var(--afine-yellow-dk)",padding:"2px 7px",borderRadius:10,fontWeight:600}}>
-                            👷 {(m.alocadoNomes||[]).join(", ")}
-                          </span>
-                        ):<span style={{color:"#aaa",fontSize:11}}>Sem alocação</span>}
+                      <td style={{fontSize:12,color:"#555"}}>{m.tipoServico||m.tipo||"–"}</td>
+                      <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span></td>
+                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataAbertura)||"–"}</td>
+                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.inicioExecucao)||"–"}</td>
+                      <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
+                        {fmtDate(m.dataPrevista)||"–"}
+                        {atrasada&&<span style={{fontSize:10,display:"block",color:"var(--vermelho)"}}>⚠ atrasada</span>}
                       </td>
-                      <td>
-                        <div style={{fontSize:11,marginBottom:3}}>{m.semOT?<span className="badge badge-amber">S/OT</span>:<span style={{color:"#555"}}>{m.numeroOT||"–"}</span>}</div>
-                        <span className={`badge ${m.prioridade==="urgente"?"badge-red":m.prioridade==="alta"?"badge-amber":"badge-gray"}`} style={{fontSize:10}}>{m.prioridade}</span>
-                        {m.osDigital?<span className="badge badge-green" style={{fontSize:10,marginLeft:3}}>✓ OS</span>:<span className="badge badge-gray" style={{fontSize:10,marginLeft:3}}>OS Pend.</span>}
+                      <td style={{fontSize:12}}>{m.responsavelNome||"–"}</td>
+                      <td style={{fontSize:12,textAlign:"right"}}>
+                        {m.valorOrcamento ? `R$ ${Number(m.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:0})}` : "–"}
                       </td>
-                      <td><span className={`badge ${statusBadge(m.status)}`}>{m.status}</span></td>
+                      <td style={{textAlign:"center"}}>
+                        {aguardandoOrc
+                          ? <span style={{fontSize:10,background:"#FFF3E0",color:"#E65100",padding:"2px 6px",borderRadius:8,fontWeight:600}}>Sim</span>
+                          : <span style={{fontSize:10,color:"#7A7A7A"}}>Não</span>}
+                      </td>
                       <td style={{whiteSpace:"nowrap"}}>
                         <button className="btn btn-sm btn-icon" onClick={()=>setModal({manut:m})}>✏️</button>
                         {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11,marginLeft:3}}>📄</button>}
                         {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:m.id,nome:m.titulo})} style={{color:"var(--vermelho)",marginLeft:3}}>🗑️</button>}
                       </td>
                     </tr>
-                  ))}
+                  )})}
                 </tbody>
               </table>
             </div>
