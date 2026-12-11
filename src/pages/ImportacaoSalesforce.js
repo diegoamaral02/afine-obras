@@ -17,19 +17,29 @@ function semAcento(s) {
 }
 
 const STATUS_MAP_RAW = {
-  // Aberta
-  "new": "ABERTA", "nova": "ABERTA", "novo": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
+  // Aberta / Novo
+  "new": "ABERTA", "nova": "ABERTA", "novo": "ABERTA",
+  "aberta": "ABERTA", "aberto": "ABERTA", "open": "ABERTA",
   // Em andamento
   "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
-  "em execucao": "EM ANDAMENTO", "em analise": "EM ANDAMENTO",
-  // Em pausa
-  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA", "aguardando": "EM PAUSA",
+  "em execucao": "EM ANDAMENTO", "em execução": "EM ANDAMENTO",
+  "em analise": "EM ANDAMENTO", "em analise": "EM ANDAMENTO",
+  "andamento": "EM ANDAMENTO", "em processo": "EM ANDAMENTO",
+  "escalonado": "EM ANDAMENTO", "escalado": "EM ANDAMENTO", "escalated": "EM ANDAMENTO",
+  // Em pausa / Aguardando
+  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA",
+  "aguardando": "EM PAUSA", "aguardando cliente": "EM PAUSA", "waiting": "EM PAUSA",
+  "em espera": "EM PAUSA", "pendente": "EM PAUSA",
   // Concluída — Salesforce exporta "Concluído" (masc.) ou "Concluída" (fem.)
   "closed": "CONCLUÍDA", "concluida": "CONCLUÍDA", "concluido": "CONCLUÍDA",
-  "resolved": "CONCLUÍDA", "implantado": "CONCLUÍDA", "implantada": "CONCLUÍDA",
-  "encerrado": "CONCLUÍDA", "encerrada": "CONCLUÍDA", "finalizado": "CONCLUÍDA",
+  "resolved": "CONCLUÍDA", "resolvido": "CONCLUÍDA", "resolvida": "CONCLUÍDA",
+  "implantado": "CONCLUÍDA", "implantada": "CONCLUÍDA",
+  "encerrado": "CONCLUÍDA", "encerrada": "CONCLUÍDA",
+  "finalizado": "CONCLUÍDA", "finalizada": "CONCLUÍDA",
+  "fechado": "CONCLUÍDA", "fechada": "CONCLUÍDA",
   // Cancelada
-  "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA", "cancelado": "CANCELADA",
+  "canceled": "CANCELADA", "cancelled": "CANCELADA",
+  "cancelada": "CANCELADA", "cancelado": "CANCELADA",
 };
 // Busca no mapa sem acento para cobrir variações PT-BR
 function mapStatus(raw) {
@@ -557,6 +567,22 @@ export default function ImportacaoSalesforce() {
           <div style={{ marginBottom: 16, fontSize: 13 }}>
             <strong>{preview.length} registros</strong> prontos para importar.
             O sistema fará <strong>upsert pelo ID do caso</strong>: registros novos serão criados, existentes serão atualizados.
+          </div>
+          {/* Debug: contagem por status */}
+          {(() => {
+            const contagem = {};
+            preview.forEach(d => { contagem[d.status] = (contagem[d.status] || 0) + 1; });
+            return (
+              <div style={{ marginBottom: 12, background: "#f8f8f8", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", fontSize: 12 }}>
+                <strong>Distribuição de status no CSV:</strong>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 4 }}>
+                  {Object.entries(contagem).sort((a,b)=>b[1]-a[1]).map(([s,n]) => (
+                    <span key={s}><span style={{ fontWeight: 600 }}>{s}</span>: {n}</span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           </div>
 
           <div style={{ overflowX: "auto", marginBottom: 20 }}>
