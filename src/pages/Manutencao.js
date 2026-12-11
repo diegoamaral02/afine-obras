@@ -391,7 +391,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 
   const PASSOS = isCampo
     ? [...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"]
-    : ["Dados","Endereço","Financeiro",...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"];
+    : ["Dados","Financeiro",...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"];
   const PASSO_BASE = isCampo ? 3 : 1;
   const passoVisual = passo - PASSO_BASE + 1;
   const totalPassos = PASSOS.length;
@@ -646,31 +646,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
         </div>
       )}
 
-      {/* ── PASSO 2 — ENDEREÇO ──────────────────────────── */}
-      {passo===2 && (
-        <div style={{display:"flex",flexDirection:"column",gap:14}}>
-          <div className="form-grid">
-            <div className="form-group">
-              <label className="required">CEP</label>
-              <div style={{display:"flex",gap:6}}>
-                <input value={form.cep} onChange={e=>handleCEP(e.target.value)} placeholder="00000-000" maxLength={9} style={{flex:1}}/>
-                {buscandoCEP&&<span style={{fontSize:11,color:"#7A7A7A",alignSelf:"center"}}>Buscando...</span>}
-              </div>
-            </div>
-            <div className="form-group"><label className="required">Número</label><input value={form.numero} onChange={e=>set("numero",e.target.value)} placeholder="123"/></div>
-            <div className="form-group span-2"><label className="required">Logradouro</label><input value={form.logradouro} onChange={e=>set("logradouro",e.target.value)} placeholder="Preenchido pelo CEP"/></div>
-            <div className="form-group"><label>Bairro</label><input value={form.bairro} onChange={e=>set("bairro",e.target.value)}/></div>
-            <div className="form-group"><label>Cidade</label><input value={form.cidade} onChange={e=>set("cidade",e.target.value)}/></div>
-            <div className="form-group"><label>UF</label><input value={form.uf} onChange={e=>set("uf",e.target.value)} maxLength={2}/></div>
-          </div>
-          {enderecoCompleto()&&(
-            <div style={{background:"rgba(24,95,165,.06)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:12}}>
-              <div style={{fontSize:12,color:"#185FA5",marginBottom:8}}>📍 {enderecoCompleto()}</div>
-              <button className="btn btn-primary" onClick={abrirNavegacao} style={{fontSize:12}}>🗺️ Abrir navegação</button>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* ── PASSO FINANCEIRO ──────────────────────────────────── */}
       {passo===P_FIN && (

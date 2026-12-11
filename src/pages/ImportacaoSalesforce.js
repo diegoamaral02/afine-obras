@@ -11,21 +11,31 @@ function podeImportar(userProfile) {
 }
 
 // ── Mapeamento de status Salesforce → Afine ───────────────────────────────────
-const STATUS_MAP = {
+// Remove acentos para comparação robusta
+function semAcento(s) {
+  return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+const STATUS_MAP_RAW = {
   // Aberta
   "new": "ABERTA", "nova": "ABERTA", "novo": "ABERTA", "aberta": "ABERTA", "open": "ABERTA",
   // Em andamento
   "in progress": "EM ANDAMENTO", "em andamento": "EM ANDAMENTO", "working": "EM ANDAMENTO",
-  "em execução": "EM ANDAMENTO", "em execucao": "EM ANDAMENTO", "em análise": "EM ANDAMENTO",
+  "em execucao": "EM ANDAMENTO", "em analise": "EM ANDAMENTO",
   // Em pausa
   "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA", "aguardando": "EM PAUSA",
-  // Concluída — incluindo variações PT-BR do Salesforce
-  "closed": "CONCLUÍDA", "concluída": "CONCLUÍDA", "concluido": "CONCLUÍDA", "concluída": "CONCLUÍDA",
+  // Concluída — Salesforce exporta "Concluído" (masc.) ou "Concluída" (fem.)
+  "closed": "CONCLUÍDA", "concluida": "CONCLUÍDA", "concluido": "CONCLUÍDA",
   "resolved": "CONCLUÍDA", "implantado": "CONCLUÍDA", "implantada": "CONCLUÍDA",
   "encerrado": "CONCLUÍDA", "encerrada": "CONCLUÍDA", "finalizado": "CONCLUÍDA",
   // Cancelada
   "canceled": "CANCELADA", "cancelled": "CANCELADA", "cancelada": "CANCELADA", "cancelado": "CANCELADA",
 };
+// Busca no mapa sem acento para cobrir variações PT-BR
+function mapStatus(raw) {
+  const s = semAcento(raw);
+  return STATUS_MAP_RAW[s] || null;
+}
 
 const PRIORIDADE_MAP = {
   "high": "alta", "alta": "alta",
@@ -118,7 +128,7 @@ function normalizarLinha(row, mapa) {
     numero: get("numero"),
     cep: get("cep"),
     bairro: get("bairro"),
-    status: STATUS_MAP[statusRaw] || "ABERTA",
+    status: mapStatus(statusRaw) || "ABERTA",
     prioridade: PRIORIDADE_MAP[prioRaw] || "normal",
     sintoma: get("sintoma") || get("tipoServico"),
     tipoServico: get("tipoServico") || get("sintoma"),
