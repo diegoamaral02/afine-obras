@@ -249,10 +249,17 @@ export default function PainelManutencao() {
   }, [navigate]);
 
   useEffect(() => {
-    const unsub = onSnapshot(query(collection(db, "manutencoes"), limit(10000)), snap => {
-      setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      query(collection(db, "manutencoes"), limit(10000)),
+      snap => {
+        setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        setLoading(false);
+      },
+      err => {
+        console.error("Firestore manutencoes error:", err.code, err.message);
+        setLoading(false);
+      }
+    );
     return unsub;
   }, []);
 
