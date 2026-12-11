@@ -1,6 +1,6 @@
 // src/pages/ImportacaoSalesforce.js
 import React, { useState, useRef } from "react";
-import { collection, writeBatch, doc, Timestamp } from "firebase/firestore";
+import { collection, writeBatch, doc, Timestamp, getDocs, query, where, updateDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
@@ -256,20 +256,72 @@ export default function ImportacaoSalesforce() {
     setEtapa("importando");
     try {
       const agora = Timestamp.now();
-      // Filtra apenas registros com ID numérico válido (ex: 05947440)
       const validos = preview.filter(d => d.salesforceId && /^\d{5,20}$/.test(d.salesforceId.trim()));
 
-      // Usa salesforceId como ID do documento — sem consulta prévia (upsert automático)
+      // ── 1. Upsert cliente BRADESCO + agências ────────────────────────────────
+      // Coleta agências únicas do CSV (campo "cliente" = "Nome da conta" = nome da agência)
+      const agenciasMap = {}; // nome → { nome, agenciaFilial, cidade, endereco }
+      validos.forEach(d => {
+        const nome = (d.cliente || "").trim();
+        if (!nome || agenciasMap[nome]) return;
+        // Extrai código da agência do padrão "1234 - CIDADE NOME" ou "1234 - NOME"
+        const match = nome.match(/^(\d+)\s*[-–]\s*(.+)$/);
+        agenciasMap[nome] = {
+          nome,
+          agenciaFilial: match ? match[1] : "",
+          cidade: d.cidade || "",
+          endereco: d.endereco || "",
+        };
+      });
+
+      // Busca o cliente BRADESCO existente
+      let clienteId = null;
+      let agenciasExistentes = [];
+      const snapClientes = await getDocs(query(collection(db, "clientes"), where("nome", "==", "BRADESCO")));
+      if (!snapClientes.empty) {
+        const docCliente = snapClientes.docs[0];
+        clienteId = docCliente.id;
+        agenciasExistentes = docCliente.data().agencias || [];
+      } else {
+        // Cria o cliente BRADESCO
+        const refCliente = doc(collection(db, "clientes"));
+        clienteId = refCliente.id;
+        await setDoc(refCliente, {
+          nome: "BRADESCO", segmento: "Bancário", status: "ATIVO",
+          agencias: [], createdAt: agora, updatedAt: agora,
+        });
+      }
+
+      // Mescla agências novas nas existentes
+      const agenciasExistentesNomes = new Set(agenciasExistentes.map(a => a.nome));
+      const novasAgencias = Object.values(agenciasMap).filter(a => !agenciasExistentesNomes.has(a.nome));
+      const todasAgencias = [
+        ...agenciasExistentes,
+        ...novasAgencias.map(a => ({ id: `ag_${a.agenciaFilial || a.nome.replace(/\W/g, "_")}`, ...a })),
+      ];
+
+      // Mapeia nome da agência → id para usar nas manutenções
+      const agenciaNomeParaId = {};
+      todasAgencias.forEach(a => { agenciaNomeParaId[a.nome] = a.id; });
+
+      // Atualiza/cria o documento do cliente com todas as agências
+      await updateDoc(doc(db, "clientes", clienteId), { agencias: todasAgencias, updatedAt: agora });
+
+      // ── 2. Upsert manutenções ────────────────────────────────────────────────
       const LOTE = 450;
       for (let i = 0; i < validos.length; i += LOTE) {
         const lote = validos.slice(i, i + LOTE);
         const batch = writeBatch(db);
         lote.forEach(dados => {
-          // Sanitiza ID: remove /\. e caracteres especiais, limita a 100 chars
-        const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
-        const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
+          const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
+          const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
+          const agenciaNome = (dados.cliente || "").trim();
           batch.set(ref, {
             ...dados,
+            clienteId,
+            clienteNome: "BRADESCO",
+            agenciaId: agenciaNomeParaId[agenciaNome] || "",
+            agenciaNome,
             origem: "salesforce",
             createdAt: agora,
             updatedAt: agora,
@@ -279,7 +331,7 @@ export default function ImportacaoSalesforce() {
         await batch.commit();
       }
 
-      setResultado({ criadas: validos.length, atualizadas: 0, total: validos.length });
+      setResultado({ criadas: validos.length, atualizadas: 0, total: validos.length, agencias: novasAgencias.length });
       setEtapa("resultado");
     } catch (err) {
       setErro("Erro ao importar: " + err.message);
@@ -483,9 +535,9 @@ export default function ImportacaoSalesforce() {
       {/* ── Resultado ── */}
       {etapa === "resultado" && resultado && (
         <div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
             <div className="metric" style={{ background: "#ecfdf5" }}>
-              <div className="metric-label">Criadas</div>
+              <div className="metric-label">Demandas criadas</div>
               <div className="metric-value green">{resultado.criadas}</div>
             </div>
             <div className="metric" style={{ background: "#eff6ff" }}>
@@ -496,10 +548,14 @@ export default function ImportacaoSalesforce() {
               <div className="metric-label">Total processado</div>
               <div className="metric-value">{resultado.total}</div>
             </div>
+            <div className="metric" style={{ background: "#fdf4ff" }}>
+              <div className="metric-label">Agências criadas</div>
+              <div className="metric-value" style={{ color: "#7c3aed" }}>{resultado.agencias ?? 0}</div>
+            </div>
           </div>
 
           <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, padding: "14px 16px", marginBottom: 20, fontSize: 13 }}>
-            ✅ Importação concluída com sucesso! As demandas já estão disponíveis em <strong>Manutenção</strong>.
+            ✅ Importação concluída! Demandas disponíveis em <strong>Manutenção</strong> e agências cadastradas em <strong>Clientes → BRADESCO</strong>.
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
