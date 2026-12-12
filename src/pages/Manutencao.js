@@ -1765,7 +1765,6 @@ export default function Manutencao({ obraAtual }) {
                   )}
                 </div>
               )}
-            </div>
 
               {/* Observações */}
               {resumo.observacoes&&(
