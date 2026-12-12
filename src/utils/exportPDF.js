@@ -465,7 +465,7 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
   </tr>
   <tr>
     <td>Agência:</td>
-    <td>${tc.agencia||""}${tc.agenciaNumero ? " - "+tc.agenciaNumero : ""}</td>
+    <td>${tc.agencia||""}</td>
     <td>Município:</td>
     <td>${tc.municipio||""}</td>
   </tr>
@@ -489,7 +489,7 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
   </tr>
   <tr>
     <td colspan="4" style="line-height:1.6;padding:8px;text-align:justify">
-      Declaro que recebi nesta data as chaves do imóvel da agência ${tc.agencia||"___"}${tc.agenciaNumero ? ` - ${tc.agenciaNumero}` : ""}, assumindo a responsabilidade pela guarda e utilização das mesmas.
+      Declaro que recebi nesta data as chaves do imóvel da agência ${tc.agencia||"___"}, assumindo a responsabilidade pela guarda e utilização das mesmas.
     </td>
   </tr>
   <tr>
@@ -531,7 +531,7 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
       ${tc.assinEntregador ? '<img src="'+tc.assinEntregador+'" style="max-height:68px;max-width:92%;object-fit:contain">' : ""}
     </td>
     <td style="font-weight:700;vertical-align:top;padding:4px 7px;width:14%">Agência:</td>
-    <td style="vertical-align:top;padding:4px 7px">${tc.agenciaEntregador||""}${tc.agenciaNumero ? " - "+tc.agenciaNumero : ""}</td>
+    <td style="vertical-align:top;padding:4px 7px">${tc.agenciaEntregador||""}</td>
   </tr>
 </table>
 
