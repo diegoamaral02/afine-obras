@@ -1140,15 +1140,16 @@ export default function Manutencao({ obraAtual }) {
   const [clienteExpandido, setClienteExpandido] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
+  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
+  const [search,       setSearch]       = useState("");
+  const [modal,        setModal]        = useState(null);
+
   // Travar rolagem quando qualquer modal estiver aberto
   useEffect(()=>{
     const open = !!(resumo || modal);
     document.body.style.overflow = open ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [resumo, modal]);
-  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
-  const [search,       setSearch]       = useState("");
-  const [modal,        setModal]        = useState(null);
 
   const uid     = currentUser?.uid;
   const isCampo  = isCampoHelper(userProfile);
