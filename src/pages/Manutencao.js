@@ -1064,7 +1064,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 // ── Subcomponente card de histórico ───────────────────────────────────────────
 function HistoricoCard({ manut, onEdit, onResumo }) {
   return (
-    <div className="rdo-card" onClick={onResumo?()=>onResumo(manut):undefined}
+    <div className="rdo-card" onClick={onResumo?(e)=>onResumo({...manut,_px:e.clientX,_py:e.clientY}):undefined}
       style={{marginBottom:8,cursor:onResumo?"pointer":"default",
         borderLeft:`3px solid ${manut.status==="CONCLUÍDA"?"var(--verde)":manut.status==="ABERTA"?"var(--afine-yellow-dk)":"var(--cinza-med)"}`}}>
       <div className="rdo-header">
@@ -1140,6 +1140,12 @@ export default function Manutencao({ obraAtual }) {
   const [clienteExpandido, setClienteExpandido] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
+  // Travar rolagem quando qualquer modal estiver aberto
+  useEffect(()=>{
+    const open = !!(resumo || modal);
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [resumo, modal]);
   const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
@@ -1393,7 +1399,7 @@ export default function Manutencao({ obraAtual }) {
                     const atrasada = m.dataPrevista && m.dataPrevista < hoje && !["CONCLUÍDA","CANCELADA"].includes(m.status);
                     const aguardandoOrc = m.orcamentoEnviado === "NÃO" || (!m.orcamentoEnviado && !m.valorOrcamento);
                     return (
-                    <tr key={m.id} onClick={()=>setResumo(m)} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
+                    <tr key={m.id} onClick={(e)=>setResumo({...m,_px:e.clientX,_py:e.clientY})} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
                       <td>
                         {/* OT = numero do caso Salesforce ou OT interno */}
                         <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroCaso||m.numeroOT||"–"}</span>
@@ -1616,10 +1622,21 @@ export default function Manutencao({ obraAtual }) {
       )}
 
       {/* ── Modal de Resumo Rápido ──────────────────────────── */}
-      {resumo && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+      {resumo && (()=>{
+        const W = 640, px = resumo._px||window.innerWidth/2, py = resumo._py||window.innerHeight/2;
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const left = Math.max(12, Math.min(px - W/2, vw - W - 12));
+        // Se clique está na metade inferior → modal abre acima do clique; caso contrário abaixo
+        const openAbove = py > vh * 0.55;
+        const posStyle = openAbove
+          ? {bottom: vh - py + 8, top:"auto"}
+          : {top: py + 8, bottom:"auto"};
+        return (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200}}
           onClick={()=>setResumo(null)}>
-          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:640,maxHeight:"92vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
+          <div style={{position:"absolute",left,width:"100%",maxWidth:W,...posStyle,
+            background:"#fff",borderRadius:10,maxHeight:"80vh",overflowY:"auto",
+            boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
             onClick={e=>e.stopPropagation()}>
 
             {/* Barra laranja topo */}
@@ -1760,7 +1777,8 @@ export default function Manutencao({ obraAtual }) {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {confirmarExclusao && (
         <ModalConfirmacaoExclusao
