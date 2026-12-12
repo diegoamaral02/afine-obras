@@ -54,7 +54,7 @@ service cloud.firestore {
     match /obras/{id} {
       allow read:   if isAuth();
       allow create: if isEncarregado();
-      allow update: if isEncarregado();
+      allow update: if isAuth();   // campo/empreiteiro/terceiro salvam fotos, materiais e OS
       allow delete: if isGestor();
       // Subcoleção de histórico (auditoria)
       match /historico/{hid} {
