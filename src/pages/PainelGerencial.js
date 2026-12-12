@@ -241,6 +241,7 @@ export default function PainelGerencial() {
   const [manuts,  setManuts]  = useState([]);
   const [compras, setCompras] = useState([]);
   const [ops,     setOps]     = useState([]);
+  const [emerg,   setEmerg]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null); // { titulo, colunas, linhas }
   const [ordem,   setOrdem]   = useState(() => {
@@ -262,7 +263,9 @@ export default function PainelGerencial() {
       setCompras(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     const u5 = onSnapshot(query(collection(db, "oportunidades"), limit(200)), snap =>
       setOps(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    return () => { u1(); u2(); u3(); u4(); u5(); };
+    const u6 = onSnapshot(query(collection(db, "emergenciais"), limit(200)), snap =>
+      setEmerg(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+    return () => { u1(); u2(); u3(); u4(); u5(); u6(); };
   }, []);
 
   const hoje = new Date().toISOString().split("T")[0];
@@ -300,6 +303,12 @@ export default function PainelGerencial() {
     porEtapa:    ["SOLICITAÇÃO", "COTAÇÃO", "APROVADA", "ORDEM DE COMPRA", "RECEBIDO", "NF VINCULADA"]
       .map(e => ({ label: e.slice(0, 5), valor: compras.filter(c => c.status === e).length })),
   }), [compras]);
+
+  const emergStats = useMemo(() => ({
+    abertas:    emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status)).length,
+    concluidas: emerg.filter(e => e.status === "CONCLUÍDO").length,
+    atrasadas:  emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status) && e.prazo && e.prazo < hoje).length,
+  }), [emerg, hoje]);
 
   const comercialStats = useMemo(() => ({
     pipeline: ops.filter(o => o.coluna !== "PERDIDO").reduce((s, o) => s + (o.valor || 0), 0),
@@ -550,6 +559,8 @@ export default function PainelGerencial() {
         <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s)`}  onClick={drillManuts} />
         <KPICard label="Manutenções concl."  valor={manutsStats.concluidas.length}   icon="🔩" cor="var(--verde)"                                             sub="concluídas"                                               onClick={drillManutsConc} />
         <KPICard label="Prog. médio obras"   valor={`${obrasStats.progMedio}%`}      icon="📊" cor="var(--afine-yellow-dk)"                                                                                                             />
+        <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas} atrasado(s)`} />
+        <KPICard label="Emergenciais concl." valor={emergStats.concluidas}            icon="✔️" cor="var(--verde)"                                             sub="concluídos"                                                          />
         <KPICard label="Pipeline"            valor={fmt(comercialStats.pipeline)}    icon="📈" cor="var(--afine-yellow-dk)"                                                                                                             />
         <KPICard label="Conversão"           valor={`${comercialStats.txConv}%`}     icon="🎯" sub={`${comercialStats.contratos} contratos`}                                                                                            />
       </div>
