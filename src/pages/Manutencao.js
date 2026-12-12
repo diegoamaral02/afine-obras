@@ -1427,8 +1427,7 @@ export default function Manutencao({ obraAtual }) {
                           : <span style={{fontSize:10,color:"#7A7A7A"}}>Não</span>}
                       </td>
                       <td style={{whiteSpace:"nowrap"}} onClick={e=>e.stopPropagation()}>
-                        <button className="btn btn-sm btn-icon" onClick={()=>setModal({manut:m})}>✏️</button>
-                        {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11,marginLeft:3}}>📄</button>}
+                        {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11}}>📄</button>}
                         {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:m.id,nome:m.titulo})} style={{color:"var(--vermelho)",marginLeft:3}}>🗑️</button>}
                       </td>
                     </tr>
@@ -1679,22 +1678,24 @@ export default function Manutencao({ obraAtual }) {
               </div>
 
               {/* CPC / CPA */}
-              {(resumo.cpcAtendido!==undefined&&resumo.cpcAtendido!==""||(resumo.cpaAtendido!==undefined&&resumo.cpaAtendido!==""))&&(
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-                  <div style={{margin:0}}>
-                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>CPC Atendido</label>
-                    {resumo.cpcAtendido==="1"
-                      ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
-                      : <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>}
-                  </div>
-                  <div style={{margin:0}}>
-                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>CPA Atendido</label>
-                    {resumo.cpaAtendido==="1"
-                      ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
-                      : <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>}
-                  </div>
-                </div>
-              )}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                {["cpcAtendido","cpaAtendido"].map(key=>{
+                  const val = resumo[key];
+                  const label = key==="cpcAtendido"?"CPC Atendido":"CPA Atendido";
+                  const atendido = val==="1"||val===1||val==="Sim"||val==="sim";
+                  const naoAtendido = val==="0"||val===0||val==="Não"||val==="nao"||val==="Nao";
+                  return (
+                    <div key={key} style={{margin:0}}>
+                      <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>{label}</label>
+                      {atendido
+                        ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
+                        : naoAtendido
+                          ? <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>
+                          : <span style={{fontSize:12,color:"#aaa"}}>–</span>}
+                    </div>
+                  );
+                })}
+              </div>
 
               {/* Sintoma */}
               {resumo.sintoma&&(
