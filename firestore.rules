@@ -22,7 +22,7 @@ service cloud.firestore {
     // Agendamentos, Fornecedores, Clientes, etc.).
     function isGestor()      { return isAuth() && (isAdmUser() || dep() == 'gestao' || dep() == 'gestor' || dep() == 'adm'); }
     function isEncarregado() { return isAuth() && (isGestor() || dep() == 'encarregado' ||
-                                  dep() == 'financeiro' || dep() == 'comercial' || dep() == 'fiscal' || dep() == 'compras'); }
+                                  dep() == 'financeiro' || dep() == 'comercial' || dep() == 'fiscal' || dep() == 'compras' || dep() == 'estoquista'); }
     function isCampo()       { return isAuth(); }
     // Detecta departamento "campo" considerando tanto o sistema novo (departamento)
     // quanto o legado (perfil) — usado para bloquear criação de manutenções
