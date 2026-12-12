@@ -287,7 +287,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 
   async function save() {
     if(!form.titulo||!form.cliente){alert("Título e cliente são obrigatórios.");return;}
-    if(!endOk){alert("CEP, logradouro e número são obrigatórios.");return;}
     if(form.status==="CONCLUÍDA"&&!podeConcluir){
       const msgs=[];
       if(!fotosOk) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
