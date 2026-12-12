@@ -301,8 +301,8 @@ function EventoCard({ ag, funcionarios, diaISO, onEditar, onExcluir, canEdit }) 
       {funcs.length>0&&<div style={{fontSize:9,opacity:.8,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{funcs.map(f=>f.nome.split(" ")[0]).join(", ")}</div>}
       {open&&(
         <div onClick={e=>e.stopPropagation()}
-          style={{position:"absolute",top:"100%",left:0,zIndex:50,background:"#1A1A1A",color:"#fff",borderRadius:8,
-            padding:10,minWidth:200,boxShadow:"0 8px 30px rgba(0,0,0,.4)",marginTop:4}}>
+          style={{position:"absolute",bottom:"100%",left:0,zIndex:50,background:"#1A1A1A",color:"#fff",borderRadius:8,
+            padding:10,minWidth:200,boxShadow:"0 8px 30px rgba(0,0,0,.4)",marginBottom:4}}>
           <div style={{fontWeight:700,marginBottom:6}}>{ag.demandaNome}</div>
           <div style={{fontSize:11,color:"rgba(255,255,255,.6)",marginBottom:6}}>
             <span style={{color:COR_INICIO}}>▶ início {ag.dataInicio}</span> → <span style={{color:COR_TERMINO}}>■ término {ag.dataFim}</span> · {ag.turno}
