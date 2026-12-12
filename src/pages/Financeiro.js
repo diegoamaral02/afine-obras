@@ -250,6 +250,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
   const [search,      setSearch]      = useState("");
   const [ordem,       setOrdem]       = useState("vencimento");
   const [modal,       setModal]       = useState(null);
+  const [resumo,      setResumo]      = useState(null);
   const [filtrosAv,   setFiltrosAv]   = useState({ periodo:{de:"",ate:""}, fornecedor:"" });
 
   const filtered = useMemo(()=>{
@@ -375,7 +376,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
                 const dias=vencido?daysDiff(l.vencimento):0;
                 const parcial=l.status==="PARCIAL"&&l.valorPago>0;
                 return (
-                  <tr key={l.id} style={{background:vencido?"rgba(184,50,50,.03)":""}}>
+                  <tr key={l.id} onClick={()=>setResumo(l)} style={{background:vencido?"rgba(184,50,50,.03)":"",cursor:"pointer"}} title="Clique para ver resumo">
                     <td><span style={{fontSize:10,fontWeight:700,color:l.tipo==="PAGAR"?"var(--vermelho)":"var(--verde)"}}>{l.tipo==="PAGAR"?"📤 Pagar":"📥 Receber"}</span></td>
                     <td style={{maxWidth:180}}>
                       <div style={{fontWeight:600,fontSize:13}}>{l.descricao}</div>
@@ -402,18 +403,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
                     <td style={{fontSize:11}}>{l.formaPag||"–"}</td>
                     <td style={{fontSize:11}}>{l.autorNome||<span style={{color:"#aaa"}}>–</span>}</td>
                     <td><StatusBadge status={l.status}/></td>
-                    <td>
-                      <div style={{display:"flex",gap:4}}>
-                        {!isFiscal&&["ABERTO","VENCIDO"].includes(l.status)&&(
-                          <button title={l.tipo==="PAGAR"?"Marcar pago":"Marcar recebido"}
-                            onClick={()=>marcarRapido(l,l.tipo==="PAGAR"?"PAGO":"RECEBIDO")}
-                            style={{background:"var(--verde-lt)",border:"1px solid rgba(45,106,31,.3)",borderRadius:6,cursor:"pointer",fontSize:13,padding:"3px 7px"}}>
-                            ✓
-                          </button>
-                        )}
-                        {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
-                      </div>
-                    </td>
+                    <td onClick={e=>e.stopPropagation()}/>
                   </tr>
                 );
               })}
@@ -432,6 +422,67 @@ function AbaLancamentos({ lancs, obras, addToast }) {
           </table>
         </div>
       )}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={()=>setResumo(null)}>
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:560,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}} onClick={e=>e.stopPropagation()}>
+            <div style={{height:4,background:resumo.tipo==="PAGAR"?"var(--vermelho)":"var(--verde)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>
+                  {resumo.tipo==="PAGAR"?"📤 Pagar":"📥 Receber"} · {resumo.categoria||"–"}
+                </div>
+                <div style={{fontWeight:700,fontSize:17,color:"#1a1a1a"}}>{resumo.descricao}</div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:14,flexShrink:0}}>
+                <StatusBadge status={resumo.status}/>
+                <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
+              </div>
+            </div>
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label>
+                  <div style={{fontSize:18,fontWeight:700,color:resumo.tipo==="PAGAR"?"var(--vermelho)":"var(--verde)"}}>{fmt(resumo.valor)}</div>
+                  {resumo.status==="PARCIAL"&&resumo.valorPago>0&&<div style={{fontSize:11,color:"#BA7517"}}>Pago: {fmt(resumo.valorPago)} · Saldo: {fmt((resumo.valor||0)-(resumo.valorPago||0))}</div>}
+                </div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vencimento</label>
+                  <div style={{fontSize:14,fontWeight:600}}>{fmtDate(resumo.vencimento)||"–"}</div>
+                  {resumo.pagamento&&<div style={{fontSize:11,color:"#7A7A7A"}}>Pago em: {fmtDate(resumo.pagamento)}</div>}
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Fornecedor</label>
+                  <div style={{fontSize:13}}>{resumo.fornecedor||"–"}{resumo.cnpj&&<div style={{fontSize:11,color:"#aaa"}}>{resumo.cnpj}</div>}</div>
+                </div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Obra</label>
+                  <div style={{fontSize:13}}>{resumo.obraNome||<span style={{color:"#aaa"}}>Geral</span>}</div>
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>NF</label><div style={{fontSize:13}}>{resumo.numeroNF||"–"}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Competência</label><div style={{fontSize:13}}>{resumo.competencia||"–"}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Forma</label><div style={{fontSize:13}}>{resumo.formaPag||"–"}</div></div>
+              </div>
+              {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label>
+                <div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div>
+              </div>}
+            </div>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcarRapido(resumo,resumo.tipo==="PAGAR"?"PAGO":"RECEBIDO");setResumo(null);}}
+                    style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>
+                    ✓ {resumo.tipo==="PAGAR"?"Marcar pago":"Marcar recebido"}
+                  </button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {modal&&<LancamentoModal lanc={modal.lanc} obras={obras} onClose={()=>setModal(null)} addToast={addToast}/>}
     </div>
   );
@@ -443,6 +494,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
   const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const hj=hoje();
   const [modal,  setModal]  = useState(null);
+  const [resumo, setResumo] = useState(null);
   const [filtro, setFiltro] = useState("aberto");
 
   const aberto   = lancs.filter(l=>l.tipo==="PAGAR"&&["ABERTO","VENCIDO"].includes(l.status));
@@ -508,7 +560,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
         const venc=["ABERTO","VENCIDO"].includes(l.status)&&l.vencimento<hj;
         const dias=venc?daysDiff(l.vencimento):0;
         return (
-          <div key={l.id} className="rdo-card" style={{borderLeft:`4px solid ${venc?"var(--vermelho)":l.status==="PARCIAL"?"#BA7517":"var(--afine-yellow-dk)"}`,marginBottom:8}}>
+          <div key={l.id} className="rdo-card" onClick={()=>setResumo(l)} style={{borderLeft:`4px solid ${venc?"var(--vermelho)":l.status==="PARCIAL"?"#BA7517":"var(--afine-yellow-dk)"}`,marginBottom:8,cursor:"pointer"}}>
             <div className="rdo-header">
               <div style={{flex:1}}>
                 <div style={{fontWeight:700,fontSize:14}}>{l.descricao}</div>
@@ -527,17 +579,51 @@ function AbaContasPagar({ lancs, obras, addToast }) {
                 <div style={{fontWeight:700,fontSize:16,color:"var(--vermelho)"}}>{fmt(l.valor)}</div>
                 <div style={{fontSize:11,color:"#7A7A7A"}}>Vence: {fmtDate(l.vencimento)}</div>
                 <StatusBadge status={l.status}/>
-                <div style={{display:"flex",gap:4}}>
-                  {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(l.status)&&(
-                    <button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Pago</button>
-                  )}
-                  {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
-                </div>
               </div>
             </div>
           </div>
         );
       })}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={()=>setResumo(null)}>
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:520,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}} onClick={e=>e.stopPropagation()}>
+            <div style={{height:4,background:"var(--vermelho)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>📤 Conta a Pagar · {resumo.categoria||"–"}</div>
+                <div style={{fontWeight:700,fontSize:17,color:"#1a1a1a"}}>{resumo.descricao}</div>
+              </div>
+              <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
+            </div>
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label><div style={{fontSize:18,fontWeight:700,color:"var(--vermelho)"}}>{fmt(resumo.valor)}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vencimento</label><div style={{fontSize:14,fontWeight:600}}>{fmtDate(resumo.vencimento)||"–"}</div></div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Fornecedor</label><div style={{fontSize:13}}>{resumo.fornecedor||"–"}{resumo.cnpj&&<div style={{fontSize:11,color:"#aaa"}}>{resumo.cnpj}</div>}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Obra</label><div style={{fontSize:13}}>{resumo.obraNome||<span style={{color:"#aaa"}}>Geral</span>}</div></div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Status</label><StatusBadge status={resumo.status}/></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Forma pagamento</label><div style={{fontSize:13}}>{resumo.formaPag||"–"}</div></div>
+              </div>
+              {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label><div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div></div>}
+            </div>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar pago</button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {modal&&<LancamentoModal lanc={modal.lanc} obras={obras} onClose={()=>setModal(null)} addToast={addToast}/>}
     </div>
   );
@@ -549,6 +635,7 @@ function AbaContasReceber({ lancs, obras, addToast }) {
   const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
   const hj=hoje();
   const [modal,  setModal]  = useState(null);
+  const [resumo, setResumo] = useState(null);
   const [filtro, setFiltro] = useState("aberto");
 
   const aberto   = lancs.filter(l=>l.tipo==="RECEBER"&&["ABERTO","VENCIDO"].includes(l.status));
@@ -612,7 +699,7 @@ function AbaContasReceber({ lancs, obras, addToast }) {
         const venc=["ABERTO","VENCIDO"].includes(l.status)&&l.vencimento<hj;
         const dias=venc?daysDiff(l.vencimento):0;
         return (
-          <div key={l.id} className="rdo-card" style={{borderLeft:`4px solid ${venc?"var(--vermelho)":"var(--verde)"}`,marginBottom:8}}>
+          <div key={l.id} className="rdo-card" onClick={()=>setResumo(l)} style={{borderLeft:`4px solid ${venc?"var(--vermelho)":"var(--verde)"}`,marginBottom:8,cursor:"pointer"}}>
             <div className="rdo-header">
               <div style={{flex:1}}>
                 <div style={{fontWeight:700,fontSize:14}}>{l.descricao}</div>
@@ -624,19 +711,55 @@ function AbaContasReceber({ lancs, obras, addToast }) {
                 </div>
                 {venc&&<div style={{fontSize:11,color:"var(--vermelho)",fontWeight:700,marginTop:3}}>⚠ {dias} dia{dias>1?"s":""} em atraso</div>}
               </div>
-              <div style={{textAlign:"right",display:"flex",flexDirection:"column",gap:6,alignItems:"flex-end"}}>
+              <div style={{textAlign:"right",display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                 <div style={{fontWeight:700,fontSize:16,color:"var(--verde)"}}>{fmt(l.valor)}</div>
                 <div style={{fontSize:11,color:"#7A7A7A"}}>Vence: {fmtDate(l.vencimento)}</div>
                 <StatusBadge status={l.status}/>
-                <div style={{display:"flex",gap:4}}>
-                  {!isFiscal&&["ABERTO","VENCIDO"].includes(l.status)&&<button className="btn btn-sm" onClick={()=>marcar(l)} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Recebido</button>}
-                  {!isFiscal&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({lanc:l})}>✏️</button>}
-                </div>
               </div>
             </div>
           </div>
         );
       })}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={()=>setResumo(null)}>
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:520,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}} onClick={e=>e.stopPropagation()}>
+            <div style={{height:4,background:"var(--verde)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>📥 Conta a Receber · {resumo.categoria||"–"}</div>
+                <div style={{fontWeight:700,fontSize:17,color:"#1a1a1a"}}>{resumo.descricao}</div>
+              </div>
+              <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
+            </div>
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label><div style={{fontSize:18,fontWeight:700,color:"var(--verde)"}}>{fmt(resumo.valor)}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vencimento</label><div style={{fontSize:14,fontWeight:600}}>{fmtDate(resumo.vencimento)||"–"}</div></div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Fornecedor/Cliente</label><div style={{fontSize:13}}>{resumo.fornecedor||"–"}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Obra</label><div style={{fontSize:13}}>{resumo.obraNome||<span style={{color:"#aaa"}}>Geral</span>}</div></div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Status</label><StatusBadge status={resumo.status}/></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Forma pagamento</label><div style={{fontSize:13}}>{resumo.formaPag||"–"}</div></div>
+              </div>
+              {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label><div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div></div>}
+            </div>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar recebido</button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {modal&&<LancamentoModal lanc={modal.lanc} obras={obras} onClose={()=>setModal(null)} addToast={addToast}/>}
     </div>
   );

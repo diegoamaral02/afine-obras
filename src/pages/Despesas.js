@@ -435,6 +435,7 @@ export default function Despesas() {
   const { confirm, confirmModal } = useConfirm();
   const [modal,         setModal]        = useState(null);
   const [preview,       setPreview]      = useState(null);
+  const [resumo,        setResumo]       = useState(null);
 
   useEffect(()=>{
     setLoading(true);
@@ -595,7 +596,7 @@ export default function Despesas() {
               {despesasPagina.map(d=>{
                 const stReemb = statusReembolsoDe(d);
                 return (
-                <tr key={d.id}>
+                <tr key={d.id} onClick={()=>setResumo(d)} style={{cursor:"pointer"}} title="Clique para ver resumo">
                   <td>{d.data?.split("-").reverse().join("/")}</td>
                   <td>{d.categoria?<span className="badge badge-gray" style={{fontSize:10}}>{d.categoria}</span>:"–"}</td>
                   <td>{d.descricao}</td>
@@ -627,14 +628,7 @@ export default function Despesas() {
                       <span style={{fontSize:11,color:"#B8B6AE"}} title="Sem comprovante">—</span>
                     )}
                   </td>
-                  <td style={{whiteSpace:"nowrap"}}>
-                    {podeEditarDespesas && (
-                      <>
-                        <button className="btn btn-sm" onClick={()=>setModal({despesa:d})}>✏️</button>
-                        <button className="btn btn-sm" onClick={()=>excluir(d)} style={{color:"var(--vermelho)"}}>🗑️</button>
-                      </>
-                    )}
-                  </td>
+                  <td onClick={e=>e.stopPropagation()}/>
                 </tr>
               );})}
             </tbody>
@@ -642,6 +636,74 @@ export default function Despesas() {
         </>
       )}
       <PaginacaoUI/>
+
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+          onClick={()=>setResumo(null)}>
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:560,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
+            onClick={e=>e.stopPropagation()}>
+            <div style={{height:4,background:"var(--afine-gold,#F5A623)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>{resumo.categoria||"Despesa"}</div>
+                <div style={{fontWeight:700,fontSize:17,lineHeight:1.3,color:"#1a1a1a"}}>{resumo.descricao||"(sem descrição)"}</div>
+              </div>
+              <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2,marginLeft:14}}>×</button>
+            </div>
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Funcionário</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.funcionarioNome||"–"}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Data</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.data?.split("-").reverse().join("/")||"–"}</div></div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label>
+                  <div style={{fontSize:18,fontWeight:700,color:"var(--vermelho)"}}>{fmt(resumo.valor)}</div></div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Método</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.metodoPagamento||"–"}{resumo.cartao&&<span style={{fontSize:11,color:"#7A7A7A"}}> · {resumo.cartao}</span>}</div></div>
+              </div>
+              {(resumo.obraNome||resumo.manutencaoTitulo)&&(
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vínculo</label>
+                  {resumo.obraNome&&<span className="badge badge-blue" style={{fontSize:11}}>🏗️ {resumo.obraNome}</span>}
+                  {resumo.manutencaoTitulo&&<span className="badge badge-amber" style={{fontSize:11}}>🔧 {resumo.manutencaoTitulo}</span>}
+                </div>
+              )}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Reembolso</label>
+                  <div style={{fontSize:13}}>
+                    {statusReembolsoDe(resumo)==="nao_precisa"&&"Não precisa"}
+                    {statusReembolsoDe(resumo)==="pendente"&&<span style={{color:"var(--vermelho)",fontWeight:600}}>⏳ Pendente</span>}
+                    {statusReembolsoDe(resumo)==="reembolsado"&&<span style={{color:"var(--verde)",fontWeight:600}}>✓ Reembolsado</span>}
+                  </div>
+                </div>
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Revisado</label>
+                  <span style={{fontSize:12,background:resumo.revisado?"var(--verde-lt)":"var(--cinza-lt)",color:resumo.revisado?"var(--verde)":"#7A7A7A",padding:"2px 10px",borderRadius:10,fontWeight:600}}>
+                    {resumo.revisado?"✓ Revisado":"Pendente"}
+                  </span>
+                </div>
+              </div>
+              {resumo.comprovante&&(
+                <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Comprovante</label>
+                  <button className="btn btn-sm" onClick={()=>setPreview(resumo.comprovante)} style={{fontSize:12}}>🧾 Ver comprovante</button>
+                </div>
+              )}
+            </div>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                {podeEditarDespesas&&<button className="btn btn-sm" onClick={()=>{setResumo(null);alternarRevisado(resumo);}} style={{fontSize:11,background:resumo.revisado?"var(--cinza-lt)":"var(--verde-lt)",color:resumo.revisado?"#7A7A7A":"var(--verde)"}}>
+                  {resumo.revisado?"Desrevisar":"✓ Marcar revisado"}
+                </button>}
+                {podeEditarDespesas&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);excluir(resumo);}} style={{color:"var(--vermelho)"}}>🗑️</button>}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {podeEditarDespesas&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({despesa:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modal && (
         <DespesaModal despesa={modal.despesa} funcionarios={funcionarios} obras={obras} manutencoes={manutencoes} onClose={()=>setModal(null)} addToast={addToast}/>
