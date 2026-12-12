@@ -1981,9 +1981,17 @@ export default function Obras({ onObraSelect }) {
               )}
             </div>
             {/* Footer */}
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-              <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({obra:resumo});}}>✏️ Editar</button>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("ocorrencias");}}>⚠️</button>
+                <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("acompanhamento");}}>📐</button>
+                <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("diario");}}>📓</button>
+                {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);setConfirmarExclusao({id:resumo.id,nome:resumo.nome});}} style={{color:"var(--vermelho)"}}>🗑️</button>}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({obra:resumo});}}>▶ Executar / Editar</button>
+              </div>
             </div>
           </div>
         </div>
