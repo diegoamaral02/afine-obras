@@ -246,6 +246,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
   }
 
   const [baixandoLote, setBaixandoLote] = useState(false);
+  const [baixandoDia, setBaixandoDia] = useState(null);
 
   // Converte URL ou base64 para Blob usando Firebase SDK (sem CORS)
   async function srcParaBlob(src) {
@@ -294,6 +295,35 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       alert("Erro ao criar arquivo ZIP: " + (e?.message || String(e)));
     }
     setBaixandoLote(false);
+  }
+
+  async function baixarGrupoEmZip(dia, itens) {
+    setBaixandoDia(dia);
+    try {
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      await Promise.all(itens.map(async ({ foto }, i) => {
+        const src = foto.url || foto.base64;
+        const blob = await srcParaBlob(src);
+        const nome = foto.caption
+          ? `${String(i+1).padStart(2,"0")}_${foto.caption.replace(/[^a-zA-Z0-9À-ú ]/g,"_").slice(0,40)}.jpg`
+          : `foto_${String(i+1).padStart(2,"0")}.jpg`;
+        zip.file(nome, blob);
+      }));
+      const zipBlob = await zip.generateAsync({ type:"blob" });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      const sufixo = dia.replace(/[^a-zA-Z0-9À-ú]/g,"_").slice(0,30);
+      a.download = `fotos_${sufixo}.zip`;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+    } catch(e) {
+      alert("Erro ao criar ZIP do dia: " + (e?.message || String(e)));
+    }
+    setBaixandoDia(null);
   }
 
   const count  = fotos.length;
@@ -381,6 +411,13 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           }}>
             <span style={{ flex:1, height:1, background:"#ddd" }} />
             📅 {dia} · {grupos[dia].length} foto{grupos[dia].length !== 1 ? "s" : ""}
+            <button
+              onClick={() => baixarGrupoEmZip(dia, grupos[dia])}
+              disabled={baixandoDia === dia}
+              title="Baixar todas as fotos deste dia"
+              style={{ fontSize:10, fontWeight:600, background:"#1A6B8A", color:"#fff", border:"none", borderRadius:5, padding:"2px 8px", cursor:"pointer", opacity: baixandoDia===dia ? 0.7 : 1, flexShrink:0 }}>
+              {baixandoDia === dia ? "⏳ ZIP..." : "⬇ Baixar dia"}
+            </button>
             <span style={{ flex:1, height:1, background:"#ddd" }} />
           </div>
           <div className="photo-grid">
