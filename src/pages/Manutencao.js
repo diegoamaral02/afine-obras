@@ -1623,21 +1623,10 @@ export default function Manutencao({ obraAtual }) {
       )}
 
       {/* ── Modal de Resumo Rápido ──────────────────────────── */}
-      {resumo && (()=>{
-        const W = 640, px = resumo._px||window.innerWidth/2, py = resumo._py||window.innerHeight/2;
-        const vw = window.innerWidth, vh = window.innerHeight;
-        const left = Math.max(12, Math.min(px - W/2, vw - W - 12));
-        // Se clique está na metade inferior → modal abre acima do clique; caso contrário abaixo
-        const openAbove = py > vh * 0.55;
-        const posStyle = openAbove
-          ? {bottom: vh - py + 8, top:"auto"}
-          : {top: py + 8, bottom:"auto"};
-        return (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200}}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
           onClick={()=>setResumo(null)}>
-          <div style={{position:"absolute",left,width:"100%",maxWidth:W,...posStyle,
-            background:"#fff",borderRadius:10,maxHeight:"80vh",overflowY:"auto",
-            boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:640,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
             onClick={e=>e.stopPropagation()}>
 
             {/* Barra laranja topo */}
@@ -1778,8 +1767,7 @@ export default function Manutencao({ obraAtual }) {
             </div>
           </div>
         </div>
-        );
-      })()}
+      )}
 
       {confirmarExclusao && (
         <ModalConfirmacaoExclusao
