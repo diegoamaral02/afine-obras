@@ -442,9 +442,13 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
 <body>
 
 <!-- Cabeçalho AFINE -->
-<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 10px;border-bottom:2px solid #1A1A1A;margin-bottom:10px">
-  <div style="font-size:18px;font-weight:900;letter-spacing:.04em;color:#1A1A1A">AFINE</div>
-  <div style="font-size:9px;color:#888;text-align:right">A.F. Nery Arquitetura e Construção</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0 8px;border-bottom:1px solid #ccc;margin-bottom:8px">
+  <div style="width:120px"></div>
+  <img src="${CHAVES_LOGO2_BASE64}" alt="AFINE" style="height:50px;object-fit:contain">
+  <div style="display:flex;align-items:center;gap:6px;border:1px solid #888;padding:4px 10px">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="1"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="12" y2="15"/></svg>
+    <span style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Confidencial</span>
+  </div>
 </div>
 
 <!-- Título -->
