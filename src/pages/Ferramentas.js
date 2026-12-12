@@ -152,9 +152,12 @@ function AlocarModal({ ferramenta, obras, manutencoes, emergenciais, equipe, onC
   const [showDropdown, setShowDropdown] = useState(false);
   const set = (f,v) => setForm(p=>({...p,[f]:v}));
 
-  const listaDestino = form.tipoDestino === "obra" ? obras
+  const CONCLUIDOS = ["CONCLUÍDA","CANCELADA"];
+  const listaDestino = (
+    form.tipoDestino === "obra" ? obras
     : form.tipoDestino === "manutencao" ? manutencoes
-    : emergenciais || [];
+    : emergenciais || []
+  ).filter(o => !CONCLUIDOS.includes(o.status));
 
   function labelDestino(item) {
     if (form.tipoDestino === "manutencao") {
@@ -266,7 +269,7 @@ function AlocarModal({ ferramenta, obras, manutencoes, emergenciais, equipe, onC
           style={{width:"100%"}}
         />
         {showDropdown && listaFiltrada.length > 0 && (
-          <div style={{position:"absolute",zIndex:999,left:0,right:0,background:"var(--input,#fff)",border:"1px solid var(--border)",borderRadius:6,boxShadow:"0 4px 16px rgba(0,0,0,.12)",maxHeight:220,overflowY:"auto",marginTop:2}}>
+          <div style={{position:"absolute",zIndex:999,top:"100%",left:0,right:0,background:"var(--input,#fff)",border:"1px solid var(--border)",borderRadius:6,boxShadow:"0 4px 16px rgba(0,0,0,.12)",maxHeight:220,overflowY:"auto",marginTop:2}}>
             {listaFiltrada.map(o=>(
               <div key={o.id}
                 onMouseDown={()=>{ onDestinoChange(o.id); setBuscaDestino(labelDestino(o)); setShowDropdown(false); }}
