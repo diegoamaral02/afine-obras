@@ -13,7 +13,8 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
     agencia: obra?.agenciaNome || "",
     agenciaNumero: obra?.agenciaNumero || "",
     municipio: obra?.cidade || "",
-    lote: "",
+    endereco: obra?.logradouro || "",
+    endNumero: obra?.numero || "",
     construtora: "AFINE",
     gerenciadora: "",
     dataRecebimento: hoje(),
@@ -92,12 +93,18 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
               <input className="form-control" value={form.municipio} onChange={e => set("municipio", e.target.value)} />
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600 }}>Lote</label>
-              <input className="form-control" value={form.lote} onChange={e => set("lote", e.target.value)} />
-            </div>
-            <div>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Data de recebimento das chaves</label>
               <input type="date" className="form-control" value={form.dataRecebimento} onChange={e => set("dataRecebimento", e.target.value)} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Endereço</label>
+              <input className="form-control" value={form.endereco} onChange={e => set("endereco", e.target.value)} placeholder="Logradouro" />
+            </div>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Número</label>
+              <input className="form-control" value={form.endNumero} onChange={e => set("endNumero", e.target.value)} />
             </div>
           </div>
           <div>
