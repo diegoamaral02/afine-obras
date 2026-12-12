@@ -182,7 +182,10 @@ function normalizarLinha(row, mapa) {
     dataLimiteAtendimento: normalizarData(get("dataLimiteAtendimento")),
     // "Criado por" do Salesforce NÃO é o gestor Afine — equipe preenche no sistema
     responsavelNome: "",
-    criadoPorSalesforce: get("responsavelNome"),
+    criadoPorSalesforce: get("criadoPorSalesforce") || get("responsavelNome"),
+    statusAprovacao: get("statusAprovacao"),
+    cpcAtendido: get("cpcAtendido"),
+    cpaAtendido: get("cpaAtendido"),
     // SLA: limpa HTML que o Salesforce injeta ("<img .../> 18/05/2026" → "18/05/2026")
     slaAtendimento: limparHTML(get("slaAtendimento")),
     slaConclusao:   limparHTML(get("slaConclusao")),
@@ -213,6 +216,10 @@ const CAMPOS = [
   { key: "responsavelNome",     label: "Responsável",                  obrigatorio: false },
   { key: "slaAtendimento",      label: "SLA de Atendimento",           obrigatorio: false },
   { key: "slaConclusao",        label: "SLA de Conclusão",             obrigatorio: false },
+  { key: "statusAprovacao",     label: "Status do Processo de Aprovação", obrigatorio: false },
+  { key: "criadoPorSalesforce", label: "Criado por: Nome completo",    obrigatorio: false },
+  { key: "cpcAtendido",         label: "CPC Atendido",                 obrigatorio: false },
+  { key: "cpaAtendido",         label: "CPA Atendido",                 obrigatorio: false },
 ];
 
 // ── Sugestão automática de mapeamento por nome de coluna ──────────────────────
@@ -241,6 +248,10 @@ const SUGESTOES = {
   responsavelNome:       ["criado por: nome completo", "proprietário do caso", "proprietario do caso", "owner_name", "responsável", "responsavel"],
   slaAtendimento:        ["sla de atendimento", "sla atendimento", "sla_atendimento"],
   slaConclusao:          ["sla de conclusão", "sla de conclusao", "sla conclusao", "sla_conclusao"],
+  statusAprovacao:       ["status do processo de aprovação", "status do processo de aprovacao", "approval status"],
+  criadoPorSalesforce:   ["criado por: nome completo", "criado por", "created by", "owner name"],
+  cpcAtendido:           ["cpc atendido", "# cpc atendido", "cpc"],
+  cpaAtendido:           ["cpa atendido", "# cpa atendido", "cpa"],
 };
 
 function sugerirMapa(headers) {

@@ -1652,6 +1652,40 @@ export default function Manutencao({ obraAtual }) {
                 </div>
               </div>
 
+              {/* Status + Aprovação + Criado por */}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+                <div style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Status</label>
+                  <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
+                </div>
+                {resumo.statusAprovacao&&<div style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Processo de Aprovação</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.statusAprovacao}</div>
+                </div>}
+                {resumo.criadoPorSalesforce&&<div style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Criado por</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.criadoPorSalesforce}</div>
+                </div>}
+              </div>
+
+              {/* CPC / CPA */}
+              {(resumo.cpcAtendido!==undefined&&resumo.cpcAtendido!==""||(resumo.cpaAtendido!==undefined&&resumo.cpaAtendido!==""))&&(
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                  <div style={{margin:0}}>
+                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>CPC Atendido</label>
+                    {resumo.cpcAtendido==="1"
+                      ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
+                      : <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>}
+                  </div>
+                  <div style={{margin:0}}>
+                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>CPA Atendido</label>
+                    {resumo.cpaAtendido==="1"
+                      ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
+                      : <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>}
+                  </div>
+                </div>
+              )}
+
               {/* Sintoma */}
               {resumo.sintoma&&(
                 <div className="form-group" style={{margin:0}}>
