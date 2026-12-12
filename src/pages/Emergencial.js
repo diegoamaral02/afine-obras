@@ -3,7 +3,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
-import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
+import { isGestorOuAdm, isNivelIntermediario, isCampo as isCampoHelper } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { fmtDate } from "../utils/helpers";
 import Modal from "../components/Modal";
@@ -620,7 +620,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 export default function Emergencial() {
   const { currentUser, userProfile } = useAuth();
   const { toasts, addToast } = useToast();
-  const isGestor = isGestorOuAdm(userProfile);
+  const isGestor = isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile);
   const souCampo = isCampoHelper(userProfile);
 
   const [items, setItems] = useState([]);
