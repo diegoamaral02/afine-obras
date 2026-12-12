@@ -1671,16 +1671,7 @@ export default function Obras({ onObraSelect }) {
                       <span className={`badge ${o.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`} style={{fontSize:9}}>Rel</span>
                     </div>
                   </td>
-                  <td style={{whiteSpace:"nowrap"}} onClick={e=>e.stopPropagation()}>
-                    <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>
-                      <button className="btn btn-primary btn-sm" onClick={()=>setModal({obra:o})}>▶</button>
-                      {isGestor && <button className="btn btn-sm btn-icon" onClick={()=>setModal({obra:o})}>✏️</button>}
-                      <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setObraAberta(o);setAbaDrawer("ocorrencias");}}>⚠️</button>
-                      <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setObraAberta(o);setAbaDrawer("acompanhamento");}}>📐</button>
-                      <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setObraAberta(o);setAbaDrawer("diario");}}>📓</button>
-                      {isGestor && <button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:o.id,nome:o.nome})} style={{color:"var(--vermelho)"}}>🗑️</button>}
-                    </div>
-                  </td>
+                  <td/>
                 </tr>
               )})}
             </tbody>
@@ -1729,14 +1720,6 @@ export default function Obras({ onObraSelect }) {
                   <span className={`badge ${o.orcamentoEnviado==="SIM"?"badge-green":o.orcamentoEnviado==="PENDENTE"?"badge-amber":"badge-red"}`} style={{fontSize:10}}>{o.orcamentoEnviado||"NÃO"}</span>
                   <span style={{fontSize:10,color:"#aaa"}}>Rel:</span>
                   <span className={`badge ${o.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`} style={{fontSize:10}}>{o.relatorioEnviado||"NÃO"}</span>
-                </div>
-                <div className="card-actions" onClick={e=>e.stopPropagation()}>
-                  <button className="btn btn-primary btn-sm" onClick={()=>setModal({obra:o})}>▶ Executar</button>
-                  {isGestor&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({obra:o})}>✏️</button>}
-                  <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setObraAberta(o);setAbaDrawer("ocorrencias");}}>⚠️</button>
-                  <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setObraAberta(o);setAbaDrawer("acompanhamento");}}>📐</button>
-                  <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setObraAberta(o);setAbaDrawer("diario");}}>📓</button>
-                  {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:o.id,nome:o.nome})} style={{color:"var(--vermelho)"}}>🗑️</button>}
                 </div>
               </div>
             );
