@@ -1062,20 +1062,23 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 }
 
 // ── Subcomponente card de histórico ───────────────────────────────────────────
-function HistoricoCard({ manut, onEdit }) {
+function HistoricoCard({ manut, onEdit, onResumo }) {
   return (
-    <div className="rdo-card" style={{marginBottom:8,borderLeft:`3px solid ${manut.status==="CONCLUÍDA"?"var(--verde)":manut.status==="ABERTA"?"var(--afine-yellow-dk)":"var(--cinza-med)"}`}}>
+    <div className="rdo-card" onClick={onResumo?()=>onResumo(manut):undefined}
+      style={{marginBottom:8,cursor:onResumo?"pointer":"default",
+        borderLeft:`3px solid ${manut.status==="CONCLUÍDA"?"var(--verde)":manut.status==="ABERTA"?"var(--afine-yellow-dk)":"var(--cinza-med)"}`}}>
       <div className="rdo-header">
-        <div>
+        <div style={{flex:1,minWidth:0}}>
           <div style={{fontWeight:600,fontSize:13}}>{manut.titulo}</div>
           <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>
-            {manut.tipo} · {manut.prioridade}
-            {manut.criadoPorNome&&<> · criado por <strong>{manut.criadoPorNome}</strong></>}
-            {manut.alocadoNomes?.length>0&&<> · alocado para <strong style={{color:"var(--afine-yellow-dk)"}}>{(manut.alocadoNomes||[]).join(", ")}</strong></>}
+            {manut.numeroCaso&&<><strong style={{color:"#185FA5"}}>OT {manut.numeroCaso}</strong> · </>}
+            {manut.agencia||manut.agenciaNome||manut.cliente||""}
           </div>
-          <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>{fmtDate(manut.dataAbertura)} → {fmtDate(manut.dataConclusao)||"Em aberto"}</div>
+          <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>
+            Entrada: {fmtDate(manut.dataCriacao||manut.dataAbertura)||"–"} → Conclusão: {fmtDate(manut.dataConclusao)||"Em aberto"}
+          </div>
         </div>
-        <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
+        <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",flexShrink:0}} onClick={e=>e.stopPropagation()}>
           <span className={`badge ${statusBadge(manut.status)}`}>{manut.status}</span>
           {onEdit&&<button className="btn btn-sm btn-icon" onClick={()=>onEdit(manut)}>✏️</button>}
         </div>
@@ -1504,7 +1507,7 @@ export default function Manutencao({ obraAtual }) {
                     </span>
                   </div>
                   <div style={{marginLeft:8}}>
-                    {items.map(m=><HistoricoCard key={m.id} manut={m} onEdit={()=>setModal({manut:m})}/>)}
+                    {items.map(m=><HistoricoCard key={m.id} manut={m} onEdit={()=>setModal({manut:m})} onResumo={setResumo}/>)}
                   </div>
                 </div>
               ))}
@@ -1603,7 +1606,7 @@ export default function Manutencao({ obraAtual }) {
                     <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({items.length} chamado{items.length>1?"s":""})</span>
                   </div>
                   <div style={{marginLeft:8}}>
-                    {items.map(m=><HistoricoCard key={m.id} manut={m} onEdit={()=>setModal({manut:m})}/>)}
+                    {items.map(m=><HistoricoCard key={m.id} manut={m} onEdit={()=>setModal({manut:m})} onResumo={setResumo}/>)}
                   </div>
                 </div>
               ))}
