@@ -56,16 +56,16 @@ function Protected({ children }) {
 
 const MENU = [
   { id:"principal", label:"Principal", roles:["gestor","encarregado","campo"], items:[
-    { to:"/",                    icon:"🏠", label:"Painel",               roles:["gestor","encarregado"] },
-    { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"] },
+    { to:"/",                    icon:"🏠", label:"Painel",               roles:["gestor","encarregado"], hideDepts:["estoquista"] },
+    { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor","encarregado"], hideDepts:["financeiro","comercial","estoquista","encarregado"] },
-    { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"] },
+    { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
   ]},
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
-    { to:"/obras",         icon:"🏗️", label:"Obras",         roles:["gestor","encarregado","campo"] },
-    { to:"/emergencial",   icon:"🚨", label:"Emergencial",   roles:["gestor","encarregado","campo"] },
-    { to:"/manutencao",    icon:"🔧", label:"Manutenção",     roles:["gestor","encarregado","campo"] },
-    { to:"/gerenciamento", icon:"📋", label:"Gerenciamento",  roles:["gestor","encarregado"] },
+    { to:"/obras",         icon:"🏗️", label:"Obras",         roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
+    { to:"/emergencial",   icon:"🚨", label:"Emergencial",   roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
+    { to:"/manutencao",    icon:"🔧", label:"Manutenção",     roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
+    { to:"/gerenciamento", icon:"📋", label:"Gerenciamento",  roles:["gestor","encarregado"], hideDepts:["estoquista"] },
   ]},
   { id:"suprimentos", label:"Suprimentos", roles:["gestor","encarregado","campo"], items:[
     { to:"/compras",      icon:"🛒", label:"Compras",      roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
@@ -74,20 +74,20 @@ const MENU = [
     { to:"/fornecedores", icon:"🤝", label:"Fornecedores", roles:["gestor","encarregado"] },
   ]},
   { id:"pessoas", label:"Pessoas & Clientes", roles:["gestor","encarregado","campo"], items:[
-    { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"], hideDepts:["financeiro"] },
-    { to:"/equipe",             icon:"👷", label:"Equipe",            roles:["gestor","encarregado"], hideDepts:["financeiro"] },
+    { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"], hideDepts:["financeiro","estoquista"] },
+    { to:"/equipe",             icon:"👷", label:"Equipe",            roles:["gestor","encarregado"], hideDepts:["financeiro","estoquista"] },
     { to:"/funcionarios",       icon:"👤", label:"Funcionários",      roles:["gestor"] },
     { to:"/ponto",              icon:"⏱️", label:"Ponto Eletrônico",  roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
   ]},
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
-    { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"] },
+    { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
-    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras"] },
-    { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras"] },
-    { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
-    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras","fiscal"] },
-    { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
-    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","fiscal"] },
+    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras","estoquista"] },
+    { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras","estoquista"] },
+    { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista"] },
+    { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras","fiscal","estoquista"] },
+    { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista"] },
+    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","fiscal","estoquista"] },
   ]},
 ];
 
