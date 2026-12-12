@@ -64,7 +64,7 @@ const fmt  = v => `R$ ${Number(v||0).toLocaleString("pt-BR",{minimumFractionDigi
 const hoje = () => new Date().toISOString().split("T")[0];
 
 // ── Modal de Despesa ─────────────────────────────────────────────────────────
-function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addToast }) {
+function DespesaModal({ despesa, funcionarios, obras, manutencoes, emergenciais, onClose, addToast }) {
   const { userProfile, currentUser } = useAuth();
   const isCampoUser = isCampo(userProfile);
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
@@ -73,10 +73,11 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
   // ANEXO3: vínculo passa a ser uma escolha explícita e obrigatória —
   // Obra / Manutenção / Nenhum vínculo — em vez de só "obra ou geral".
   function vinculoInicial() {
+    if (despesa?.emergencialId) return "emergencial";
     if (despesa?.manutencaoId) return "manutencao";
     if (despesa?.obraId) return "obra";
-    if (despesa?.id) return "nenhum"; // já existia e não tinha vínculo
-    return ""; // nova despesa: força escolha
+    if (despesa?.id) return "nenhum";
+    return "";
   }
 
   const [form, setForm] = useState({
@@ -98,6 +99,10 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
     obraNome:        despesa?.obraNome        || "",
     manutencaoId:    despesa?.manutencaoId    || "",
     manutencaoTitulo:despesa?.manutencaoTitulo|| "",
+    emergencialId:   despesa?.emergencialId   || "",
+    emergencialLabel:despesa?.emergencialLabel|| "",
+    kmAtual:         despesa?.kmAtual         || "",
+    fotoKm:          despesa?.fotoKm          || null,
     obs:             despesa?.obs             || "",
     comprovante:     despesa?.comprovante     || null,
   });
@@ -106,7 +111,26 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
   const [ocrAberto,   setOcrAberto]   = useState(false);
   const fotoRef    = useRef(null);
   const arquivoRef = useRef(null);
+  const fotoKmRef  = useRef(null);
   function set(f,v) { setForm(p=>({...p,[f]:v})); }
+
+  async function handleFotoKm(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProcessando(true);
+    const resultado = await aplicarFiltroEscaneado(file);
+    if (resultado) set("fotoKm", resultado);
+    setProcessando(false);
+    e.target.value = "";
+  }
+
+  function handleEmergencial(id) {
+    const e = (emergenciais||[]).find(x=>x.id===id);
+    if (!e) { set("emergencialId",""); set("emergencialLabel",""); return; }
+    const ag = e.agencias?.[0]?.agenciaNome || "";
+    const label = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || "";
+    set("emergencialId", id); set("emergencialLabel", label);
+  }
 
   async function handleComprovante(e) {
     const file = e.target.files?.[0];
@@ -187,6 +211,9 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
     if (!form.vinculoTipo) { alert("Escolha o vínculo: Obra, Manutenção ou Nenhum vínculo."); return; }
     if (form.vinculoTipo==="obra" && !form.obraId) { alert("Selecione a obra."); return; }
     if (form.vinculoTipo==="manutencao" && !form.manutencaoId) { alert("Selecione a manutenção."); return; }
+    if (form.vinculoTipo==="emergencial" && !form.emergencialId) { alert("Selecione o emergencial."); return; }
+    if (form.categoria==="Gasolina" && !form.kmAtual) { alert("Informe o KM atual do veículo."); return; }
+    if (form.categoria==="Gasolina" && !form.fotoKm && !despesa?.id) { alert("Anexe a foto do painel mostrando a KM."); return; }
     if (!form.reembolsoEscolha) { alert("Escolha se necessita reembolso ao funcionário ou não."); return; }
     if (!form.comprovante && !despesa?.id) { alert("Anexe o comprovante (foto da nota ou arquivo)."); return; }
 
@@ -201,6 +228,8 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
       obraNome: form.vinculoTipo==="obra" ? form.obraNome : "",
       manutencaoId: form.vinculoTipo==="manutencao" ? form.manutencaoId : "",
       manutencaoTitulo: form.vinculoTipo==="manutencao" ? form.manutencaoTitulo : "",
+      emergencialId: form.vinculoTipo==="emergencial" ? form.emergencialId : "",
+      emergencialLabel: form.vinculoTipo==="emergencial" ? form.emergencialLabel : "",
     };
     delete payload.reembolsoEscolha;
     try {
@@ -287,7 +316,7 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
         <div className="form-group span-2">
           <label className="required">Vínculo (centro de custo)</label>
           <div style={{display:"flex",gap:6,marginBottom:form.vinculoTipo?8:0}}>
-            {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"],["nenhum","— Nenhum vínculo"]].map(([v,l])=>(
+            {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"],["emergencial","⚡ Emergencial"],["nenhum","— Nenhum vínculo"]].map(([v,l])=>(
               <button key={v} type="button" onClick={()=>set("vinculoTipo",v)}
                 style={{
                   flex:1, padding:"8px 6px", fontSize:12, borderRadius:8, cursor:"pointer",
@@ -307,10 +336,47 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, onClose, addT
           {form.vinculoTipo==="manutencao" && (
             <select value={form.manutencaoId} onChange={e=>handleManutencao(e.target.value)}>
               <option value="">Selecione a manutenção...</option>
-              {manutencoes.map(m=><option key={m.id} value={m.id}>{m.titulo}</option>)}
+              {manutencoes.map(m=>{
+                const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
+                const ag = m.agenciaNome || m.agencia || "";
+                const label = [ot, ag].filter(Boolean).join(" — ") || m.titulo || "";
+                return <option key={m.id} value={m.id}>{label}</option>;
+              })}
+            </select>
+          )}
+          {form.vinculoTipo==="emergencial" && (
+            <select value={form.emergencialId} onChange={e=>handleEmergencial(e.target.value)}>
+              <option value="">Selecione o emergencial...</option>
+              {(emergenciais||[]).map(e=>{
+                const ag = e.agencias?.[0]?.agenciaNome || "";
+                const label = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || "";
+                return <option key={e.id} value={e.id}>{label}</option>;
+              })}
             </select>
           )}
         </div>
+
+        {/* KM + foto do painel — obrigatório para Gasolina */}
+        {form.categoria==="Gasolina" && (
+          <div className="form-group span-2" style={{background:"rgba(245,196,0,.08)",border:"1px solid var(--afine-yellow-dk)",borderRadius:8,padding:10,display:"flex",flexDirection:"column",gap:10}}>
+            <div style={{fontWeight:700,fontSize:12,color:"var(--afine-yellow-dk)"}}>⛽ Informações de combustível</div>
+            <div>
+              <label className="required" style={{fontSize:12,fontWeight:600}}>KM atual do veículo</label>
+              <input type="number" value={form.kmAtual} onChange={e=>set("kmAtual",e.target.value)} placeholder="Ex: 85420" style={{width:"100%"}} />
+            </div>
+            <div>
+              <label className="required" style={{fontSize:12,fontWeight:600}}>Foto do painel (mostrando KM)</label>
+              <input ref={fotoKmRef} type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={handleFotoKm}/>
+              {form.fotoKm
+                ? <div style={{display:"flex",alignItems:"center",gap:8}}>
+                    <img src={form.fotoKm} alt="painel km" style={{height:60,borderRadius:6,objectFit:"cover"}}/>
+                    <button type="button" className="btn btn-sm" onClick={()=>set("fotoKm",null)}>✕ Remover</button>
+                  </div>
+                : <button type="button" className="btn" onClick={()=>fotoKmRef.current.click()}>📸 Tirar foto do painel</button>
+              }
+            </div>
+          </div>
+        )}
 
         {/* ANEXO4 — reembolso obrigatório, sem valor padrão */}
         <div className="form-group span-2" style={{background:"var(--cinza-lt)",borderRadius:8,padding:10}}>
@@ -428,6 +494,7 @@ export default function Despesas() {
   const [despesas,     setDespesas]     = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);
   const [manutencoes,  setManutencoes]  = useState([]);
+  const [emergenciais, setEmergenciais] = useState([]);
   const [loading,       setLoading]      = useState(true);
   const [anoFiltro,     setAnoFiltro]    = useState(anoAtual);
   const [search,        setSearch]       = useState("");
@@ -445,7 +512,8 @@ export default function Despesas() {
     const u1 = onSnapshot(q1, snap=>{ setDespesas(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false); }, ()=>setLoading(false));
     const u2 = onSnapshot(query(collection(db,"usuarios"),limit(200)), snap=>setFuncionarios(snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status==="ATIVO"||!f.status)));
     const u3 = onSnapshot(query(collection(db,"manutencoes"),limit(500)), snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    return ()=>{u1();u2();u3();};
+    const u4 = onSnapshot(query(collection(db,"emergenciais"),limit(500)), snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    return ()=>{u1();u2();u3();u4();};
   },[anoFiltro]);
 
   const nomesFuncionarios = useMemo(()=>[...new Set(despesas.map(d=>d.funcionarioNome).filter(Boolean))].sort(),[despesas]);
@@ -706,7 +774,7 @@ export default function Despesas() {
       )}
 
       {modal && (
-        <DespesaModal despesa={modal.despesa} funcionarios={funcionarios} obras={obras} manutencoes={manutencoes} onClose={()=>setModal(null)} addToast={addToast}/>
+        <DespesaModal despesa={modal.despesa} funcionarios={funcionarios} obras={obras} manutencoes={manutencoes} emergenciais={emergenciais} onClose={()=>setModal(null)} addToast={addToast}/>
       )}
 
       {/* Modal de visualização do comprovante */}
