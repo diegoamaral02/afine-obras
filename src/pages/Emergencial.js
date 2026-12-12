@@ -12,6 +12,7 @@ import { useToast } from "../hooks/useToast";
 const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA"];
 const STATUS_ORC_OPTS = ["Pendente","Aprovado","Reprovado","Aguardando"];
 const RECEBIMENTO_OPTS = ["–","FATURAMENTO OK","FATURAMENTO PENDENTE","NF EMITIDA","A FATURAR"];
+const RELATORIO_OPTS = ["–","ENVIADO","PENDENTE","NÃO ENVIADO"];
 const SINTOMAS = [
   "EMERGENCIAL/CIVIL","EMERGENCIAL/ELÉTRICO","EMERGENCIAL/HIDRÁULICO",
   "EMERGENCIAL/AR CONDICIONADO","EMERGENCIAL/INCÊNDIO","EMERGENCIAL/FACHADA",
@@ -62,7 +63,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     statusOrc: "Pendente",
     dataUltimoOrc: "",
     recebimento: "–",
-    relatorioFoto: "",
+    relatorio: "–",
   };
 
   const [form, setForm] = useState(isEdicao ? { ...FORM_VAZIO, ...item } : FORM_VAZIO);
@@ -300,8 +301,10 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
               </select>
             </div>
             <div className="form-group">
-              <label>Relatório / Foto (link)</label>
-              <input value={form.relatorioFoto} onChange={e => set("relatorioFoto", e.target.value)} placeholder="https://..." />
+              <label>Relatório</label>
+              <select value={form.relatorio||"–"} onChange={e => set("relatorio", e.target.value)}>
+                {RELATORIO_OPTS.map(s => <option key={s}>{s}</option>)}
+              </select>
             </div>
           </div>
         </div>
@@ -342,8 +345,8 @@ export default function Emergencial() {
   useEffect(() => onSnapshot(collection(db, "clientes"), snap =>
     setClientes(snap.docs.map(d => ({ id: d.id, ...d.data() })))), []);
 
-  useEffect(() => onSnapshot(collection(db, "funcionarios"), snap =>
-    setFuncionarios(snap.docs.map(d => ({ id: d.id, ...d.data() })))), []);
+  useEffect(() => onSnapshot(collection(db, "usuarios"), snap =>
+    setFuncionarios(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.status || f.status === "ATIVO"))), []);
 
   const filtered = useMemo(() => {
     return items.filter(it => {
@@ -576,9 +579,11 @@ export default function Emergencial() {
                     <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Último Orc.</label>
                     <div style={{ fontSize: 13 }}>{fmtDate(resumo.dataUltimoOrc)}</div>
                   </div>}
-                  {resumo.relatorioFoto && <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Relatório/Foto</label>
-                    <a href={resumo.relatorioFoto} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "#185FA5" }}>🔗 Abrir link</a>
+                  {resumo.relatorio && resumo.relatorio !== "–" && <div>
+                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Relatório</label>
+                    <span style={{ fontSize: 12, fontWeight: 600,
+                      color: resumo.relatorio === "ENVIADO" ? "#2E7D32" : resumo.relatorio === "NÃO ENVIADO" ? "#C62828" : "#F57F17"
+                    }}>{resumo.relatorio}</span>
                   </div>}
                 </div>
               </div>
