@@ -1397,6 +1397,7 @@ export default function Obras({ onObraSelect }) {
   const [filtros, setFiltros] = useState({ periodo:{de:"",ate:""}, clienteId:"", responsavelId:"", status:[] });
   const [kpiFiltro, setKpiFiltro] = useState("");
   const [modal,   setModal]   = useState(null);
+  const [resumo,  setResumo]  = useState(null);
   const [obraAberta, setObraAberta] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null); // {id, nome}
   const [abaDrawer, setAbaDrawer]   = useState("ocorrencias");
@@ -1632,7 +1633,7 @@ export default function Obras({ onObraSelect }) {
                 const equipeIds = o.equipeIds||[];
                 const nomesEquipe = equipeIds.map(id=>funcionarios.find(f=>f.id===id)?.nome).filter(Boolean);
                 return (
-                <tr key={o.id}>
+                <tr key={o.id} onClick={()=>setResumo(o)} style={{cursor:"pointer"}} title="Clique para ver resumo">
                   <td>
                     <div style={{fontWeight:600,fontSize:13}}>{o.nome}</div>
                     <div style={{fontSize:11,color:"#7A7A7A",marginTop:2,display:"flex",gap:6,flexWrap:"wrap"}}>
@@ -1670,7 +1671,7 @@ export default function Obras({ onObraSelect }) {
                       <span className={`badge ${o.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`} style={{fontSize:9}}>Rel</span>
                     </div>
                   </td>
-                  <td style={{whiteSpace:"nowrap"}}>
+                  <td style={{whiteSpace:"nowrap"}} onClick={e=>e.stopPropagation()}>
                     <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>
                       <button className="btn btn-primary btn-sm" onClick={()=>setModal({obra:o})}>▶</button>
                       {isGestor && <button className="btn btn-sm btn-icon" onClick={()=>setModal({obra:o})}>✏️</button>}
@@ -1695,7 +1696,7 @@ export default function Obras({ onObraSelect }) {
             const nomesEquipe = equipeIds.map(id=>funcionarios.find(f=>f.id===id)?.nome).filter(Boolean);
             const temEndereco = o.logradouro&&o.numero;
             return (
-              <div key={o.id} className="rdo-card-item" style={{borderLeft:`4px solid ${o.status==="EM ANDAMENTO"?"#185FA5":o.status==="CONCLUÍDA"?"var(--verde)":"#ccc"}`}}>
+              <div key={o.id} className="rdo-card-item" onClick={()=>setResumo(o)} style={{borderLeft:`4px solid ${o.status==="EM ANDAMENTO"?"#185FA5":o.status==="CONCLUÍDA"?"var(--verde)":"#ccc"}`,cursor:"pointer"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
                   <div style={{flex:1,minWidth:0}}>
                     <div className="card-title">{o.nome}</div>
@@ -1729,7 +1730,7 @@ export default function Obras({ onObraSelect }) {
                   <span style={{fontSize:10,color:"#aaa"}}>Rel:</span>
                   <span className={`badge ${o.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`} style={{fontSize:10}}>{o.relatorioEnviado||"NÃO"}</span>
                 </div>
-                <div className="card-actions">
+                <div className="card-actions" onClick={e=>e.stopPropagation()}>
                   <button className="btn btn-primary btn-sm" onClick={()=>setModal({obra:o})}>▶ Executar</button>
                   {isGestor&&<button className="btn btn-sm btn-icon" onClick={()=>setModal({obra:o})}>✏️</button>}
                   <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setObraAberta(o);setAbaDrawer("ocorrencias");}}>⚠️</button>
@@ -1886,6 +1887,105 @@ export default function Obras({ onObraSelect }) {
               ))}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Modal de resumo rápido */}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+          onClick={()=>setResumo(null)}>
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:640,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
+            onClick={e=>e.stopPropagation()}>
+            <div style={{height:4,background:"var(--afine-gold,#F5A623)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+            {/* Header */}
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                {resumo.contrato&&<div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>{resumo.contrato}</div>}
+                <div style={{fontWeight:700,fontSize:17,lineHeight:1.3,color:"#1a1a1a"}}>{resumo.nome||"(sem nome)"}</div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:14,flexShrink:0}}>
+                <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
+                <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
+              </div>
+            </div>
+            {/* Body */}
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Cliente</label>
+                  <div style={{fontSize:13,fontWeight:600,color:"#1a1a1a"}}>{resumo.cliente||"–"}</div>
+                  {resumo.agenciaNome&&<div style={{fontSize:11,color:"#888",marginTop:1}}>🏢 {resumo.agenciaNome}</div>}
+                </div>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Responsável</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.responsavelNome||"–"}</div>
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Tipo</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.tipo||"–"}</div>
+                </div>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Início</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{fmtDate(resumo.inicio)||"–"}</div>
+                </div>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Término previsto</label>
+                  <div style={{fontSize:13,color:resumo.termino&&resumo.termino<hoje&&!["CONCLUÍDA","PARALISADA","CANCELADA"].includes(resumo.status)?"var(--vermelho)":"#1a1a1a",fontWeight:resumo.termino&&resumo.termino<hoje?700:400}}>
+                    {fmtDate(resumo.conclusaoReal||resumo.termino)||"–"}
+                  </div>
+                </div>
+              </div>
+              {(resumo.progresso||0)>0&&(
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:6}}>Progresso</label>
+                  <div style={{display:"flex",alignItems:"center",gap:10}}>
+                    <div style={{flex:1,height:8,background:"#eee",borderRadius:4,overflow:"hidden"}}>
+                      <div style={{height:"100%",width:`${resumo.progresso||0}%`,background:resumo.progresso>=100?"var(--verde)":"#185FA5",borderRadius:4}}/>
+                    </div>
+                    <span style={{fontSize:12,fontWeight:600,color:"#555"}}>{resumo.progresso||0}%</span>
+                  </div>
+                </div>
+              )}
+              {(resumo.logradouro||resumo.enderecoCompleto)&&(()=>{
+                const end = resumo.logradouro
+                  ? `${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`
+                  : resumo.enderecoCompleto;
+                return (
+                  <div>
+                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Endereço</label>
+                    <div style={{fontSize:13,color:"#1a1a1a"}}>{end}</div>
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(end)}`} target="_blank" rel="noopener noreferrer"
+                      style={{fontSize:12,color:"#185FA5",textDecoration:"none",display:"inline-flex",alignItems:"center",gap:4,marginTop:4}}>
+                      🗺️ Abrir navegação
+                    </a>
+                  </div>
+                );
+              })()}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Orçamento</label>
+                  <span className={`badge ${resumo.orcamentoEnviado==="SIM"?"badge-green":resumo.orcamentoEnviado==="PENDENTE"?"badge-amber":"badge-red"}`}>{resumo.orcamentoEnviado||"NÃO"}</span>
+                </div>
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Relatório</label>
+                  <span className={`badge ${resumo.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`}>{resumo.relatorioEnviado||"NÃO"}</span>
+                </div>
+              </div>
+              {resumo.descricao&&(
+                <div>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Descrição</label>
+                  <div style={{fontSize:13,color:"#333",lineHeight:1.6,whiteSpace:"pre-wrap",maxHeight:110,overflowY:"auto",background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px"}}>{resumo.descricao}</div>
+                </div>
+              )}
+            </div>
+            {/* Footer */}
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+              <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({obra:resumo});}}>✏️ Editar</button>
+            </div>
+          </div>
         </div>
       )}
 
