@@ -510,7 +510,11 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             <select value={form.responsavelId} onChange={e=>handleFunc("responsavelNome","responsavelId",e)}
               style={{width:"100%",padding:"8px 12px",borderRadius:6,border:"1px solid var(--border)",fontSize:13}}>
               <option value="">Sem responsável definido</option>
-              {funcionarios.filter(f=>f.status==="ATIVO"||!f.status).map(f=>(
+              {funcionarios.filter(f=>{
+                if(f.status&&f.status!=="ATIVO") return false;
+                const dep = f.departamento||f.perfil||"";
+                return ["fiscal","gestao","gestor","adm"].includes(dep)||f.adm===true;
+              }).map(f=>(
                 <option key={f.id} value={f.id}>{f.nome} — {f.funcao||f.departamento||"campo"}</option>
               ))}
             </select>
