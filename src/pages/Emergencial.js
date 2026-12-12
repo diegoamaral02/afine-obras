@@ -68,6 +68,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const [form, setForm] = useState(isEdicao ? { ...FORM_VAZIO, ...item } : FORM_VAZIO);
   const [saving, setSaving] = useState(false);
   const [buscaAg, setBuscaAg] = useState("");
+  const [clienteFiltro, setClienteFiltro] = useState("");
 
   function set(f, v) { setForm(p => ({ ...p, [f]: v })); }
 
@@ -89,14 +90,17 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   }, [clientes]);
 
   const agsFiltradas = useMemo(() => {
-    if (!buscaAg.trim()) return todasAgencias.slice(0, 60);
-    const q = buscaAg.toLowerCase();
-    return todasAgencias.filter(a =>
-      a.agenciaNome.toLowerCase().includes(q) ||
-      a.clienteNome.toLowerCase().includes(q) ||
-      a.agenciaFilial.toLowerCase().includes(q)
-    ).slice(0, 60);
-  }, [buscaAg, todasAgencias]);
+    let lista = todasAgencias;
+    if (clienteFiltro) lista = lista.filter(a => a.clienteId === clienteFiltro);
+    if (buscaAg.trim()) {
+      const q = buscaAg.toLowerCase();
+      lista = lista.filter(a =>
+        a.agenciaNome.toLowerCase().includes(q) ||
+        a.agenciaFilial.toLowerCase().includes(q)
+      );
+    }
+    return lista.slice(0, 80);
+  }, [buscaAg, clienteFiltro, todasAgencias]);
 
   function toggleAgencia(ag) {
     setForm(p => {
@@ -140,6 +144,64 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       footer={<><button className="btn" onClick={onClose}>Cancelar</button>
         <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button></>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+        {/* Agências — topo */}
+        <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}>🏢 Cliente / Agências Atendidas</div>
+
+          {/* Tags selecionadas */}
+          {form.agencias.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+              {form.agencias.map(a => (
+                <span key={a.agenciaId} style={{
+                  fontSize: 12, background: "var(--afine-yellow-lt)", color: "var(--afine-yellow-dk)",
+                  border: "1px solid var(--afine-yellow-dk)", borderRadius: 20, padding: "3px 10px",
+                  display: "inline-flex", alignItems: "center", gap: 6
+                }}>
+                  {a.agenciaFilial ? `${a.agenciaFilial} – ${a.agenciaNome}` : a.agenciaNome}
+                  <span style={{ color: "#888", fontSize: 10 }}>({a.clienteNome})</span>
+                  <span onClick={() => toggleAgencia(a)} style={{ cursor: "pointer", fontWeight: 700 }}>✕</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Filtro de cliente */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+            <select value={clienteFiltro} onChange={e => { setClienteFiltro(e.target.value); setBuscaAg(""); }}
+              style={{ flex: "0 0 220px", fontSize: 13 }}>
+              <option value="">Todos os clientes</option>
+              {clientes.map(c => <option key={c.id} value={c.id}>{c.razaoSocial || c.nomeFantasia}</option>)}
+            </select>
+            <input
+              value={buscaAg}
+              onChange={e => setBuscaAg(e.target.value)}
+              placeholder="Digitar para buscar agência..."
+              style={{ flex: 1 }}
+            />
+          </div>
+
+          {/* Lista de agências */}
+          <div style={{ maxHeight: 200, overflowY: "auto", display: "flex", flexDirection: "column", gap: 3,
+            border: "1px solid var(--border)", borderRadius: 6, padding: 6, background: "#fff" }}>
+            {agsFiltradas.map(a => {
+              const sel = form.agencias.some(x => x.agenciaId === a.agenciaId);
+              return (
+                <label key={a.agenciaId} style={{
+                  display: "flex", alignItems: "center", gap: 8, padding: "5px 8px",
+                  background: sel ? "var(--afine-yellow-lt)" : "transparent",
+                  border: `1px solid ${sel ? "var(--afine-yellow-dk)" : "transparent"}`,
+                  borderRadius: 5, cursor: "pointer", fontSize: 12
+                }}>
+                  <input type="checkbox" checked={sel} onChange={() => toggleAgencia(a)} style={{ width: 14, height: 14 }} />
+                  <span style={{ fontWeight: 600 }}>{a.agenciaFilial ? `${a.agenciaFilial} – ` : ""}{a.agenciaNome}</span>
+                  {!clienteFiltro && <span style={{ color: "#aaa", fontSize: 11, marginLeft: "auto" }}>{a.clienteNome}</span>}
+                </label>
+              );
+            })}
+            {agsFiltradas.length === 0 && <div style={{ color: "#aaa", fontSize: 12, padding: 8 }}>Nenhuma agência encontrada</div>}
+          </div>
+        </div>
 
         {/* Processo e Sintoma */}
         <div className="form-grid">
@@ -241,49 +303,6 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
               <label>Relatório / Foto (link)</label>
               <input value={form.relatorioFoto} onChange={e => set("relatorioFoto", e.target.value)} placeholder="https://..." />
             </div>
-          </div>
-        </div>
-
-        {/* Agências */}
-        <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 6 }}>🏢 Agências Atendidas</div>
-          {form.agencias.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-              {form.agencias.map(a => (
-                <span key={a.agenciaId} style={{
-                  fontSize: 12, background: "var(--afine-yellow-lt)", color: "var(--afine-yellow-dk)",
-                  border: "1px solid var(--afine-yellow-dk)", borderRadius: 20, padding: "3px 10px",
-                  display: "inline-flex", alignItems: "center", gap: 6
-                }}>
-                  {a.agenciaFilial ? `${a.agenciaFilial} – ${a.agenciaNome}` : a.agenciaNome}
-                  <span onClick={() => toggleAgencia(a)} style={{ cursor: "pointer", fontWeight: 700 }}>✕</span>
-                </span>
-              ))}
-            </div>
-          )}
-          <input
-            value={buscaAg}
-            onChange={e => setBuscaAg(e.target.value)}
-            placeholder="Buscar agência pelo nome ou código..."
-            style={{ marginBottom: 8, width: "100%" }}
-          />
-          <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
-            {agsFiltradas.map(a => {
-              const sel = form.agencias.some(x => x.agenciaId === a.agenciaId);
-              return (
-                <label key={a.agenciaId} style={{
-                  display: "flex", alignItems: "center", gap: 8, padding: "6px 10px",
-                  background: sel ? "var(--afine-yellow-lt)" : "#fff",
-                  border: `1px solid ${sel ? "var(--afine-yellow-dk)" : "var(--border)"}`,
-                  borderRadius: 6, cursor: "pointer", fontSize: 12
-                }}>
-                  <input type="checkbox" checked={sel} onChange={() => toggleAgencia(a)} style={{ width: 14, height: 14 }} />
-                  <span style={{ fontWeight: 600 }}>{a.agenciaFilial ? `${a.agenciaFilial} –` : ""} {a.agenciaNome}</span>
-                  <span style={{ color: "#888", fontSize: 11 }}>{a.clienteNome}</span>
-                </label>
-              );
-            })}
-            {agsFiltradas.length === 0 && <div style={{ color: "#aaa", fontSize: 12, padding: 8 }}>Nenhuma agência encontrada</div>}
           </div>
         </div>
 
