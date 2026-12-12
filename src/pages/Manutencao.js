@@ -1767,6 +1767,15 @@ export default function Manutencao({ obraAtual }) {
               )}
             </div>
 
+              {/* Observações */}
+              {resumo.observacoes&&(
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label>
+                  <div style={{fontSize:13,color:"#1a1a1a",background:"#f8f8f8",border:"1px solid #eee",borderRadius:6,padding:"8px 12px",whiteSpace:"pre-wrap",lineHeight:1.5}}>{resumo.observacoes}</div>
+                </div>
+              )}
+            </div>
+
             {/* Footer */}
             <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
