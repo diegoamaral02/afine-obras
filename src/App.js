@@ -18,6 +18,7 @@ import PainelGerencial from "./pages/PainelGerencial";
 import PainelManutencao     from "./pages/PainelManutencao";
 import ImportacaoSalesforce  from "./pages/ImportacaoSalesforce";
 import Obras           from "./pages/Obras";
+import Emergencial     from "./pages/Emergencial";
 import Diario          from "./pages/Diario";
 import Manutencao      from "./pages/Manutencao";
 import Funcionarios    from "./pages/Funcionarios";
@@ -62,6 +63,7 @@ const MENU = [
   ]},
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
     { to:"/obras",         icon:"🏗️", label:"Obras",         roles:["gestor","encarregado","campo"] },
+    { to:"/emergencial",   icon:"🚨", label:"Emergencial",   roles:["gestor","encarregado","campo"] },
     { to:"/manutencao",    icon:"🔧", label:"Manutenção",     roles:["gestor","encarregado","campo"] },
     { to:"/gerenciamento", icon:"📋", label:"Gerenciamento",  roles:["gestor","encarregado","campo"] },
   ]},
@@ -425,6 +427,7 @@ function AppShell() {
             <Route path="/comercial"          element={<Comercial subpagina="funil"/>}/>
             <Route path="/comercial/clientes" element={<Comercial subpagina="clientes"/>}/>
             <Route path="/obras"              element={<Obras           onObraSelect={setObraAtual}/>}/>
+            <Route path="/emergencial"        element={<Emergencial/>}/>
             <Route path="/manutencao"         element={<Manutencao      obraAtual={obraAtual?.id}/>}/>
             <Route path="/ocorrencias"        element={<Navigate to="/obras" replace/>}/>
             <Route path="/gerenciamento"      element={<Gerenciamento/>}/>

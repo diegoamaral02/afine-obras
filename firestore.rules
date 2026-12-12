@@ -63,6 +63,14 @@ service cloud.firestore {
       }
     }
 
+    // ── Emergenciais ─────────────────────────────────────────────
+    match /emergenciais/{id} {
+      allow read:   if isAuth();
+      allow create: if isEncarregado();
+      allow update: if isEncarregado();
+      allow delete: if isGestor();
+    }
+
     // ── Manutenções ──────────────────────────────────────────────
     match /manutencoes/{id} {
       allow read:   if isAuth();
@@ -122,7 +130,7 @@ service cloud.firestore {
       allow read:   if isAuth();
       allow create: if isEncarregado();
       allow update: if isAuth();
-      allow delete: if isGestor();
+      allow delete: if isEncarregado();
       match /historico/{hid} {
         allow read:  if isAuth();
         allow write: if isAuth();
