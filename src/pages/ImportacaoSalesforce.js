@@ -117,6 +117,22 @@ function normalizarData(val) {
   return "";
 }
 
+// Remove HTML tags de campos como SLA (que vêm com <img .../> do Salesforce)
+function limparHTML(val) {
+  return (val || "").replace(/<[^>]+>/g, "").replace(/&[a-z]+;/gi, " ").trim();
+}
+
+// Parseia endereço completo: "Av. Paulista, 1000, SÃO PAULO, SP 01310-100"
+function parsearEndereco(endStr) {
+  if (!endStr) return {};
+  // Padrão Salesforce: "Logradouro, Numero, CIDADE, UF CEP"
+  const m = endStr.match(/^(.+?),\s*(\d+\S*),\s*(.+?),\s*([A-Z]{2})\s+([\d-]+)?$/);
+  if (m) return { logradouro: m[1].trim(), numero: m[2].trim(), cidade: m[3].trim(), uf: m[4].trim(), cep: (m[5]||"").trim() };
+  // Fallback: só tenta extrair UF e CEP do final
+  const ufCep = endStr.match(/,\s*([A-Z]{2})\s+([\d-]{5,})?\s*$/);
+  return { logradouro: endStr.replace(/,\s*[A-Z]{2}\s+[\d-]*\s*$/, "").trim(), uf: ufCep?.[1]||"", cep: ufCep?.[2]||"" };
+}
+
 function normalizarLinha(row, mapa) {
   const get = campo => {
     const col = mapa[campo];
@@ -127,35 +143,47 @@ function normalizarLinha(row, mapa) {
   const statusRaw = get("status").toLowerCase();
   const prioRaw = get("prioridade").toLowerCase();
 
-  // Se o assunto for vazio ou traço, usa as primeiras 80 chars da descrição como título
-  const tituloRaw = get("titulo");
-  const descRaw   = get("descricao");
-  const titulo = (tituloRaw && tituloRaw !== "-" && tituloRaw !== "–")
-    ? tituloRaw
-    : descRaw.replace(/\s+/g, " ").substring(0, 80).trim() || "(sem título)";
+  // Título: usa Sintoma (campo principal desta planilha), fallback Descrição
+  const sintomaRaw = get("sintoma");
+  const tituloRaw  = get("titulo");
+  const descRaw    = get("descricao");
+  const titulo = (sintomaRaw && sintomaRaw !== "-")
+    ? sintomaRaw
+    : (tituloRaw && tituloRaw !== "-" && tituloRaw !== "–")
+      ? tituloRaw
+      : descRaw.replace(/\s+/g, " ").substring(0, 80).trim() || "(sem título)";
+
+  // Endereço completo → campos separados
+  const enderecoCompleto = get("endereco");
+  const endParsed = parsearEndereco(enderecoCompleto);
+  const endManual = { logradouro: get("logradouro"), numero: get("numero"), cidade: get("cidade"), uf: get("uf"), cep: get("cep"), bairro: get("bairro") };
 
   return {
     salesforceId: sfId,
     titulo,
     cliente: get("cliente"),
-    cidade: get("cidade"),
-    uf: get("uf"),
-    endereco: get("endereco"),
-    numero: get("numero"),
-    cep: get("cep"),
-    bairro: get("bairro"),
+    // Endereço: prioriza campos manuais, fallback para parse do campo Endereço completo
+    logradouro: endManual.logradouro || endParsed.logradouro || "",
+    endereco:   endManual.logradouro || endParsed.logradouro || enderecoCompleto,
+    numero:     endManual.numero     || endParsed.numero     || "",
+    cidade:     endManual.cidade     || endParsed.cidade     || "",
+    uf:         endManual.uf         || endParsed.uf         || "",
+    cep:        endManual.cep        || endParsed.cep        || "",
+    bairro:     endManual.bairro     || "",
+    enderecoCompleto,
     status: mapStatus(statusRaw) || "ABERTA",
     prioridade: PRIORIDADE_MAP[prioRaw] || "normal",
-    sintoma: get("sintoma") || get("tipoServico"),
-    tipoServico: get("tipoServico") || get("sintoma"),
+    sintoma: sintomaRaw || get("tipoServico"),
+    tipoServico: get("tipoServico") || sintomaRaw,
     descricao: descRaw,
     descExtra: descRaw,
     dataPrevista: normalizarData(get("dataPrevista")),
     dataCriacao: normalizarData(get("dataCriacao")),
     dataLimiteAtendimento: normalizarData(get("dataLimiteAtendimento")),
     responsavelNome: get("responsavelNome"),
-    slaAtendimento: get("slaAtendimento"),
-    slaConclusao: get("slaConclusao"),
+    // SLA: limpa HTML que o Salesforce injeta ("<img .../> 18/05/2026" → "18/05/2026")
+    slaAtendimento: limparHTML(get("slaAtendimento")),
+    slaConclusao:   limparHTML(get("slaConclusao")),
     numeroCaso: sfId,
     numeroOT: sfId,
   };
@@ -191,7 +219,8 @@ const CAMPOS = [
 const SUGESTOES = {
   // "Número da ordem de trabalho" é a OT/caso do Salesforce
   salesforceId:          ["número da ordem de trabalho", "numero da ordem de trabalho", "número do caso", "numero do caso", "case number", "case_number", "casenumber", "sf_id", "salesforce_id"],
-  titulo:                ["assunto", "subject", "case subject", "titulo", "título", "summary"],
+  // Nesta planilha o título é o sintoma
+  titulo:                ["sintoma", "assunto", "subject", "case subject", "titulo", "título", "summary"],
   // "Conta: Nome da conta" é o cliente
   cliente:               ["conta: nome da conta", "nome da conta", "account name", "account_name", "cliente", "client", "empresa", "conta"],
   status:                ["status", "case_status", "case status"],
