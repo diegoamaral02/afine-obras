@@ -68,7 +68,7 @@ const MENU = [
     { to:"/gerenciamento", icon:"📋", label:"Gerenciamento",  roles:["gestor","encarregado"] },
   ]},
   { id:"suprimentos", label:"Suprimentos", roles:["gestor","encarregado","campo"], items:[
-    { to:"/compras",      icon:"🛒", label:"Compras",      roles:["gestor","encarregado","campo"] },
+    { to:"/compras",      icon:"🛒", label:"Compras",      roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
     { to:"/materiais",    icon:"📦", label:"Materiais",    roles:["gestor","encarregado"] },
     { to:"/ferramentas",  icon:"🔨", label:"Ferramentas",  roles:["gestor","encarregado","campo"] },
     { to:"/fornecedores", icon:"🤝", label:"Fornecedores", roles:["gestor","encarregado"] },
@@ -77,11 +77,11 @@ const MENU = [
     { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"], hideDepts:["financeiro"] },
     { to:"/equipe",             icon:"👷", label:"Equipe",            roles:["gestor","encarregado"], hideDepts:["financeiro"] },
     { to:"/funcionarios",       icon:"👤", label:"Funcionários",      roles:["gestor"] },
-    { to:"/ponto",              icon:"⏱️", label:"Ponto Eletrônico",  roles:["gestor","encarregado","campo"] },
+    { to:"/ponto",              icon:"⏱️", label:"Ponto Eletrônico",  roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
   ]},
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
     { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"] },
-    { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"] },
+    { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
     { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras"] },
     { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras"] },
     { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro"] },
