@@ -352,7 +352,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
         <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>👷 Equipe Alocada</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto" }}>
-            {funcionarios.map(f => {
+            {funcionarios.filter(f => ["campo","empreiteiro","terceiro"].includes(f.departamento || f.perfil || "")).map(f => {
               const fid = f.id || f.uid;
               const sel = (form.alocadoIds || []).includes(fid);
               return (
