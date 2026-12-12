@@ -180,7 +180,9 @@ function normalizarLinha(row, mapa) {
     dataPrevista: normalizarData(get("dataPrevista")),
     dataCriacao: normalizarData(get("dataCriacao")),
     dataLimiteAtendimento: normalizarData(get("dataLimiteAtendimento")),
-    responsavelNome: get("responsavelNome"),
+    // "Criado por" do Salesforce NÃO é o gestor Afine — equipe preenche no sistema
+    responsavelNome: "",
+    criadoPorSalesforce: get("responsavelNome"),
     // SLA: limpa HTML que o Salesforce injeta ("<img .../> 18/05/2026" → "18/05/2026")
     slaAtendimento: limparHTML(get("slaAtendimento")),
     slaConclusao:   limparHTML(get("slaConclusao")),

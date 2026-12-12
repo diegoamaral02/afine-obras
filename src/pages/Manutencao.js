@@ -269,7 +269,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   const osOk    = !!osDigital;
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
-  const podeConcluir = fotosOk&&osOk&&otOk&&endOk&&matOk;
+  const podeConcluir = fotosOk&&osOk&&otOk&&matOk;
 
   // Itens obrigatórios do template não marcados
   const itensObrigatoriosPendentes = templateInfo
@@ -293,7 +293,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       if(!fotosOk) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
       if(!osOk)    msgs.push("• OS digital assinada");
       if(!otOk)    msgs.push("• Número da OT ou S/OT");
-      if(!endOk)   msgs.push("• Endereço completo");
       if(!matOk)   msgs.push("• Materiais utilizados (ou justificar ausência)");
       alert("Para concluir:\n"+msgs.join("\n"));return;
     }
@@ -926,7 +925,6 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                 {!fotosOk&&<li>{MIN_FOTOS} fotos (você tem {fotos.length})</li>}
                 {!matOk&&<li>Materiais utilizados</li>}
                 {!osOk&&<li>OS digital assinada</li>}
-                {!endOk&&<li>Endereço completo (passo 2)</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}
               </ul>
             </div>
@@ -1403,7 +1401,7 @@ export default function Manutencao({ obraAtual }) {
                       <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
                       <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span></td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
-                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.inicioExecucao)||"–"}</td>
+                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
                         {fmtDate(m.dataPrevista)||"–"}
                         {atrasada&&<span style={{fontSize:10,display:"block",color:"var(--vermelho)"}}>⚠ atrasada</span>}
