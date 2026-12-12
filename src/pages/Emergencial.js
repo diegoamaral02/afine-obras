@@ -8,6 +8,11 @@ import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../serv
 import { fmtDate } from "../utils/helpers";
 import Modal from "../components/Modal";
 import { useToast } from "../hooks/useToast";
+import PhotoUploader from "../components/PhotoUploader";
+import CustosDemanda from "../components/CustosDemanda";
+import CustosMaoDeObra from "../components/CustosMaoDeObra";
+import OSDigital from "../components/OSDigital";
+import TermoChaves from "../components/TermoChaves";
 
 const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA"];
 const STATUS_ORC_OPTS = ["Pendente","Aprovado","Reprovado","Aguardando"];
@@ -66,10 +71,30 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     relatorio: "–",
   };
 
-  const [form, setForm] = useState(isEdicao ? { ...FORM_VAZIO, ...item } : FORM_VAZIO);
+  const [form, setForm] = useState(isEdicao ? { ...FORM_VAZIO, ...item,
+    materiais: item?.materiais || [],
+    semMaterial: item?.semMaterial || false,
+    termoChaves: item?.termoChaves || { temChaveDevolver:"",quantidadeChaves:"",nomeRecebeu:"",cpf:"",rg:"",assinatura:"",dataDocumento:"" },
+  } : { ...FORM_VAZIO, materiais:[], semMaterial:false, termoChaves:{ temChaveDevolver:"",quantidadeChaves:"",nomeRecebeu:"",cpf:"",rg:"",assinatura:"",dataDocumento:"" } });
   const [saving, setSaving] = useState(false);
   const [buscaAg, setBuscaAg] = useState("");
   const [clienteFiltro, setClienteFiltro] = useState("");
+  const [passo, setPasso] = useState(1);
+  const [fotos, setFotos] = useState(item?.fotos || []);
+  const [osDigital, setOsDigital] = useState(item?.osDigital || null);
+  const [showOS, setShowOS] = useState(false);
+  const [matNome, setMatNome] = useState(""); const [matQtd, setMatQtd] = useState(1); const [matUn, setMatUn] = useState("un");
+  const [custoMaoDeObra, setCustoMaoDeObra] = useState(0);
+  const [impostoPercent, setImpostoPercent] = useState(item?.impostoPercent || "");
+  const nomeUser = userProfile?.nome || currentUser?.email || "–";
+
+  const PASSOS = ["Dados","Custos","Materiais","Fotos","Termo de Chaves","OS Digital"];
+
+  function adicionarMaterial() {
+    if (!matNome.trim()) return;
+    setForm(p => ({ ...p, materiais: [...(p.materiais||[]), { nome: matNome.trim(), qtd: matQtd, un: matUn }] }));
+    setMatNome(""); setMatQtd(1);
+  }
 
   function set(f, v) { setForm(p => ({ ...p, [f]: v })); }
 
@@ -121,6 +146,9 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     setSaving(true);
     const payload = {
       ...form,
+      fotos,
+      osDigital,
+      impostoPercent,
       gastos: form.gastos ? Number(String(form.gastos).replace(/[^0-9,]/g,"").replace(",",".")) : null,
       valorOrc: form.valorOrc ? Number(String(form.valorOrc).replace(/[^0-9,]/g,"").replace(",",".")) : null,
       updatedAt: new Date().toISOString(),
@@ -138,12 +166,30 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     setSaving(false);
   }
 
-  const gestores = funcionarios.filter(f => f.departamento === "gestão" || f.funcao?.toLowerCase().includes("gestor") || f.departamento === "gestao");
-
   return (
     <Modal title={isEdicao ? "Editar Emergencial" : "Novo Emergencial"} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancelar</button>
-        <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button></>}>
+      footer={<>
+        <button className="btn" onClick={onClose}>Fechar</button>
+        {passo > 1 && <button className="btn" onClick={() => setPasso(p => p - 1)}>← Anterior</button>}
+        {passo < PASSOS.length && <button className="btn" onClick={() => setPasso(p => p + 1)}>Próximo →</button>}
+        <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Salvando..." : "💾 Salvar"}</button>
+      </>}>
+
+      {/* Stepper */}
+      <div style={{ display: "flex", gap: 3, marginBottom: 16 }}>
+        {PASSOS.map((label, i) => (
+          <div key={i} onClick={() => setPasso(i + 1)} style={{
+            flex: 1, padding: "5px 4px", textAlign: "center", fontSize: 10, fontWeight: 500, borderRadius: 6, cursor: "pointer",
+            background: passo === i+1 ? "#1A1A1A" : passo > i+1 ? "var(--verde-lt)" : "var(--cinza-lt)",
+            color: passo === i+1 ? "#F5C800" : passo > i+1 ? "var(--verde)" : "#7A7A7A"
+          }}>
+            {passo > i+1 ? "✓ " : ""}{label}
+          </div>
+        ))}
+      </div>
+
+      {/* PASSO 1 — DADOS */}
+      {passo === 1 && (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
         {/* Agências — topo */}
@@ -315,8 +361,105 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
           <textarea value={form.observacao} onChange={e => set("observacao", e.target.value)} rows={4}
             placeholder={"18/08 - Cobrei novamente um retorno.\n27/08 - ART solicitado..."} />
         </div>
-
       </div>
+      )}
+
+      {/* PASSO 2 — CUSTOS */}
+      {passo === 2 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {!isEdicao && <div className="alert alert-info" style={{ fontSize: 13 }}>💡 Salve o emergencial primeiro para registrar custos.</div>}
+          {isEdicao && <>
+            <CustosMaoDeObra
+              demandaId={item.id} demandaTipo="emergencial"
+              equipeIds={[]} funcionarios={funcionarios}
+              orcamento={form.valorOrc || 0} impostoPercent={impostoPercent}
+              onImpostoChange={v => setImpostoPercent(v)}
+              onCustoMaoDeObraChange={setCustoMaoDeObra}
+            />
+            <CustosDemanda
+              demandaTipo="emergencial" demandaId={item.id}
+              demandaNome={form.processo || "Emergencial"}
+              orcamento={form.valorOrc || 0}
+              impostoPercent={impostoPercent}
+              custoMaoDeObra={custoMaoDeObra}
+            />
+          </>}
+        </div>
+      )}
+
+      {/* PASSO 3 — MATERIAIS */}
+      {passo === 3 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+            <div className="form-group" style={{ flex: 2 }}><label>Material</label><input value={matNome} onChange={e => setMatNome(e.target.value)} placeholder="Ex: Cabo UTP Cat.6" /></div>
+            <div className="form-group" style={{ width: 80 }}><label>Qtd.</label><input type="number" min="0" value={matQtd} onChange={e => setMatQtd(e.target.value)} /></div>
+            <div className="form-group" style={{ width: 80 }}><label>Un.</label>
+              <select value={matUn} onChange={e => setMatUn(e.target.value)}>
+                {["un","m","m²","kg","saco","cx","rolo","litro"].map(u => <option key={u}>{u}</option>)}
+              </select>
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={adicionarMaterial} style={{ marginBottom: 1 }}>+ Add</button>
+          </div>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 8, cursor: "pointer",
+            background: form.semMaterial ? "rgba(245,200,0,.08)" : "var(--cinza-lt)",
+            border: `1px solid ${form.semMaterial ? "var(--afine-yellow-dk)" : "var(--border)"}` }}>
+            <input type="checkbox" checked={!!form.semMaterial} onChange={e => set("semMaterial", e.target.checked)} style={{ width: 17, height: 17 }} />
+            <div style={{ fontSize: 13, fontWeight: 600 }}>Não foi necessário utilizar materiais</div>
+          </label>
+          {form.materiais?.length > 0 && (
+            <div className="table-wrap"><table><thead><tr><th>Material</th><th>Qtd.</th><th>Un.</th><th></th></tr></thead>
+              <tbody>{form.materiais.map((m, i) => (
+                <tr key={i}><td>{m.nome}</td><td>{m.qtd}</td><td>{m.un}</td>
+                  <td><button className="btn btn-sm" style={{ color: "var(--vermelho)" }} onClick={() => setForm(p => ({ ...p, materiais: p.materiais.filter((_, j) => j !== i) }))}>✕</button></td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </div>
+      )}
+
+      {/* PASSO 4 — FOTOS */}
+      {passo === 4 && (
+        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={2} storagePath="fotos/emergenciais" />
+      )}
+
+      {/* PASSO 5 — TERMO DE CHAVES */}
+      {passo === 5 && (
+        <TermoChaves
+          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"" }}
+          onSalvar={v => { set("termoChaves", v); }}
+          onCancelar={() => {}}
+        />
+      )}
+
+      {/* PASSO 6 — OS DIGITAL */}
+      {passo === 6 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {!osDigital
+            ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>✍️ Assinar OS digital</button>
+            : <div style={{ background: "var(--verde-lt)", border: "1px solid rgba(45,106,31,.3)", borderRadius: 8, padding: 12, textAlign: "center" }}>
+                <div style={{ fontSize: 32, marginBottom: 4 }}>✅</div>
+                <div style={{ fontWeight: 600, color: "var(--verde)" }}>OS assinada!</div>
+                <button className="btn btn-sm" onClick={() => setOsDigital(null)} style={{ marginTop: 8, fontSize: 11 }}>Refazer assinatura</button>
+              </div>
+          }
+          {showOS && (
+            <Modal title="Ordem de Serviço Digital" onClose={() => setShowOS(false)}>
+              <OSDigital
+                manutencao={true}
+                descritivos={[]}
+                descExtra={form.observacao || ""}
+                funcionario={{ nome: nomeUser, funcao: userProfile?.departamento || "" }}
+                loja={(form.agencias || [])[0]?.agenciaNome || ""}
+                otTicket={form.processo || ""}
+                onSalvar={(os) => { setOsDigital(os); setShowOS(false); }}
+                onFechar={() => setShowOS(false)}
+              />
+            </Modal>
+          )}
+        </div>
+      )}
+
     </Modal>
   );
 }
