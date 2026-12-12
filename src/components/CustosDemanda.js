@@ -23,7 +23,7 @@ const FORM_VAZIO = (nomeUser) => ({
   localCompra:"", reembolsavel:"nao", obs:"",
 });
 
-export default function CustosDemanda({ demandaTipo, demandaId, demandaNome, orcamento, impostoPercent, custoMaoDeObra }) {
+export default function CustosDemanda({ demandaTipo, demandaId, demandaNome, orcamento, impostoPercent, custoMaoDeObra, onCustoTotalChange }) {
   const { userProfile, currentUser } = useAuth();
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
 
@@ -117,6 +117,8 @@ export default function CustosDemanda({ demandaTipo, demandaId, demandaNome, orc
     pago:     custos.filter(c=>c.status==="pago").reduce((s,c)=>s+(c.valor||0),0),
     pendente: custos.filter(c=>c.status==="pendente").reduce((s,c)=>s+(c.valor||0),0),
   }),[custos]);
+
+  useEffect(() => { onCustoTotalChange?.(totais.geral); }, [totais.geral, onCustoTotalChange]);
 
   const orcNum      = Number(orcamento)||0;
   const impPct      = Number(impostoPercent)||0;

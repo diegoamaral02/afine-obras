@@ -323,8 +323,8 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
           <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>💰 Financeiro</div>
           <div className="form-grid">
             <div className="form-group">
-              <label>Gastos (R$)</label>
-              <input value={form.gastos} onChange={e => set("gastos", e.target.value)} placeholder="0,00" />
+              <label>Gastos (R$) <span style={{fontSize:10,color:"#7A7A7A",fontWeight:400}}>— calculado pela aba Custos</span></label>
+              <input value={typeof form.gastos === "number" ? `R$ ${Number(form.gastos).toLocaleString("pt-BR",{minimumFractionDigits:2})}` : (form.gastos || "R$ 0,00")} readOnly style={{background:"var(--cinza-lt)",color:"#555",cursor:"default"}} />
             </div>
             <div className="form-group">
               <label>Valor Orçamento (R$)</label>
@@ -382,6 +382,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
               orcamento={form.valorOrc || 0}
               impostoPercent={impostoPercent}
               custoMaoDeObra={custoMaoDeObra}
+              onCustoTotalChange={v => set("gastos", v)}
             />
           </>}
         </div>
@@ -420,7 +421,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 
       {/* PASSO 4 — FOTOS */}
       {passo === 4 && (
-        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={2} storagePath="fotos/emergenciais" />
+        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={15} storagePath="fotos/emergenciais" />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}
@@ -448,7 +449,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
               <OSDigital
                 manutencao={true}
                 descritivos={[]}
-                descExtra={form.observacao || ""}
+                descExtra={[form.sintoma, form.observacao].filter(Boolean).join("\n")}
                 funcionario={{ nome: nomeUser, funcao: userProfile?.departamento || "" }}
                 loja={(form.agencias || [])[0]?.agenciaNome || ""}
                 otTicket={form.processo || ""}
