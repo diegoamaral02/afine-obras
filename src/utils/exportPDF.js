@@ -441,19 +441,10 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
 </head>
 <body>
 
-<!-- Faixa diagonal — TOPO -->
-<div style="margin:-28px -36px 0 -36px;height:20px;overflow:hidden">
-  <img src="${CHAVES_BARRA_BASE64}" alt="" style="width:100%;height:20px;object-fit:cover;display:block">
-</div>
-
-<!-- Cabeçalho com logos -->
-<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0 8px;border-bottom:1px solid #ccc;margin-bottom:8px">
-  <img src="${CHAVES_LOGO1_BASE64}" alt="" style="height:32px;object-fit:contain">
-  <img src="${CHAVES_LOGO2_BASE64}" alt="" style="height:50px;object-fit:contain">
-  <div style="display:flex;align-items:center;gap:6px;border:1px solid #888;padding:4px 10px">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="1"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="12" y2="15"/></svg>
-    <span style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Confidencial</span>
-  </div>
+<!-- Cabeçalho AFINE -->
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 10px;border-bottom:2px solid #1A1A1A;margin-bottom:10px">
+  <div style="font-size:18px;font-weight:900;letter-spacing:.04em;color:#1A1A1A">AFINE</div>
+  <div style="font-size:9px;color:#888;text-align:right">A.F. Nery Arquitetura e Construção</div>
 </div>
 
 <!-- Título -->
@@ -490,7 +481,7 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
     <td colspan="4" style="height:12px;border:none"></td>
   </tr>
   <tr>
-    <td colspan="4" class="sh">Recebimento Chaves Imóvel BSP</td>
+    <td colspan="4" class="sh">Recebimento de Chaves Imóvel</td>
   </tr>
   <tr>
     <td colspan="4" style="line-height:1.6;padding:8px;text-align:justify">
@@ -503,7 +494,7 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
 </table>
 
 <!-- Assinatura Recebedor -->
-<p style="text-align:center;font-weight:700;font-size:11px;margin:10px 0 4px">Gerência da Agência – RECEBEDOR CHAVES</p>
+<p style="text-align:center;font-weight:700;font-size:11px;margin:10px 0 4px">Gerência – RECEBEDOR CHAVES</p>
 <table>
   <tr>
     <td style="width:26%;font-weight:700">Nome completo:</td>

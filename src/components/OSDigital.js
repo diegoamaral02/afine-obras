@@ -27,6 +27,7 @@ export default function OSDigital({ manutencao, descritivos, descExtra, funciona
   const lista = manutencao ? SERVICOS_MANUT : SERVICOS_OBRA;
   // Pré-seleciona os descritivos vindos da manutenção
   const [servicosSel,    setServicosSel]    = useState(descritivos && descritivos.length > 0 ? [...descritivos] : []);
+  const [servicoCustom,  setServicoCustom]  = useState("");
   const [descricaoExtra, setDescricaoExtra] = useState(descExtra || "");
   const [epis,           setEpis]           = useState([]);
   const [assinPrestador, setAssinPrestador] = useState(null);
@@ -41,8 +42,15 @@ export default function OSDigital({ manutencao, descritivos, descExtra, funciona
   function toggleServico(s) { setServicosSel(p => p.includes(s)?p.filter(x=>x!==s):[...p,s]); }
   function toggleEpi(e) { setEpis(p => p.includes(e)?p.filter(x=>x!==e):[...p,e]); }
 
+  function adicionarServicoCustom() {
+    const s = servicoCustom.trim();
+    if (!s) return;
+    setServicosSel(p => p.includes(s) ? p : [...p, s]);
+    setServicoCustom("");
+  }
+
   function avancar() {
-    if (passo===1 && servicosSel.length===0 && !descricaoExtra.trim()) { alert("Selecione pelo menos um serviço."); return; }
+    if (passo===1 && servicosSel.length===0 && !descricaoExtra.trim()) { alert("Selecione pelo menos um serviço ou descreva o serviço executado."); return; }
     if (passo===2 && !assinPrestador) { alert("O prestador precisa assinar."); return; }
     setPasso(p=>p+1);
   }
@@ -114,6 +122,29 @@ export default function OSDigital({ manutencao, descritivos, descExtra, funciona
               </label>
             ))}
           </div>
+          {/* Campo para adicionar serviço customizado */}
+          <div style={{display:"flex",gap:6,alignItems:"flex-end",marginTop:4}}>
+            <div className="form-group" style={{flex:1,marginBottom:0}}>
+              <label style={{fontSize:11}}>Adicionar serviço não listado</label>
+              <input value={servicoCustom} onChange={e=>setServicoCustom(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();adicionarServicoCustom();}}}
+                placeholder="Digite e pressione + para adicionar..." style={{fontSize:13}}/>
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={adicionarServicoCustom} style={{marginBottom:1}}>+</button>
+          </div>
+
+          {/* Serviços selecionados (incluindo custom) */}
+          {servicosSel.length>0 && (
+            <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+              {servicosSel.map(s=>(
+                <span key={s} style={{background:"var(--azul-claro)",color:"var(--azul)",fontSize:11,fontWeight:500,padding:"2px 8px",borderRadius:12,display:"flex",alignItems:"center",gap:4}}>
+                  {s}
+                  <button onClick={()=>setServicosSel(p=>p.filter(x=>x!==s))} style={{background:"none",border:"none",color:"var(--azul)",cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="form-group">
             <label>Descrição adicional / observações</label>
             <textarea value={descricaoExtra} onChange={e=>setDescricaoExtra(e.target.value)} rows={3} placeholder="Detalhes adicionais..."/>
