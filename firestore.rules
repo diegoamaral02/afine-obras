@@ -66,8 +66,8 @@ service cloud.firestore {
     // ── Emergenciais ─────────────────────────────────────────────
     match /emergenciais/{id} {
       allow read:   if isAuth();
-      allow create: if isEncarregado();
-      allow update: if isAuth();   // campo/empreiteiro/terceiro salvam fotos, materiais e OS
+      allow create: if isAuth();
+      allow update: if isAuth();
       allow delete: if isGestor();
       match /historico/{hid} {
         allow read:  if isAuth();
