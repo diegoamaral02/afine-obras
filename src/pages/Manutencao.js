@@ -1614,82 +1614,110 @@ export default function Manutencao({ obraAtual }) {
 
       {/* ── Modal de Resumo Rápido ──────────────────────────── */}
       {resumo && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
           onClick={()=>setResumo(null)}>
-          <div style={{background:"var(--bg)",borderRadius:12,width:"100%",maxWidth:620,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 8px 40px rgba(0,0,0,.25)"}}
+          <div style={{background:"#fff",borderRadius:10,width:"100%",maxWidth:640,maxHeight:"92vh",overflowY:"auto",boxShadow:"0 12px 48px rgba(0,0,0,.3)",display:"flex",flexDirection:"column"}}
             onClick={e=>e.stopPropagation()}>
+
+            {/* Barra laranja topo */}
+            <div style={{height:4,background:"var(--afine-gold,#F5A623)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
+
             {/* Header */}
-            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"18px 20px 12px",borderBottom:"1px solid var(--border)"}}>
-              <div>
-                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,letterSpacing:1,textTransform:"uppercase"}}>OT {resumo.numeroCaso||resumo.numeroOT||"–"}</div>
-                <div style={{fontWeight:700,fontSize:16,marginTop:2,lineHeight:1.3}}>{resumo.titulo||resumo.sintoma||"(sem título)"}</div>
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>
+                  OT {resumo.numeroCaso||resumo.numeroOT||"–"}
+                </div>
+                <div style={{fontWeight:700,fontSize:17,lineHeight:1.3,color:"#1a1a1a"}}>{resumo.titulo||resumo.sintoma||"(sem título)"}</div>
               </div>
-              <div style={{display:"flex",gap:8,flexShrink:0,marginLeft:12}}>
-                <span className={`badge ${statusBadge(resumo.status)}`}>{resumo.status}</span>
-                <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#7A7A7A",lineHeight:1}}>✕</button>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:14,flexShrink:0}}>
+                <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
+                <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
               </div>
             </div>
+
             {/* Body */}
-            <div style={{padding:"16px 20px",display:"flex",flexDirection:"column",gap:12}}>
-              {/* Agência / Cliente */}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                <div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>AGÊNCIA</div>
-                  <div style={{fontSize:13,fontWeight:600}}>{resumo.agencia||resumo.agenciaNome||"–"}</div>
-                  {resumo.clienteNome&&<div style={{fontSize:11,color:"#7A7A7A"}}>{resumo.clienteNome}</div>}
+            <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:16,flex:1}}>
+
+              {/* Agência / Gestor */}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Agência</label>
+                  <div style={{fontSize:13,fontWeight:600,color:"#1a1a1a"}}>{resumo.agencia||resumo.agenciaNome||"–"}</div>
+                  {resumo.clienteNome&&<div style={{fontSize:11,color:"#888",marginTop:1}}>{resumo.clienteNome}</div>}
                 </div>
-                <div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>GESTOR AFINE</div>
-                  <div style={{fontSize:13}}>{resumo.responsavelNome||"–"}</div>
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Gestor Afine</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.responsavelNome||"–"}</div>
                 </div>
               </div>
-              {/* Sintoma / Descrição */}
-              {resumo.sintoma&&<div>
-                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SINTOMA</div>
-                <div style={{fontSize:13}}>{resumo.sintoma}</div>
-              </div>}
-              {(resumo.descExtra||resumo.descricao)&&<div>
-                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>DESCRIÇÃO</div>
-                <div style={{fontSize:13,lineHeight:1.5,whiteSpace:"pre-wrap",maxHeight:120,overflowY:"auto",background:"var(--bg-alt,#f8f8f8)",padding:"8px 10px",borderRadius:6}}>
-                  {resumo.descExtra||resumo.descricao}
+
+              {/* Sintoma */}
+              {resumo.sintoma&&(
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Sintoma</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.sintoma}</div>
                 </div>
-              </div>}
-              {/* Datas */}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
-                <div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>ENTRADA</div>
-                  <div style={{fontSize:13}}>{fmtDate(resumo.dataCriacao||resumo.dataAbertura)||"–"}</div>
-                </div>
-                <div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>LIM. 1º ATEND.</div>
-                  <div style={{fontSize:13}}>{fmtDate(resumo.dataLimiteAtendimento)||"–"}</div>
-                </div>
-                <div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>LIM. CONCLUSÃO</div>
-                  <div style={{fontSize:13,color:resumo.dataPrevista&&resumo.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(resumo.status)?"var(--vermelho)":"inherit",fontWeight:resumo.dataPrevista&&resumo.dataPrevista<hoje?"700":"400"}}>
-                    {fmtDate(resumo.dataPrevista)||"–"}
+              )}
+
+              {/* Descrição */}
+              {(resumo.descExtra||resumo.descricao)&&(
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Descrição</label>
+                  <div style={{fontSize:13,color:"#333",lineHeight:1.6,whiteSpace:"pre-wrap",maxHeight:110,overflowY:"auto",background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px"}}>
+                    {resumo.descExtra||resumo.descricao}
                   </div>
                 </div>
+              )}
+
+              {/* Datas */}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+                {[
+                  {label:"Entrada",          val:fmtDate(resumo.dataCriacao||resumo.dataAbertura)},
+                  {label:"Limite 1º Atend.", val:fmtDate(resumo.dataLimiteAtendimento)},
+                  {label:"Limite Conclusão", val:fmtDate(resumo.dataPrevista),
+                   alert:resumo.dataPrevista&&resumo.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(resumo.status)},
+                ].map(({label,val,alert})=>(
+                  <div key={label} className="form-group" style={{margin:0}}>
+                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>{label}</label>
+                    <div style={{fontSize:13,fontWeight:alert?700:400,color:alert?"var(--vermelho)":"#1a1a1a"}}>{val||"–"}</div>
+                  </div>
+                ))}
               </div>
+
               {/* Endereço */}
-              {(resumo.logradouro||resumo.enderecoCompleto)&&<div>
-                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>ENDEREÇO</div>
-                <div style={{fontSize:13}}>{resumo.logradouro?`${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`:resumo.enderecoCompleto}</div>
-              </div>}
+              {(resumo.logradouro||resumo.enderecoCompleto)&&(
+                <div className="form-group" style={{margin:0}}>
+                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Endereço</label>
+                  <div style={{fontSize:13,color:"#1a1a1a"}}>
+                    {resumo.logradouro
+                      ? `${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`
+                      : resumo.enderecoCompleto}
+                  </div>
+                </div>
+              )}
+
               {/* SLA */}
-              {(resumo.slaAtendimento||resumo.slaConclusao)&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                {resumo.slaAtendimento&&<div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SLA ATENDIMENTO</div>
-                  <div style={{fontSize:13}}>{resumo.slaAtendimento}</div>
-                </div>}
-                {resumo.slaConclusao&&<div>
-                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SLA CONCLUSÃO</div>
-                  <div style={{fontSize:13}}>{resumo.slaConclusao}</div>
-                </div>}
-              </div>}
+              {(resumo.slaAtendimento||resumo.slaConclusao)&&(
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                  {resumo.slaAtendimento&&(
+                    <div className="form-group" style={{margin:0}}>
+                      <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>SLA Atendimento</label>
+                      <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.slaAtendimento}</div>
+                    </div>
+                  )}
+                  {resumo.slaConclusao&&(
+                    <div className="form-group" style={{margin:0}}>
+                      <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>SLA Conclusão</label>
+                      <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.slaConclusao}</div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+
             {/* Footer */}
-            <div style={{padding:"12px 20px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8}}>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
               <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
             </div>
