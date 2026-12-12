@@ -1395,6 +1395,7 @@ export default function Obras({ onObraSelect }) {
   const [loading, setLoading] = useState(true);
   const [search,  setSearch]  = useState("");
   const [filtros, setFiltros] = useState({ periodo:{de:"",ate:""}, clienteId:"", responsavelId:"", status:[] });
+  const [kpiFiltro, setKpiFiltro] = useState("");
   const [modal,   setModal]   = useState(null);
   const [obraAberta, setObraAberta] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null); // {id, nome}
@@ -1445,14 +1446,22 @@ export default function Obras({ onObraSelect }) {
   const porCliente           = useMemo(()=>buildPorCliente(obrasAtivas),    [obrasAtivas]);
   const porClienteConcluidas = useMemo(()=>buildPorCliente(obrasConcluidas),[obrasConcluidas]);
 
-  const filtered = obrasAtivas.filter(o=>{
+  const filtered = (kpiFiltro==="concluidas" ? obrasConcluidas : obrasAtivas).filter(o=>{
     const q=search.toLowerCase();
     const mQ=!q||o.nome?.toLowerCase().includes(q)||o.cliente?.toLowerCase().includes(q)||o.contrato?.toLowerCase().includes(q);
     const mPeriodo = dentroPeriodo(o.inicio, filtros.periodo);
     const mCliente = !filtros.clienteId || o.clienteId===filtros.clienteId;
     const mResp = !filtros.responsavelId || o.responsavelId===filtros.responsavelId;
     const mStatus = filtros.status.length===0 || filtros.status.includes(o.status);
-    return mQ && mPeriodo && mCliente && mResp && mStatus;
+    const mKpi = !kpiFiltro ? true
+      : kpiFiltro==="andamento"   ? o.status==="EM ANDAMENTO"
+      : kpiFiltro==="concluidas"  ? true
+      : kpiFiltro==="planejamento"? o.status==="PLANEJAMENTO"
+      : kpiFiltro==="paralisadas" ? o.status==="PARALISADA"
+      : kpiFiltro==="aguardando"  ? o.status==="AGUARDANDO APROVAÇÃO"
+      : kpiFiltro==="atrasadas"   ? (o.termino&&o.termino<hoje&&!["CONCLUÍDA","PARALISADA","CANCELADA"].includes(o.status))
+      : true;
+    return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
   });
 
   const statusList=["EM ANDAMENTO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"];
@@ -1507,14 +1516,24 @@ export default function Obras({ onObraSelect }) {
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs clicáveis */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
-        <div className="metric" style={{borderLeft:"3px solid #185FA5"}}><div className="metric-label">Em andamento</div><div className="metric-value blue">{kpiEmAndamento}</div></div>
-        <div className="metric" style={{borderLeft:"3px solid var(--verde)"}}><div className="metric-label">Concluídas</div><div className="metric-value green">{kpiConcluidas}</div></div>
-        {kpiPlanejamento>0&&<div className="metric" style={{borderLeft:"3px solid #aaa"}}><div className="metric-label">Planejamento</div><div className="metric-value">{kpiPlanejamento}</div></div>}
-        {kpiParalisadas>0&&<div className="metric" style={{borderLeft:"3px solid var(--vermelho)"}}><div className="metric-label">Paralisadas</div><div className="metric-value red">{kpiParalisadas}</div></div>}
-        {kpiAguardando>0&&<div className="metric" style={{borderLeft:"3px solid #C9A200"}}><div className="metric-label">Aguard. aprovação</div><div className="metric-value amber">{kpiAguardando}</div></div>}
-        {kpiAtrasadas>0&&<div className="metric" style={{borderLeft:"3px solid var(--laranja,#F5A623)"}}><div className="metric-label">Atrasadas</div><div className="metric-value amber">{kpiAtrasadas}</div></div>}
+        {[
+          {id:"andamento",    label:"Em andamento",     val:kpiEmAndamento,  color:"#185FA5",                      cls:"blue"},
+          {id:"concluidas",   label:"Concluídas",        val:kpiConcluidas,   color:"var(--verde)",                 cls:"green"},
+          ...(kpiPlanejamento>0?[{id:"planejamento",label:"Planejamento",val:kpiPlanejamento,color:"#aaa",cls:""}]:[]),
+          ...(kpiParalisadas>0?[{id:"paralisadas", label:"Paralisadas",  val:kpiParalisadas, color:"var(--vermelho)",cls:"red"}]:[]),
+          ...(kpiAguardando>0?[{id:"aguardando",  label:"Aguard. aprov.",val:kpiAguardando, color:"#C9A200",        cls:"amber"}]:[]),
+          ...(kpiAtrasadas>0?[{id:"atrasadas",    label:"Atrasadas",     val:kpiAtrasadas,  color:"var(--laranja,#F5A623)",cls:"amber"}]:[]),
+        ].map(k=>(
+          <div key={k.id} className="metric" onClick={()=>setKpiFiltro(p=>p===k.id?"":k.id)}
+            style={{borderLeft:`3px solid ${k.color}`,cursor:"pointer",transition:"box-shadow .15s",
+              boxShadow:kpiFiltro===k.id?`0 0 0 2px ${k.color}`:"none",
+              background:kpiFiltro===k.id?"var(--cinza-lt)":""}}>
+            <div className="metric-label">{k.label}{kpiFiltro===k.id?" ✕":""}</div>
+            <div className={`metric-value ${k.cls}`}>{k.val}</div>
+          </div>
+        ))}
       </div>
 
       {/* Sub-abas */}
