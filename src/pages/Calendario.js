@@ -401,37 +401,25 @@ export default function Calendario() {
   // diretamente em Obras (início/término + equipeIds) e Manutenções
   // (data de abertura/prevista + alocadoIds) não apareciam para ninguém.
   // Agora esses eventos são derivados automaticamente e somados aos manuais.
-  const HOJE = new Date().toISOString().split("T")[0];
-  const FAR_FUTURE = "2099-12-31";
-
   const eventosDerivadosObras = obras
-    .filter(o => {
-      // Obras com datas: sempre incluir
-      if (o.inicio && o.termino) return true;
-      // Obras sem datas: incluir apenas se campo/empreiteiro/terceiro estiver alocado
-      if (souCampo && (o.equipeIds||[]).includes(currentUser?.uid)) return true;
-      return false;
-    })
+    .filter(o => o.inicio && o.termino)
     .map(o => {
-      const dataInicio = o.inicio || HOJE;
-      const dataFimBruto = o.termino || FAR_FUTURE;
-      const dataFim = dataFimBruto >= dataInicio ? dataFimBruto : dataInicio;
+      const dataFim = o.termino >= o.inicio ? o.termino : o.inicio;
       return {
         id: `obra-${o.id}`, origem: "obra", demandaId: o.id,
-        demandaNome: o.nome, dataInicio, dataFim,
+        demandaNome: o.nome, dataInicio: o.inicio, dataFim,
         turno: "integral", funcionarios: o.equipeIds||[], obs: o.cliente||"",
       };
     });
 
   const eventosDerivadosManut = manutencoes
-    .filter(m => m.dataAbertura || (souCampo && (m.alocadoIds||[]).includes(currentUser?.uid)))
+    .filter(m => m.dataAbertura)
     .map(m => {
-      const dataInicio = m.dataAbertura || HOJE;
-      const fimBruto = m.dataConclusao || m.dataPrevista || m.dataAbertura || FAR_FUTURE;
-      const dataFim = fimBruto >= dataInicio ? fimBruto : dataInicio;
+      const fimBruto = m.dataConclusao || m.dataPrevista || m.dataAbertura;
+      const dataFim = fimBruto >= m.dataAbertura ? fimBruto : m.dataAbertura;
       return {
         id: `manut-${m.id}`, origem: "manutencao", demandaId: m.id,
-        demandaNome: m.titulo, dataInicio, dataFim,
+        demandaNome: m.titulo, dataInicio: m.dataAbertura, dataFim,
         turno: "integral", funcionarios: m.alocadoIds||[], obs: m.cliente||"",
       };
     });
