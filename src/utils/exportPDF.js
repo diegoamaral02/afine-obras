@@ -470,8 +470,8 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
     <td>${tc.municipio||""}</td>
   </tr>
   <tr>
-    <td>Lote:</td>
-    <td colspan="3">${tc.lote||""}</td>
+    <td>Endereço:</td>
+    <td colspan="3">${[tc.endereco, tc.endNumero].filter(Boolean).join(", ")||""}</td>
   </tr>
   <tr>
     <td>Construtora:</td>
