@@ -1140,6 +1140,7 @@ export default function Manutencao({ obraAtual }) {
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
   const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
+  const [kpiFiltro,    setKpiFiltro]    = useState(""); // "abertas"|"concluidas"|"garantia"|"atrasadas"|"urgentes"|"semOT"
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
 
@@ -1222,15 +1223,24 @@ export default function Manutencao({ obraAtual }) {
 
   const filtered = useMemo(()=>{
     const q=search.toLowerCase();
-    return manutsAtivas.filter(m=>{
+    const base = kpiFiltro==="concluidas" ? manutsConcluidas : manutsAtivas;
+    return base.filter(m=>{
       const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q);
       const mPeriodo = dentroPeriodo(m.dataAbertura, filtros.periodo);
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
-      return mQ && mPeriodo && mCliente && mResp && mStatus;
+      const mKpi = !kpiFiltro ? true
+        : kpiFiltro==="abertas"    ? ["ABERTA","EM ANDAMENTO"].includes(m.status)
+        : kpiFiltro==="concluidas" ? true
+        : kpiFiltro==="garantia"   ? m.garantia==="SIM"
+        : kpiFiltro==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
+        : kpiFiltro==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
+        : kpiFiltro==="semOT"      ? !!m.semOT
+        : true;
+      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
     });
-  },[manutsAtivas,filtros,search]);
+  },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro]);
 
   // KPIs
   const abertas    = manuts.filter(m=>["ABERTA","EM ANDAMENTO"].includes(m.status)).length;
@@ -1293,14 +1303,24 @@ export default function Manutencao({ obraAtual }) {
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
 
-      {/* KPIs */}
+      {/* KPIs clicáveis */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
-        <div className="metric" style={{borderLeft:"3px solid var(--vermelho)"}}><div className="metric-label">Em aberto</div><div className="metric-value red">{abertas}</div></div>
-        <div className="metric" style={{borderLeft:"3px solid var(--verde)"}}><div className="metric-label">Concluídas</div><div className="metric-value green">{concl}</div></div>
-        <div className="metric" style={{borderLeft:"3px solid var(--azul)"}}><div className="metric-label">Em garantia</div><div className="metric-value">{garantia}</div></div>
-        {urgentes>0&&<div className="metric" style={{borderLeft:"3px solid var(--vermelho)"}}><div className="metric-label">Urgentes</div><div className="metric-value red">{urgentes}</div></div>}
-        {atrasadas>0&&<div className="metric" style={{borderLeft:"3px solid var(--laranja)"}}><div className="metric-label">Atrasadas</div><div className="metric-value amber">{atrasadas}</div></div>}
-        {semOT>0&&<div className="metric" style={{borderLeft:"3px solid var(--afine-yellow-dk)"}}><div className="metric-label">S/OT pendente</div><div className="metric-value yellow">{semOT}</div></div>}
+        {[
+          {id:"abertas",   label:"Em aberto",   val:abertas,  color:"var(--vermelho)", cls:"red"},
+          {id:"concluidas",label:"Concluídas",   val:concl,    color:"var(--verde)",   cls:"green"},
+          {id:"garantia",  label:"Em garantia",  val:garantia, color:"var(--azul)",    cls:""},
+          ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)",cls:"amber"}]:[]),
+          ...(urgentes>0?[{id:"urgentes", label:"Urgentes",  val:urgentes, color:"var(--vermelho)",cls:"red"}]:[]),
+          ...(semOT>0?[{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)",cls:"yellow"}]:[]),
+        ].map(k=>(
+          <div key={k.id} className="metric" onClick={()=>setKpiFiltro(p=>p===k.id?"":k.id)}
+            style={{borderLeft:`3px solid ${k.color}`,cursor:"pointer",transition:"box-shadow .15s",
+              boxShadow:kpiFiltro===k.id?`0 0 0 2px ${k.color}`:"none",
+              background:kpiFiltro===k.id?"var(--cinza-lt)":""}}>
+            <div className="metric-label">{k.label}{kpiFiltro===k.id?" ✕":""}</div>
+            <div className={`metric-value ${k.cls}`}>{k.val}</div>
+          </div>
+        ))}
       </div>
 
       {/* Sub-abas */}
