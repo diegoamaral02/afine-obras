@@ -90,8 +90,12 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const [custoMaoDeObra, setCustoMaoDeObra] = useState(0);
   const [impostoPercent, setImpostoPercent] = useState(item?.impostoPercent || "");
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
+  const souCampoModal = isCampoHelper(userProfile);
 
-  const PASSOS = ["Dados","Custos","Materiais","Fotos","Termo de Chaves","OS Digital"];
+  // Campo/empreiteiro/terceiro não vê Dados nem Custos
+  const PASSOS = souCampoModal
+    ? ["Materiais","Fotos","Termo de Chaves","OS Digital"]
+    : ["Dados","Custos","Materiais","Fotos","Termo de Chaves","OS Digital"];
 
   function adicionarMaterial() {
     if (!matNome.trim()) return;
@@ -196,6 +200,9 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     setSaving(false);
   }
 
+  // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)
+  const passoReal = souCampoModal ? passo + 2 : passo;
+
   return (
     <Modal title={isEdicao ? "Editar Emergencial" : "Novo Emergencial"} onClose={onClose}
       footer={<>
@@ -219,7 +226,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       </div>
 
       {/* PASSO 1 — DADOS */}
-      {passo === 1 && (
+      {passoReal === 1 && (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
         {/* Agências — topo */}
@@ -419,7 +426,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 2 — CUSTOS */}
-      {passo === 2 && (
+      {passoReal === 2 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {!isEdicao && <div className="alert alert-info" style={{ fontSize: 13 }}>💡 Salve o emergencial primeiro para registrar custos.</div>}
           {isEdicao && <>
@@ -443,7 +450,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 3 — MATERIAIS */}
-      {passo === 3 && (
+      {passoReal === 3 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
             <div className="form-group" style={{ flex: 2 }}><label>Material</label><input value={matNome} onChange={e => setMatNome(e.target.value)} placeholder="Ex: Cabo UTP Cat.6" /></div>
@@ -474,12 +481,12 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 4 — FOTOS */}
-      {passo === 4 && (
+      {passoReal === 4 && (
         <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={15} storagePath="fotos/emergenciais" />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}
-      {passo === 5 && (
+      {passoReal === 5 && (
         <TermoChaves
           obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"", tipoServico: form.sintoma||"", cidade: form.endCidade||"", logradouro: form.endereco||"", numero: form.endNumero||"" }}
           onSalvar={v => { set("termoChaves", v); }}
@@ -488,7 +495,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 6 — OS DIGITAL */}
-      {passo === 6 && (
+      {passoReal === 6 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {!osDigital
             ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>✍️ Assinar OS digital</button>
