@@ -433,6 +433,33 @@ export default function PainelGerencial() {
     });
   }, [manutsStats]);
 
+  const drillEmerg = useCallback(() => {
+    setDrill({
+      titulo: "🚨 Emergenciais abertos — detalhe",
+      colunas: [
+        { key: "processo", label: "Processo" },
+        { key: "sintoma",  label: "Sintoma" },
+        { key: "status",   label: "Status" },
+        { key: "entrada",  label: "Entrada", render: r => fmtDate(r.entrada) },
+        { key: "previsaoConclusao", label: "Prev. Conclusão", render: r => fmtDate(r.previsaoConclusao) },
+      ],
+      linhas: emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status)),
+    });
+  }, [emerg]);
+
+  const drillEmergConc = useCallback(() => {
+    setDrill({
+      titulo: "✔️ Emergenciais concluídos — detalhe",
+      colunas: [
+        { key: "processo", label: "Processo" },
+        { key: "sintoma",  label: "Sintoma" },
+        { key: "conclusaoReal", label: "Conclusão Real", render: r => fmtDate(r.conclusaoReal) },
+        { key: "gastos", label: "Gastos", right: true, render: r => fmt(r.gastos) },
+      ],
+      linhas: emerg.filter(e => e.status === "CONCLUÍDO"),
+    });
+  }, [emerg]);
+
   // ── Widgets ───────────────────────────────────────────────────────────────
   const widgets = {
     obras: (
@@ -559,8 +586,8 @@ export default function PainelGerencial() {
         <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s)`}  onClick={drillManuts} />
         <KPICard label="Manutenções concl."  valor={manutsStats.concluidas.length}   icon="🔩" cor="var(--verde)"                                             sub="concluídas"                                               onClick={drillManutsConc} />
         <KPICard label="Prog. médio obras"   valor={`${obrasStats.progMedio}%`}      icon="📊" cor="var(--afine-yellow-dk)"                                                                                                             />
-        <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas} atrasado(s)`} />
-        <KPICard label="Emergenciais concl." valor={emergStats.concluidas}            icon="✔️" cor="var(--verde)"                                             sub="concluídos"                                                          />
+        <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas} atrasado(s)`} onClick={drillEmerg} />
+        <KPICard label="Emergenciais concl." valor={emergStats.concluidas}            icon="✔️" cor="var(--verde)"                                             sub="concluídos"                                                          onClick={drillEmergConc} />
         <KPICard label="Pipeline"            valor={fmt(comercialStats.pipeline)}    icon="📈" cor="var(--afine-yellow-dk)"                                                                                                             />
         <KPICard label="Conversão"           valor={`${comercialStats.txConv}%`}     icon="🎯" sub={`${comercialStats.contratos} contratos`}                                                                                            />
       </div>
