@@ -131,7 +131,7 @@ function GeoLink({ geo }) {
 
 // ─── Bloco de registro de ponto (usado por campo E gestor) ───────────────────
 
-function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoje, addToast, indicesPendentes }) {
+function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenciais, pontosHoje, addToast, indicesPendentes }) {
   const [vinculoTipo, setVinculoTipo] = useState("escritorio");
   const [vinculoId, setVinculoId] = useState("");
   const [obs, setObs] = useState("");
@@ -160,6 +160,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoj
   const totalHoje = msToHorasStr(totalMsFromPares(pares));
   const parAberto = pares.find(p => !p.saida);
 
+  const ehCampo = isCampo(userProfile);
   // Opções de vínculo — campo/empreiteiro/terceiro só vê demandas alocadas para si
   const uid = currentUser?.uid;
   const opcoesVinculo = (() => {
@@ -1084,11 +1085,11 @@ export default function PontoEletronico() {
     return unsub;
   }, []);
 
-  // Carrega emergenciais ativos
+  // Carrega emergenciais ativos (filtro no client para evitar índice composto)
   useEffect(() => {
-    const q = query(collection(db, "emergenciais"), where("status", "in", ["ABERTA", "EM ANDAMENTO"]));
-    const unsub = onSnapshot(q, snap => {
-      setEmergenciais(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    const unsub = onSnapshot(query(collection(db, "emergenciais"), limit(500)), snap => {
+      const ATIVOS = ["ABERTA", "EM ANDAMENTO"];
+      setEmergenciais(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => ATIVOS.includes(e.status)));
     });
     return unsub;
   }, []);
@@ -1132,6 +1133,7 @@ export default function PontoEletronico() {
             currentUser={currentUser}
             obras={obras}
             manutencoes={manutencoes}
+            emergenciais={emergenciais}
             pontosHoje={pontosHoje}
             addToast={addToast}
             indicesPendentes={indicesPendentes}
@@ -1163,6 +1165,7 @@ export default function PontoEletronico() {
                 currentUser={currentUser}
                 obras={obras}
                 manutencoes={manutencoes}
+                emergenciais={emergenciais}
                 pontosHoje={pontosHoje}
                 addToast={addToast}
                 indicesPendentes={indicesPendentes}
