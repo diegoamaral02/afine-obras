@@ -736,11 +736,7 @@ export function exportarTermoChavesParaPDF(termo) {
   </div>
 </div>
 <div class="corpo">
-  <p><strong>Imóvel:</strong> ${[
-    [termo.endereco, termo.endNumero].filter(Boolean).join(", ") || termo.enderecoCompleto || "",
-    termo.agenciaNome || "",
-    [termo.endCidade || termo.cidade, termo.endUf || termo.estado].filter(Boolean).join(" - "),
-  ].filter(Boolean).join(" — ") || "–"}</p>
+  <p><strong>Imóvel:</strong> ${termo.agenciaNome || "–"}</p>
   <p>Neste ato, o representante do imóvel acima citado recebe as chaves, <strong>${termo.quantidadeChaves||"–"} chave(s)</strong>, do imóvel.</p>
   <p>Com a entrega da posse, a partir desta data, consequentemente a AFINE — Arquitetura &amp; Construção, não será responsável por qualquer dano posterior que possa vir a ocorrer.</p>
 </div>
