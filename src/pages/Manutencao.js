@@ -1766,10 +1766,10 @@ export default function Manutencao({ obraAtual }) {
               )}
 
               {/* Observações */}
-              {resumo.observacoes&&(
+              {resumo.obs&&(
                 <div className="form-group" style={{margin:0}}>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label>
-                  <div style={{fontSize:13,color:"#1a1a1a",background:"#f8f8f8",border:"1px solid #eee",borderRadius:6,padding:"8px 12px",whiteSpace:"pre-wrap",lineHeight:1.5}}>{resumo.observacoes}</div>
+                  <div style={{fontSize:13,color:"#1a1a1a",background:"#f8f8f8",border:"1px solid #eee",borderRadius:6,padding:"8px 12px",whiteSpace:"pre-wrap",lineHeight:1.5}}>{resumo.obs}</div>
                 </div>
               )}
             </div>
