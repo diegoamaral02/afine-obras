@@ -273,6 +273,11 @@ function sugerirMapa(headers) {
     if (encontrado) usadas.add(encontrado);
   });
 
+  // Se título não foi mapeado, usa a mesma coluna do sintoma (CSV sem campo Assunto)
+  if (!mapa["titulo"] && mapa["sintoma"]) {
+    mapa["titulo"] = mapa["sintoma"];
+  }
+
   return mapa;
 }
 
