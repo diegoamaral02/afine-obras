@@ -133,7 +133,7 @@ function FerramModal({ ferramenta, obras, onClose, addToast }) {
 }
 
 // ─── Modal de alocação ───────────────────────────────────────────────────────
-function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast }) {
+function AlocarModal({ ferramenta, obras, manutencoes, emergenciais, equipe, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
   const nomeLogado = userProfile?.nome || currentUser?.email || "—";
   const [form, setForm] = useState({
@@ -148,17 +148,45 @@ function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast
   const [assinaturaRetirada,  setAssinaturaRetirada]  = useState(null);
   const [assinaturaLiberacao, setAssinaturaLiberacao] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [buscaDestino, setBuscaDestino] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
   const set = (f,v) => setForm(p=>({...p,[f]:v}));
 
-  const listaDestino = form.tipoDestino === "obra" ? obras : manutencoes;
+  const listaDestino = form.tipoDestino === "obra" ? obras
+    : form.tipoDestino === "manutencao" ? manutencoes
+    : emergenciais || [];
+
+  function labelDestino(item) {
+    if (form.tipoDestino === "manutencao") {
+      const ot = item.numeroOT || (item.semOT ? "S/OT" : "");
+      const ag = item.agenciaNome || item.agencia || "";
+      return [ot, ag].filter(Boolean).join(" — ") || item.titulo || "";
+    }
+    if (form.tipoDestino === "emergencial") {
+      const ag = item.agencias?.[0]?.agenciaNome || "";
+      return [item.processo, ag].filter(Boolean).join(" — ") || item.sintoma || "";
+    }
+    return item.nome || item.titulo || "";
+  }
+
+  const listaFiltrada = useMemo(() => {
+    const q = buscaDestino.toLowerCase().trim();
+    if (!q) return listaDestino.slice(0, 60);
+    return listaDestino.filter(o => labelDestino(o).toLowerCase().includes(q)).slice(0, 60);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listaDestino, buscaDestino, form.tipoDestino]);
 
   function onDestinoChange(id) {
     set("destinoId", id);
     if (!id) { setEnderecoDestino(null); return; }
     const item = listaDestino.find(o=>o.id===id);
     if (!item) { setEnderecoDestino(null); return; }
-    const end = [item.logradouro, item.numero, item.bairro, item.cidade, item.uf]
-      .filter(Boolean).join(", ");
+    let end;
+    if (form.tipoDestino === "emergencial") {
+      end = [item.endereco, item.endNumero, item.endCidade, item.endUf].filter(Boolean).join(", ");
+    } else {
+      end = [item.logradouro, item.numero, item.bairro, item.cidade, item.uf].filter(Boolean).join(", ");
+    }
     setEnderecoDestino(end || null);
   }
 
@@ -171,7 +199,7 @@ function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast
     setSaving(true);
     try {
       const destino     = listaDestino.find(o=>o.id===form.destinoId);
-      const destinoNome = destino?.nome || destino?.titulo || "—";
+      const destinoNome = destino ? labelDestino(destino) : "—";
       const alocacao = {
         tipoDestino:         form.tipoDestino,
         destinoId:           form.destinoId,
@@ -214,9 +242,9 @@ function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast
       {/* Tipo de destino */}
       <div className="form-group"><label className="required">Tipo de destino</label>
         <div style={{display:"flex",gap:8}}>
-          {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"]].map(([val,lbl])=>(
+          {[["obra","🏗️ Obra"],["manutencao","🔧 Manutenção"],["emergencial","⚡ Emergencial"]].map(([val,lbl])=>(
             <button key={val} type="button"
-              onClick={()=>{ set("tipoDestino",val); set("destinoId",""); setEnderecoDestino(null); }}
+              onClick={()=>{ set("tipoDestino",val); set("destinoId",""); setBuscaDestino(""); setEnderecoDestino(null); setShowDropdown(false); }}
               style={{flex:1,padding:"8px 0",borderRadius:8,border:`2px solid ${form.tipoDestino===val?"var(--amarelo)":"var(--border)"}`,
                 background:form.tipoDestino===val?"rgba(245,196,0,.12)":"var(--input)",
                 fontWeight:form.tipoDestino===val?700:400,cursor:"pointer",fontSize:13,color:"var(--text)"}}>
@@ -226,12 +254,30 @@ function AlocarModal({ ferramenta, obras, manutencoes, equipe, onClose, addToast
         </div>
       </div>
 
-      <div className="form-group">
-        <label className="required">{form.tipoDestino==="obra"?"Obra de destino":"Manutenção de destino"}</label>
-        <select value={form.destinoId} onChange={e=>onDestinoChange(e.target.value)}>
-          <option value="">Selecionar...</option>
-          {listaDestino.map(o=><option key={o.id} value={o.id}>{o.nome || o.titulo}</option>)}
-        </select>
+      <div className="form-group" style={{position:"relative"}}>
+        <label className="required">
+          {form.tipoDestino==="obra"?"Obra de destino":form.tipoDestino==="manutencao"?"Manutenção de destino":"Emergencial de destino"}
+        </label>
+        <input
+          value={buscaDestino}
+          onChange={e=>{ setBuscaDestino(e.target.value); set("destinoId",""); setShowDropdown(true); }}
+          onFocus={()=>setShowDropdown(true)}
+          onBlur={()=>setTimeout(()=>setShowDropdown(false),200)}
+          placeholder="Digitar para buscar..."
+          style={{width:"100%"}}
+        />
+        {showDropdown && listaFiltrada.length > 0 && (
+          <div style={{position:"absolute",zIndex:999,left:0,right:0,background:"var(--input,#fff)",border:"1px solid var(--border)",borderRadius:6,boxShadow:"0 4px 16px rgba(0,0,0,.12)",maxHeight:220,overflowY:"auto",marginTop:2}}>
+            {listaFiltrada.map(o=>(
+              <div key={o.id}
+                onMouseDown={()=>{ onDestinoChange(o.id); setBuscaDestino(labelDestino(o)); setShowDropdown(false); }}
+                style={{padding:"8px 12px",cursor:"pointer",fontSize:13,borderBottom:"1px solid var(--border)",background:form.destinoId===o.id?"rgba(245,196,0,.15)":"transparent"}}>
+                {labelDestino(o)}
+              </div>
+            ))}
+          </div>
+        )}
+        {form.destinoId && <div style={{fontSize:11,color:"var(--verde,green)",marginTop:3}}>✓ Selecionado</div>}
       </div>
 
       {/* Endereço auto-preenchido */}
@@ -427,6 +473,7 @@ export default function Ferramentas() {
   const [ferramentas, setFerramentas] = useState([]);
   const [obras, setObras]             = useState([]);
   const [manutencoes, setManutencoes] = useState([]);
+  const [emergenciais, setEmergenciais] = useState([]);
   const [equipe, setEquipe]           = useState([]);
   const [loading, setLoading]         = useState(true);
   const [toasts, setToasts]           = useState([]);
@@ -472,6 +519,7 @@ export default function Ferramentas() {
   useEffect(()=>{
     getDocs(query(collection(db,"obras"), orderBy("nome"))).then(snap=>setObras(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"manutencoes"), orderBy("titulo"))).then(snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    getDocs(query(collection(db,"emergenciais"), orderBy("processo"))).then(snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"equipe"), orderBy("nome"))).then(snap=>setEquipe(snap.docs.map(d=>({id:d.id,...d.data()}))));
   },[]);
 
@@ -612,7 +660,7 @@ export default function Ferramentas() {
       {/* Modais */}
       {modalNovo     && <FerramModal obras={obras} onClose={()=>setModalNovo(false)} addToast={addToast}/>}
       {modalEdit     && <FerramModal ferramenta={modalEdit} obras={obras} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
-      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} manutencoes={manutencoes} equipe={equipe} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
+      {modalAlocar   && <AlocarModal ferramenta={modalAlocar} obras={obras} manutencoes={manutencoes} emergenciais={emergenciais} equipe={equipe} onClose={()=>setModalAlocar(null)} addToast={addToast}/>}
       {modalDevolver && <DevolverModal ferramenta={modalDevolver} onClose={()=>setModalDevolver(null)} addToast={addToast}/>}
       {modalRenovar  && <RenovarModal ferramenta={modalRenovar} onClose={()=>setModalRenovar(null)} addToast={addToast}/>}
       {modalHistorico && <HistoricoModal ferramenta={modalHistorico} onClose={()=>setModalHistorico(null)}/>}

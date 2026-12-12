@@ -304,7 +304,7 @@ export default function Diario({ obraAtual }) {
         </div>
       </div>
 
-      {!podeCriarRDO && perfil === "campo" && (
+      {!podeCriarRDO && ["campo","empreiteiro","terceiro"].includes(perfil) && (
         <div className="alert alert-warning" style={{marginBottom:14}}>
           Você não tem permissão para criar RDOs nesta obra. Solicite ao gestor.
         </div>

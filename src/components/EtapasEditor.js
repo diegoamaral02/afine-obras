@@ -30,7 +30,7 @@ export default function EtapasEditor({ etapas = [], onChange, dataInicioObra, da
         nome: "",
         dataInicio: dataInicioObra || "",
         dataFim: dataFimObra || "",
-        status: "NÃO_INICIADA",
+        status: "NÃO INICIADA",
         cor: "#185FA5",
       },
     ]);

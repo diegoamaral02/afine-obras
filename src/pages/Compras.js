@@ -7,9 +7,9 @@ import { fmtDate } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
 import { useToast } from "../hooks/useToast";
-import { getAcesso, isCampo } from "../constants/departamentos";
+import { getAcesso, isCampo, isGestorOuAdm } from "../constants/departamentos";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
-import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
+import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
 import ModalCatalogoItens from "../components/ModalCatalogoItens";
 import { parseNFe } from "../utils/nfe";
@@ -1023,6 +1023,7 @@ export default function Compras() {
   const souCampo = isCampo(userProfile);
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
   const { toasts, addToast } = useToast();
+  const isGestor = isGestorOuAdm(userProfile);
   const [compras,      setCompras]      = useState([]);
   const [manutencoes,  setManutencoes]  = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -1030,6 +1031,7 @@ export default function Compras() {
   const [etapaAtiva,   setEtapaAtiva]   = useState("SOLICITAÇÃO");
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
+  const [excluindo,    setExcluindo]    = useState(null); // { id, titulo }
 
   useEffect(()=>{
     const u1=onSnapshot(query(collection(db,"compras"),limit(1000)),snap=>{const d=snap.docs.map(x=>({id:x.id,...x.data()}));const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);d.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));setCompras(d);setLoading(false);});
@@ -1157,6 +1159,7 @@ export default function Compras() {
                   <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
                     <div style={{display:"flex",gap:6}}>
                       <button className="btn btn-sm" onClick={()=>gerarPDFCompra(c)} title="Gerar PDF" style={{padding:"4px 8px"}}>📄</button>
+                      {isGestor&&<button className="btn btn-sm" onClick={e=>{e.stopPropagation();setExcluindo({id:c.id,titulo:c.titulo});}} title="Excluir" style={{padding:"4px 8px",color:"var(--vermelho)"}}>🗑️</button>}
                       <button className="btn btn-sm btn-primary" onClick={()=>setModal({compra:c})}>
                         {["NF VINCULADA","RECUSADA"].includes(c.status)?"👁️ Ver":"✏️ Abrir"}
                       </button>
@@ -1170,6 +1173,28 @@ export default function Compras() {
         </div>
       )}
 
+      {excluindo&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:300,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+          <div style={{background:"#fff",borderRadius:12,padding:28,maxWidth:400,width:"100%",boxShadow:"0 20px 60px rgba(0,0,0,.4)",textAlign:"center"}}>
+            <div style={{fontSize:40,marginBottom:12}}>🗑️</div>
+            <div style={{fontWeight:700,fontSize:16,marginBottom:8}}>Excluir compra?</div>
+            <div style={{fontSize:13,color:"#7A7A7A",marginBottom:20}}>"{excluindo.titulo}"<br/>Esta ação não pode ser desfeita.</div>
+            <div style={{display:"flex",gap:10,justifyContent:"center"}}>
+              <button className="btn" onClick={()=>setExcluindo(null)}>Cancelar</button>
+              <button className="btn" style={{background:"var(--vermelho)",color:"#fff",borderColor:"var(--vermelho)"}}
+                onClick={async()=>{
+                  try{
+                    await deleteComAuditoria("compras",excluindo.id,currentUser?.uid,nomeUser,{titulo:excluindo.titulo});
+                    addToast(`Compra "${excluindo.titulo}" excluída.`);
+                  }catch(e){addToast("Erro ao excluir: "+e.message,"error");}
+                  setExcluindo(null);
+                }}>
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {modal&&<CompraModal compra={modal.compra} obras={obras} manutencoes={manutencoes} fornecedores={fornecedores} onClose={()=>setModal(null)} addToast={addToast}/>}
     </div>
   );

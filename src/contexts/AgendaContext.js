@@ -1,6 +1,6 @@
 // src/contexts/AgendaContext.js — v2: filtrado por perfil + memoizado
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
-import { collection, onSnapshot, getDocs, query, where, limit, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, where, limit, orderBy } from "firebase/firestore";
 import { db } from "../firebase";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { useAuth } from "./AuthContext";
@@ -19,8 +19,10 @@ export function AgendaProvider({ children }) {
   // Detecta perfil considerando tanto o sistema novo (departamento) quanto o legado (perfil)
   // BUG CORRIGIDO: antes só olhava userProfile.perfil, então usuários com apenas
   // "departamento" definido (ex: gestao, financeiro) caíam no fallback "campo".
+  // BUG CORRIGIDO 2: empreiteiro e terceiro também têm acesso restrito (só suas demandas),
+  // mas não eram incluídos no isCampo, então viam todo o calendário global.
   const dep = userProfile?.departamento || userProfile?.perfil || "campo";
-  const isCampo = userProfile?.adm !== true && dep === "campo";
+  const isCampo = userProfile?.adm !== true && ["campo","empreiteiro","terceiro"].includes(dep);
   const isGestor = !isCampo;
 
   useEffect(() => {
@@ -51,11 +53,11 @@ export function AgendaProvider({ children }) {
     // páginas (Obras.js, Calendario.js).
     const u2 = onSnapshot(collection(db,"obras"), snap => setObras(snap.docs.map(d=>({id:d.id,...d.data()}))), ()=>{});
 
-    // Manutenções: leitura única — o contexto usa para enriquecer agendamentos,
-    // não para monitorar mudanças em tempo real (Manutencao.js já faz isso)
-    getDocs(query(collection(db,"manutencoes"), limit(100)))
-      .then(snap => setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))))
-      .catch(()=>{});
+    // Manutenções: onSnapshot para atualizações em tempo real
+    const u3 = onSnapshot(query(collection(db,"manutencoes"), limit(100)),
+      snap => setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))),
+      ()=>{}
+    );
 
     // Funcionários: apenas perfis de gestão precisam da lista completa
     let u4 = ()=>{};
@@ -65,7 +67,7 @@ export function AgendaProvider({ children }) {
       , ()=>{});
     }
 
-    return ()=>{u1();u2();u4();};
+    return ()=>{u1();u2();u3();u4();};
   }, [currentUser, isGestor]);
 
   // Memoizados para não recalcular a cada render

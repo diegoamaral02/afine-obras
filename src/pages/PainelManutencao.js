@@ -467,7 +467,7 @@ export default function PainelManutencao() {
           <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}>📋 Próximas manutenções</div>
           {stats.ativas
             .filter(m => m.dataPrevista)
-            .sort((a, b) => a.dataPrevista.localeCompare(b.dataPrevista))
+            .sort((a, b) => (a.dataPrevista||"").localeCompare(b.dataPrevista||""))
             .slice(0, 6)
             .map(m => {
               const atrasada = m.dataPrevista < hoje;

@@ -1672,8 +1672,8 @@ export default function Manutencao({ obraAtual }) {
                 </div>
               </div>
 
-              {/* Status + Aprovação + Criado por */}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+              {/* Status + Aprovação + Criado por — oculto para campo */}
+              {!isCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
                 <div style={{margin:0}}>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Status</label>
                   <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
@@ -1686,10 +1686,10 @@ export default function Manutencao({ obraAtual }) {
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Criado por</label>
                   <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.criadoPorSalesforce}</div>
                 </div>}
-              </div>
+              </div>}
 
-              {/* CPC / CPA */}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+              {/* CPC / CPA — oculto para campo */}
+              {!isCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 {["cpcAtendido","cpaAtendido"].map(key=>{
                   const val = resumo[key];
                   const label = key==="cpcAtendido"?"CPC Atendido":"CPA Atendido";
@@ -1706,7 +1706,7 @@ export default function Manutencao({ obraAtual }) {
                     </div>
                   );
                 })}
-              </div>
+              </div>}
 
               {/* Sintoma */}
               {resumo.sintoma&&(
@@ -1726,8 +1726,8 @@ export default function Manutencao({ obraAtual }) {
                 </div>
               )}
 
-              {/* Datas */}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+              {/* Datas — oculto para campo */}
+              {!isCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
                 {[
                   {label:"Entrada",          val:fmtDate(resumo.dataCriacao||resumo.dataAbertura)},
                   {label:"Limite 1º Atend.", val:fmtDate(resumo.dataLimiteAtendimento)},
@@ -1739,7 +1739,7 @@ export default function Manutencao({ obraAtual }) {
                     <div style={{fontSize:13,fontWeight:alert?700:400,color:alert?"var(--vermelho)":"#1a1a1a"}}>{val||"–"}</div>
                   </div>
                 ))}
-              </div>
+              </div>}
 
               {/* Endereço */}
               {(resumo.logradouro||resumo.enderecoCompleto)&&(()=>{
@@ -1759,8 +1759,8 @@ export default function Manutencao({ obraAtual }) {
                 );
               })()}
 
-              {/* SLA */}
-              {(resumo.slaAtendimento||resumo.slaConclusao)&&(
+              {/* SLA — oculto para campo */}
+              {!isCampo&&(resumo.slaAtendimento||resumo.slaConclusao)&&(
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                   {resumo.slaAtendimento&&(
                     <div className="form-group" style={{margin:0}}>

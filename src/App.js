@@ -200,6 +200,8 @@ const DEP_LABEL = {
   fiscal:     { label:"Fiscal",      icone:"🔍", cor:"#C9A200" },
   estoquista: { label:"Estoquista",  icone:"📦", cor:"#1A6B8A" },
   campo:      { label:"Campo",       icone:"🏗️", cor:"#4A4A4A" },
+  empreiteiro:{ label:"Empreiteiro", icone:"🔨", cor:"#7A3B99" },
+  terceiro:   { label:"Terceiro",    icone:"🤝", cor:"#1A7A72" },
   // fallbacks para perfis antigos sem departamento
   gestor:     { label:"Gestor",      icone:"👑", cor:"#1A1A1A" },
   encarregado:{ label:"Encarregado", icone:"🔍", cor:"#C9A200" },
@@ -255,8 +257,8 @@ function Sidebar({ obraAtual, badges, sideOpen, setSideOpen }) {
               {(() => {
                 const dep = userProfile?.departamento;
                 const adm = userProfile?.adm;
-                const ICONS = {adm:"🔐",gestao:"👑",financeiro:"💰",comercial:"📈",compras:"🛒",fiscal:"🔍",estoquista:"📦",campo:"🏗️"};
-                const LABELS = {adm:"ADM (Master)",gestao:"Gestão",financeiro:"Financeiro",comercial:"Comercial",compras:"Compras",fiscal:"Fiscal",estoquista:"Estoquista",campo:"Campo"};
+                const ICONS = {adm:"🔐",gestao:"👑",financeiro:"💰",comercial:"📈",compras:"🛒",fiscal:"🔍",estoquista:"📦",campo:"🏗️",empreiteiro:"🔨",terceiro:"🤝"};
+                const LABELS = {adm:"ADM (Master)",gestao:"Gestão",financeiro:"Financeiro",comercial:"Comercial",compras:"Compras",fiscal:"Fiscal",estoquista:"Estoquista",campo:"Campo",empreiteiro:"Empreiteiro",terceiro:"Terceiro"};
                 const key = adm ? "adm" : dep || (userProfile?.perfil==="gestor"?"gestao":"campo");
                 return <><span>{ICONS[key]||"👤"}</span><span>{LABELS[key]||userProfile?.perfil||"Campo"}</span></>;
               })()}

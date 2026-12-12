@@ -306,7 +306,7 @@ export default function PainelGerencial() {
 
   const emergStats = useMemo(() => ({
     abertas:    emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status)).length,
-    concluidas: emerg.filter(e => e.status === "CONCLUÍDO").length,
+    concluidas: emerg.filter(e => e.status === "CONCLUÍDA").length,
     atrasadas:  emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status) && e.prazo && e.prazo < hoje).length,
   }), [emerg, hoje]);
 
@@ -456,7 +456,7 @@ export default function PainelGerencial() {
         { key: "conclusaoReal", label: "Conclusão Real", render: r => fmtDate(r.conclusaoReal) },
         { key: "gastos", label: "Gastos", right: true, render: r => fmt(r.gastos) },
       ],
-      linhas: emerg.filter(e => e.status === "CONCLUÍDO"),
+      linhas: emerg.filter(e => e.status === "CONCLUÍDA"),
     });
   }, [emerg]);
 

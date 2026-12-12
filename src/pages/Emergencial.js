@@ -3,7 +3,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
-import { isGestorOuAdm } from "../constants/departamentos";
+import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { fmtDate } from "../utils/helpers";
 import Modal from "../components/Modal";
@@ -49,7 +49,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const isEdicao = !!item?.id;
 
   const FORM_VAZIO = {
-    agencias: [],           // [{clienteId, clienteNome, agenciaNome, agenciaId}]
+    agencias: [],           // [{clienteId, clienteNome, agenciaNome, agenciaId, endereco, numero, cidade, uf}]
     processo: "",
     sintoma: "",
     gestorAfineId: "",
@@ -61,7 +61,9 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     conclusaoReal: "",
     agenda: "",
     responsavel: "",
+    alocadoIds: [],
     observacao: "",
+    endereco: "", endNumero: "", endCidade: "", endUf: "",
     tecnico: "",
     gastos: "",
     valorOrc: "",
@@ -74,8 +76,9 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const [form, setForm] = useState(isEdicao ? { ...FORM_VAZIO, ...item,
     materiais: item?.materiais || [],
     semMaterial: item?.semMaterial || false,
+    alocadoIds: item?.alocadoIds || [],
     termoChaves: item?.termoChaves || { temChaveDevolver:"",quantidadeChaves:"",nomeRecebeu:"",cpf:"",rg:"",assinatura:"",dataDocumento:"" },
-  } : { ...FORM_VAZIO, materiais:[], semMaterial:false, termoChaves:{ temChaveDevolver:"",quantidadeChaves:"",nomeRecebeu:"",cpf:"",rg:"",assinatura:"",dataDocumento:"" } });
+  } : { ...FORM_VAZIO, materiais:[], semMaterial:false, alocadoIds:[], termoChaves:{ temChaveDevolver:"",quantidadeChaves:"",nomeRecebeu:"",cpf:"",rg:"",assinatura:"",dataDocumento:"" } });
   const [saving, setSaving] = useState(false);
   const [buscaAg, setBuscaAg] = useState("");
   const [clienteFiltro, setClienteFiltro] = useState("");
@@ -109,6 +112,10 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
           agenciaId: a.id,
           agenciaNome: a.nome || "",
           agenciaFilial: a.agenciaFilial || "",
+          endereco: a.endereco || "",
+          endNumero: a.numero || "",
+          endCidade: a.cidade || "",
+          endUf: a.uf || "",
         });
       });
     });
@@ -131,11 +138,17 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   function toggleAgencia(ag) {
     setForm(p => {
       const jaTem = p.agencias.some(a => a.agenciaId === ag.agenciaId);
+      const novasAgs = jaTem
+        ? p.agencias.filter(a => a.agenciaId !== ag.agenciaId)
+        : [...p.agencias, ag];
+      const primeiraAg = novasAgs[0];
       return {
         ...p,
-        agencias: jaTem
-          ? p.agencias.filter(a => a.agenciaId !== ag.agenciaId)
-          : [...p.agencias, ag],
+        agencias: novasAgs,
+        endereco: p.endereco || primeiraAg?.endereco || "",
+        endNumero: p.endNumero || primeiraAg?.endNumero || "",
+        endCidade: p.endCidade || primeiraAg?.endCidade || "",
+        endUf: p.endUf || primeiraAg?.endUf || "",
       };
     });
   }
@@ -318,6 +331,30 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
           </div>
         </div>
 
+        {/* Equipe Alocada */}
+        <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>👷 Equipe Alocada</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto" }}>
+            {funcionarios.map(f => {
+              const fid = f.id || f.uid;
+              const sel = (form.alocadoIds || []).includes(fid);
+              return (
+                <label key={fid} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", borderRadius: 6, cursor: "pointer",
+                  background: sel ? "rgba(245,196,0,.12)" : "var(--input)", border: `1px solid ${sel ? "var(--afine-yellow-dk)" : "var(--border)"}` }}>
+                  <input type="checkbox" checked={sel} onChange={() => {
+                    setForm(p => ({ ...p, alocadoIds: sel ? (p.alocadoIds||[]).filter(x=>x!==fid) : [...(p.alocadoIds||[]),fid] }));
+                  }} style={{ width: 15, height: 15 }} />
+                  <span style={{ fontSize: 13 }}>{f.nome}</span>
+                  {f.cargo && <span style={{ fontSize: 11, color: "#7A7A7A" }}>· {f.cargo}</span>}
+                </label>
+              );
+            })}
+          </div>
+          {(form.alocadoIds||[]).length > 0 && (
+            <div style={{ fontSize: 12, color: "var(--verde)", marginTop: 6 }}>✓ {form.alocadoIds.length} colaborador(es) alocado(s)</div>
+          )}
+        </div>
+
         {/* Financeiro */}
         <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>💰 Financeiro</div>
@@ -371,7 +408,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
           {isEdicao && <>
             <CustosMaoDeObra
               demandaId={item.id} demandaTipo="emergencial"
-              equipeIds={[]} funcionarios={funcionarios}
+              equipeIds={form.alocadoIds||[]} funcionarios={funcionarios}
               orcamento={form.valorOrc || 0} impostoPercent={impostoPercent}
               onImpostoChange={v => setImpostoPercent(v)}
               onCustoMaoDeObraChange={setCustoMaoDeObra}
@@ -427,7 +464,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       {/* PASSO 5 — TERMO DE CHAVES */}
       {passo === 5 && (
         <TermoChaves
-          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"", tipoServico: form.sintoma||"" }}
+          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"", tipoServico: form.sintoma||"", cidade: form.endCidade||"", logradouro: form.endereco||"", numero: form.endNumero||"" }}
           onSalvar={v => { set("termoChaves", v); }}
           onCancelar={() => {}}
         />
@@ -471,6 +508,7 @@ export default function Emergencial() {
   const { currentUser, userProfile } = useAuth();
   const { toasts, addToast } = useToast();
   const isGestor = isGestorOuAdm(userProfile);
+  const souCampo = isCampoHelper(userProfile);
 
   const [items, setItems] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -493,8 +531,15 @@ export default function Emergencial() {
   useEffect(() => onSnapshot(collection(db, "usuarios"), snap =>
     setFuncionarios(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.status || f.status === "ATIVO"))), []);
 
+  // Para campo/empreiteiro/terceiro: só exibe emergenciais onde estão alocados
+  const itemsVisiveis = useMemo(() => {
+    if (!souCampo) return items;
+    const uid = currentUser?.uid;
+    return items.filter(it => (it.alocadoIds||[]).includes(uid));
+  }, [items, souCampo, currentUser]);
+
   const filtered = useMemo(() => {
-    return items.filter(it => {
+    return itemsVisiveis.filter(it => {
       const q = search.toLowerCase();
       const matchSearch = !q ||
         it.processo?.toLowerCase().includes(q) ||
@@ -503,7 +548,12 @@ export default function Emergencial() {
         (it.agencias || []).some(a => a.agenciaNome?.toLowerCase().includes(q) || a.agenciaFilial?.toLowerCase().includes(q));
       const matchStatus = !filtroStatus || it.status === filtroStatus;
       return matchSearch && matchStatus;
-    }).sort((a, b) => (b.entrada || b.updatedAt || "").localeCompare(a.entrada || a.updatedAt || ""));
+    }).sort((a, b) => {
+      const ts = v => v?.toMillis?.() ?? (v ? new Date(v).getTime() : 0);
+      const va = a.entrada ? new Date(a.entrada+"T00:00:00").getTime() : ts(a.updatedAt);
+      const vb = b.entrada ? new Date(b.entrada+"T00:00:00").getTime() : ts(b.updatedAt);
+      return vb - va;
+    });
   }, [items, search, filtroStatus]);
 
   async function excluir(id, processo) {
@@ -516,7 +566,7 @@ export default function Emergencial() {
 
   const contadores = useMemo(() => {
     const c = {};
-    STATUS_OPTS.forEach(s => { c[s] = items.filter(i => i.status === s).length; });
+    STATUS_OPTS.forEach(s => { c[s] = itemsVisiveis.filter(i => i.status === s).length; });
     return c;
   }, [items]);
 
@@ -684,65 +734,90 @@ export default function Emergencial() {
                 </div>
               )}
 
-              {/* Gestor / Responsável / Técnico */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-                {[["Gestor Afine", resumo.gestorAfineName], ["Responsável", resumo.responsavel], ["Técnico", resumo.tecnico]].map(([lbl, val]) => (
-                  <div key={lbl}>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>{lbl}</label>
-                    <div style={{ fontSize: 13 }}>{val || "–"}</div>
-                  </div>
-                ))}
+              {/* Gestor Afine */}
+              <div style={{ display: "grid", gridTemplateColumns: souCampo ? "1fr" : "1fr 1fr 1fr", gap: 12 }}>
+                {souCampo
+                  ? <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Gestor Afine</label>
+                      <div style={{ fontSize: 13 }}>{resumo.gestorAfineName || "–"}</div>
+                    </div>
+                  : [["Gestor Afine", resumo.gestorAfineName], ["Responsável", resumo.responsavel], ["Técnico", resumo.tecnico]].map(([lbl, val]) => (
+                      <div key={lbl}>
+                        <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>{lbl}</label>
+                        <div style={{ fontSize: 13 }}>{val || "–"}</div>
+                      </div>
+                    ))
+                }
               </div>
+
+              {/* Endereço */}
+              {resumo.endereco && (
+                <div>
+                  <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 4 }}>Endereço</label>
+                  <div style={{ fontSize: 13, marginBottom: 4 }}>
+                    {resumo.endereco}{resumo.endNumero ? `, ${resumo.endNumero}` : ""}{resumo.endCidade ? ` — ${resumo.endCidade}` : ""}{resumo.endUf ? `/${resumo.endUf}` : ""}
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${resumo.endereco}, ${resumo.endNumero||""} ${resumo.endCidade||""} ${resumo.endUf||""}`)}`}
+                    target="_blank" rel="noreferrer"
+                    style={{ fontSize: 12, color: "var(--afine-yellow-dk)", fontWeight: 600, textDecoration: "none" }}
+                  >🗺️ Abrir navegação</a>
+                </div>
+              )}
 
               {/* Datas */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12 }}>
-                {[["Entrada", resumo.entrada], ["Início Obra", resumo.inicioObra], ["Prev. Conclusão", resumo.previsaoConclusao], ["Conclusão Real", resumo.conclusaoReal]].map(([lbl, val]) => (
-                  <div key={lbl}>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>{lbl}</label>
-                    <div style={{ fontSize: 13 }}>{fmtDate(val) || "–"}</div>
-                  </div>
-                ))}
-              </div>
+              {!souCampo && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12 }}>
+                  {[["Entrada", resumo.entrada], ["Início Obra", resumo.inicioObra], ["Prev. Conclusão", resumo.previsaoConclusao], ["Conclusão Real", resumo.conclusaoReal]].map(([lbl, val]) => (
+                    <div key={lbl}>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>{lbl}</label>
+                      <div style={{ fontSize: 13 }}>{fmtDate(val) || "–"}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Financeiro */}
-              <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}>💰 Financeiro</div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Gastos</label>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{fmtMoeda(resumo.gastos)}</div>
+              {!souCampo && (
+                <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}>💰 Financeiro</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Gastos</label>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{fmtMoeda(resumo.gastos)}</div>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Valor Orc.</label>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{fmtMoeda(resumo.valorOrc)}</div>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Status Orc.</label>
+                      <span style={{
+                        fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 10,
+                        background: resumo.statusOrc === "Aprovado" ? "#E8F5E9" : resumo.statusOrc === "Reprovado" ? "#FEEBEE" : "#FFF8E1",
+                        color: resumo.statusOrc === "Aprovado" ? "#2E7D32" : resumo.statusOrc === "Reprovado" ? "#C62828" : "#F57F17"
+                      }}>{resumo.statusOrc || "–"}</span>
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Recebimento</label>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{resumo.recebimento !== "–" ? resumo.recebimento : "–"}</div>
+                    </div>
+                    {resumo.dataUltimoOrc && <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Último Orc.</label>
+                      <div style={{ fontSize: 13 }}>{fmtDate(resumo.dataUltimoOrc)}</div>
+                    </div>}
+                    {resumo.relatorio && resumo.relatorio !== "–" && <div>
+                      <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Relatório</label>
+                      <span style={{ fontSize: 12, fontWeight: 600,
+                        color: resumo.relatorio === "ENVIADO" ? "#2E7D32" : resumo.relatorio === "NÃO ENVIADO" ? "#C62828" : "#F57F17"
+                      }}>{resumo.relatorio}</span>
+                    </div>}
                   </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Valor Orc.</label>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{fmtMoeda(resumo.valorOrc)}</div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Status Orc.</label>
-                    <span style={{
-                      fontSize: 11, fontWeight: 700, padding: "2px 10px", borderRadius: 10,
-                      background: resumo.statusOrc === "Aprovado" ? "#E8F5E9" : resumo.statusOrc === "Reprovado" ? "#FEEBEE" : "#FFF8E1",
-                      color: resumo.statusOrc === "Aprovado" ? "#2E7D32" : resumo.statusOrc === "Reprovado" ? "#C62828" : "#F57F17"
-                    }}>{resumo.statusOrc || "–"}</span>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Recebimento</label>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>{resumo.recebimento !== "–" ? resumo.recebimento : "–"}</div>
-                  </div>
-                  {resumo.dataUltimoOrc && <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Último Orc.</label>
-                    <div style={{ fontSize: 13 }}>{fmtDate(resumo.dataUltimoOrc)}</div>
-                  </div>}
-                  {resumo.relatorio && resumo.relatorio !== "–" && <div>
-                    <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Relatório</label>
-                    <span style={{ fontSize: 12, fontWeight: 600,
-                      color: resumo.relatorio === "ENVIADO" ? "#2E7D32" : resumo.relatorio === "NÃO ENVIADO" ? "#C62828" : "#F57F17"
-                    }}>{resumo.relatorio}</span>
-                  </div>}
                 </div>
-              </div>
+              )}
 
               {/* Agenda */}
-              {resumo.agenda && (
+              {!souCampo && resumo.agenda && (
                 <div>
                   <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 4 }}>Agenda</label>
                   <div style={{ fontSize: 13 }}>{resumo.agenda}</div>
@@ -765,7 +840,7 @@ export default function Emergencial() {
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
-                {isGestor && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
+                {(isGestor || souCampo) && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
               </div>
             </div>
           </div>

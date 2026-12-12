@@ -1766,7 +1766,8 @@ export default function Obras({ onObraSelect }) {
                     </span>
                   </div>
                   {obras.map(o=>(
-                    <div key={o.id} className="rdo-card" style={{borderLeft:`3px solid ${o.status==="EM ANDAMENTO"?"#185FA5":o.status==="CONCLUÍDA"?"var(--verde)":"#ccc"}`,marginBottom:6,marginLeft:8}}>
+                    <div key={o.id} className="rdo-card" style={{borderLeft:`3px solid ${o.status==="EM ANDAMENTO"?"#185FA5":o.status==="CONCLUÍDA"?"var(--verde)":"#ccc"}`,marginBottom:6,marginLeft:8,cursor:"pointer"}}
+                      onClick={()=>setResumo(o)}>
                       <div className="rdo-header">
                         <div style={{flex:1,minWidth:0}}>
                           <div style={{fontWeight:600,fontSize:13}}>{o.nome}</div>
@@ -1782,15 +1783,7 @@ export default function Obras({ onObraSelect }) {
                             </div>
                           )}
                         </div>
-                        <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
-                          <span className={`badge ${statusBadge(o.status)}`}>{o.status}</span>
-                          <div style={{display:"flex",gap:3}}>
-                            <button className="btn btn-sm btn-primary" onClick={()=>setModal({obra:o})} title="Abrir">▶</button>
-                            <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setObraAberta(o);setAbaDrawer("ocorrencias");}}>⚠️</button>
-                            <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setObraAberta(o);setAbaDrawer("acompanhamento");}}>📐</button>
-                            <button className="btn btn-sm btn-icon" title="Diário de Obra" onClick={()=>{setObraAberta(o);setAbaDrawer("diario");}}>📓</button>
-                          </div>
-                        </div>
+                        <span className={`badge ${statusBadge(o.status)}`} style={{flexShrink:0}}>{o.status}</span>
                       </div>
                     </div>
                   ))}
@@ -1847,7 +1840,8 @@ export default function Obras({ onObraSelect }) {
                   </div>
                   <div style={{marginLeft:8}}>
                     {obras.sort((a,b)=>(b.conclusaoReal||b.termino||"").localeCompare(a.conclusaoReal||a.termino||"")).map(o=>(
-                      <div key={o.id} className="rdo-card" style={{borderLeft:"3px solid var(--verde)",marginBottom:6}}>
+                      <div key={o.id} className="rdo-card" style={{borderLeft:"3px solid var(--verde)",marginBottom:6,cursor:"pointer"}}
+                        onClick={()=>setResumo(o)}>
                         <div className="rdo-header">
                           <div style={{flex:1,minWidth:0}}>
                             <div style={{fontWeight:600,fontSize:13}}>{o.nome}</div>
@@ -1857,11 +1851,7 @@ export default function Obras({ onObraSelect }) {
                               {(o.conclusaoReal||o.termino)&&<span>✓ {fmtDate(o.conclusaoReal||o.termino)}</span>}
                             </div>
                           </div>
-                          <div style={{display:"flex",gap:3,flexShrink:0}}>
-                            <span className="badge badge-green" style={{fontSize:10}}>CONCLUÍDA</span>
-                            <button className="btn btn-sm btn-icon" onClick={()=>setModal({obra:o})}>✏️</button>
-                            <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setObraAberta(o);setAbaDrawer("diario");}}>📓</button>
-                          </div>
+                          <span className="badge badge-green" style={{fontSize:10,flexShrink:0}}>CONCLUÍDA</span>
                         </div>
                       </div>
                     ))}
@@ -1904,7 +1894,8 @@ export default function Obras({ onObraSelect }) {
                   <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.responsavelNome||"–"}</div>
                 </div>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+              {/* Tipo / Datas — oculto para campo */}
+              {!souCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Tipo</label>
                   <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.tipo||"–"}</div>
@@ -1919,8 +1910,9 @@ export default function Obras({ onObraSelect }) {
                     {fmtDate(resumo.conclusaoReal||resumo.termino)||"–"}
                   </div>
                 </div>
-              </div>
-              {(resumo.progresso||0)>0&&(
+              </div>}
+              {/* Progresso — oculto para campo */}
+              {!souCampo&&(resumo.progresso||0)>0&&(
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:6}}>Progresso</label>
                   <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -1946,7 +1938,8 @@ export default function Obras({ onObraSelect }) {
                   </div>
                 );
               })()}
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+              {/* Orçamento / Relatório — oculto para campo */}
+              {!souCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Orçamento</label>
                   <span className={`badge ${resumo.orcamentoEnviado==="SIM"?"badge-green":resumo.orcamentoEnviado==="PENDENTE"?"badge-amber":"badge-red"}`}>{resumo.orcamentoEnviado||"NÃO"}</span>
@@ -1955,7 +1948,7 @@ export default function Obras({ onObraSelect }) {
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Relatório</label>
                   <span className={`badge ${resumo.relatorioEnviado==="SIM"?"badge-green":"badge-red"}`}>{resumo.relatorioEnviado||"NÃO"}</span>
                 </div>
-              </div>
+              </div>}
               {resumo.descricao&&(
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Descrição</label>

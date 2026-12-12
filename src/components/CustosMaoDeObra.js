@@ -86,7 +86,8 @@ function calcDia(pares, isoDate) {
 
 /** Conta diárias de viagem: SAÍDA>100km → ENTRADA>100km (≥6h depois) = 1 diária */
 function calcViagem(pontos) {
-  const sorted=[...pontos].sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
+  const tsStr = v => typeof v === "string" ? v : (v?.toMillis?.() ?? 0).toString();
+  const sorted=[...pontos].sort((a,b)=>tsStr(a.timestamp).localeCompare(tsStr(b.timestamp)));
   let dias=0;
   for(let i=0;i<sorted.length-1;i++) {
     const p=sorted[i], nx=sorted[i+1];
@@ -170,7 +171,8 @@ function CardMaoDeObra({ demandaId, demandaTipo="obra", equipeIds, funcionarios,
 
       let nMs=0,e50Ms=0,e100Ms=0,notMs=0;
       for(const [day,pts] of Object.entries(ud.dias)){
-        const pares=pararPontos([...pts].sort((a,b)=>a.timestamp.localeCompare(b.timestamp)));
+        const tsStr2 = v => typeof v === "string" ? v : (v?.toMillis?.() ?? 0).toString();
+        const pares=pararPontos([...pts].sort((a,b)=>tsStr2(a.timestamp).localeCompare(tsStr2(b.timestamp))));
         const r=calcDia(pares,day);
         nMs+=r.normalMs; e50Ms+=r.e50Ms; e100Ms+=r.e100Ms; notMs+=r.notMs;
       }
