@@ -35,6 +35,64 @@ function toISO(date) {
   return date.toISOString().split("T")[0];
 }
 
+// Campo de busca de demanda com digitação
+function DemandaBusca({ demandas, value, onChange }) {
+  const [busca, setBusca] = useState("");
+  const [aberto, setAberto] = useState(false);
+
+  const label = (d) => {
+    const ot = d.salesforceId||d.otNumero||"";
+    const ag = d.cliente||d.nome||d.titulo||"";
+    return ot ? `${ot} — ${ag}` : ag;
+  };
+
+  const selecionado = demandas.find(d=>d.id===value);
+  const textoCampo = aberto ? busca : (selecionado ? label(selecionado) : "");
+
+  const filtradas = useMemo(()=>{
+    if(!busca.trim()) return demandas.slice(0,100);
+    const q = busca.toLowerCase();
+    return demandas.filter(d=>label(d).toLowerCase().includes(q)).slice(0,100);
+  },[busca,demandas]); // eslint-disable-line
+
+  function selecionar(d) {
+    onChange(d.id);
+    setBusca("");
+    setAberto(false);
+  }
+
+  return (
+    <div style={{position:"relative"}}>
+      <input
+        type="text"
+        value={textoCampo}
+        placeholder="Digite OT ou nome da agência..."
+        onFocus={()=>{setBusca("");setAberto(true);}}
+        onBlur={()=>setTimeout(()=>setAberto(false),150)}
+        onChange={e=>{setBusca(e.target.value);setAberto(true);}}
+        style={{width:"100%"}}
+      />
+      {aberto && filtradas.length>0 && (
+        <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:999,
+          background:"#fff",border:"1px solid #ddd",borderRadius:6,boxShadow:"0 4px 16px rgba(0,0,0,.12)",
+          maxHeight:220,overflowY:"auto"}}>
+          {filtradas.map(d=>(
+            <div key={d.id}
+              onMouseDown={()=>selecionar(d)}
+              style={{padding:"8px 12px",cursor:"pointer",fontSize:13,
+                background:d.id===value?"var(--afine-yellow-lt)":"transparent",
+                borderBottom:"1px solid #f0f0f0"}}
+              onMouseEnter={e=>e.currentTarget.style.background="#f8f8f8"}
+              onMouseLeave={e=>e.currentTarget.style.background=d.id===value?"var(--afine-yellow-lt)":"transparent"}>
+              {label(d)}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Modal de criar/editar agendamento
 function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
   const { obras, manutencoes, funcionarios, criarAgendamento, atualizarAgendamento, funcOcupado } = useAgenda();
@@ -128,10 +186,10 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
             </div>
           ) : (
             <div className="form-group"><label className="required">Demanda</label>
-              <select value={form.demandaId} onChange={e=>handleDemanda(e.target.value)}>
-                <option value="">Selecione...</option>
-                {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
-              </select>
+              <DemandaBusca
+                demandas={demandas}
+                value={form.demandaId}
+                onChange={handleDemanda}/>
             </div>
           )}
           <div className="form-group"><label className="required">Data início</label>
