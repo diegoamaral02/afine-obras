@@ -427,7 +427,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       {/* PASSO 5 — TERMO DE CHAVES */}
       {passo === 5 && (
         <TermoChaves
-          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"" }}
+          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"", tipoServico: form.sintoma||"" }}
           onSalvar={v => { set("termoChaves", v); }}
           onCancelar={() => {}}
         />

@@ -9,7 +9,7 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
   const [form, setForm] = useState({
     projeto: obra?.nome || "",
     processo: obra?.contrato || "",
-    tipoServico: "",
+    tipoServico: obra?.tipoServico || "",
     agencia: obra?.agenciaNome || "",
     agenciaNumero: obra?.agenciaNumero || "",
     municipio: obra?.cidade || "",
@@ -68,14 +68,7 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div>
             <label style={{ fontSize: 12, fontWeight: 600 }}>Tipo de Serviço</label>
-            <select className="form-control" value={form.tipoServico} onChange={e => set("tipoServico", e.target.value)}>
-              <option value="">Selecione...</option>
-              <option>Alteração de Layout</option>
-              <option>Projeto estratégico</option>
-              <option>Descaracterização de imóveis</option>
-              <option>Devolução de imóveis</option>
-              <option>Devolução de imóveis - BSP</option>
-            </select>
+            <input className="form-control" value={form.tipoServico} onChange={e => set("tipoServico", e.target.value)} placeholder="Ex: Emergencial, Manutenção, Obra..." />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
