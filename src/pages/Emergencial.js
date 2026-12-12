@@ -623,6 +623,21 @@ export default function Emergencial() {
         </div>
       )}
 
+      {/* Confirmação de exclusão */}
+      {excluindo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1300,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+          <div style={{background:"#fff",borderRadius:10,padding:28,maxWidth:380,width:"100%",textAlign:"center",boxShadow:"0 12px 48px rgba(0,0,0,.3)"}}>
+            <div style={{fontSize:36,marginBottom:10}}>🗑️</div>
+            <div style={{fontWeight:700,fontSize:16,marginBottom:8}}>Excluir emergencial?</div>
+            <div style={{fontSize:13,color:"#7A7A7A",marginBottom:20}}>Esta ação não pode ser desfeita.</div>
+            <div style={{display:"flex",gap:10,justifyContent:"center"}}>
+              <button className="btn" onClick={()=>setExcluindo(null)}>Cancelar</button>
+              <button className="btn btn-danger" onClick={()=>excluir(excluindo, items.find(i=>i.id===excluindo)?.processo)}>Excluir</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal de edição */}
       {modal && (
         <EmergencialModal
