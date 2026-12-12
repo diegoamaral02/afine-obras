@@ -173,7 +173,6 @@ function AlocarModal({ ferramenta, obras, manutencoes, emergenciais, equipe, onC
     const q = buscaDestino.toLowerCase().trim();
     if (!q) return listaDestino.slice(0, 60);
     return listaDestino.filter(o => labelDestino(o).toLowerCase().includes(q)).slice(0, 60);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listaDestino, buscaDestino, form.tipoDestino]);
 
   function onDestinoChange(id) {
