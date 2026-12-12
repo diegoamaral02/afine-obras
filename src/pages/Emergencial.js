@@ -122,6 +122,23 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     return lista;
   }, [clientes]);
 
+  // Auto-preenche endereço na edição quando o registro antigo não tinha os campos
+  useEffect(() => {
+    if (!isEdicao || todasAgencias.length === 0) return;
+    if (form.endCidade || form.endereco) return; // já preenchido
+    const primeiraId = (form.agencias||[])[0]?.agenciaId;
+    if (!primeiraId) return;
+    const ag = todasAgencias.find(a => a.agenciaId === primeiraId);
+    if (!ag) return;
+    setForm(p => ({
+      ...p,
+      endereco:  p.endereco  || ag.endereco  || "",
+      endNumero: p.endNumero || ag.endNumero || "",
+      endCidade: p.endCidade || ag.endCidade || "",
+      endUf:     p.endUf     || ag.endUf     || "",
+    }));
+  }, [todasAgencias]); // eslint-disable-line
+
   const agsFiltradas = useMemo(() => {
     let lista = todasAgencias;
     if (clienteFiltro) lista = lista.filter(a => a.clienteId === clienteFiltro);
