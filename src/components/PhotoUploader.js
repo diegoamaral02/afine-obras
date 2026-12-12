@@ -300,6 +300,50 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
   const ok     = MIN === 0 || count >= MIN;
   const faltam = Math.max(0, MIN - count);
 
+  // Agrupa fotos por dia (usa addedAt ou fallback para "Sem data")
+  const grupos = fotos.reduce((acc, foto, idx) => {
+    const dia = foto.addedAt
+      ? new Date(foto.addedAt).toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" })
+      : "Sem data";
+    if (!acc[dia]) acc[dia] = [];
+    acc[dia].push({ foto, idx });
+    return acc;
+  }, {});
+  const diasOrdenados = Object.keys(grupos);
+
+  function renderThumb(foto, idx) {
+    return (
+      <div key={idx} className="photo-thumb">
+        <img src={foto.url || foto.base64} alt={foto.caption || "foto"}
+          onClick={() => setLightbox(idx)} style={{ cursor:"zoom-in" }} />
+        <button onClick={() => setLightbox(idx)}
+          style={{ position:"absolute", top:4, right: onChange ? 28 : 4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 6px", fontSize:11, color:"#fff", cursor:"pointer" }}
+          title="Ver em tela cheia">⛶</button>
+        {onChange && <button className="photo-del" onClick={() => remover(idx)}>×</button>}
+        {foto.gps && (
+          <button onClick={() => abrirMapa(foto.gps)}
+            style={{ position:"absolute", top:4, left:4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 5px", fontSize:9, color:"#F5C800", cursor:"pointer" }}
+            title={`GPS: ${foto.gps.lat.toFixed(5)}, ${foto.gps.lng.toFixed(5)} (±${foto.gps.acc}m)`}>
+            📍
+          </button>
+        )}
+        {onChange && (editIdx === idx ? (
+          <div style={{ position:"absolute", bottom:0, left:0, right:0, background:"rgba(0,0,0,.85)", padding:4 }}>
+            <input autoFocus defaultValue={foto.caption}
+              onBlur={e => salvarCaption(idx, e.target.value)}
+              onKeyDown={e => e.key === "Enter" && salvarCaption(idx, e.target.value)}
+              style={{ width:"100%", fontSize:10, padding:"2px 4px", borderRadius:3, border:"none" }} />
+          </div>
+        ) : (
+          <div className="photo-caption" onClick={() => setEditIdx(idx)}
+            style={{ cursor:"text", color: foto.caption ? "#fff" : "rgba(255,255,255,.5)" }}>
+            {foto.caption || "+ descrição"}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:8 }}>
@@ -328,46 +372,26 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         </div>
       )}
 
-      <div className="photo-grid">
-        {fotos.map((foto, idx) => (
-          <div key={idx} className="photo-thumb">
-            {/* compatível com fotos antigas (base64) e novas (url do Storage) */}
-            <img src={foto.url || foto.base64} alt={foto.caption || "foto"}
-              onClick={() => setLightbox(idx)}
-              style={{ cursor:"zoom-in" }} />
-
-            {/* botão expandir */}
-            <button onClick={() => setLightbox(idx)}
-              style={{ position:"absolute", top:4, right: onChange ? 28 : 4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 6px", fontSize:11, color:"#fff", cursor:"pointer" }}
-              title="Ver em tela cheia">⛶</button>
-
-            {onChange && <button className="photo-del" onClick={() => remover(idx)}>×</button>}
-
-            {foto.gps && (
-              <button onClick={() => abrirMapa(foto.gps)}
-                style={{ position:"absolute", top:4, left:4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 5px", fontSize:9, color:"#F5C800", cursor:"pointer" }}
-                title={`GPS: ${foto.gps.lat.toFixed(5)}, ${foto.gps.lng.toFixed(5)} (±${foto.gps.acc}m)`}>
-                📍
-              </button>
-            )}
-
-            {onChange && (editIdx === idx ? (
-              <div style={{ position:"absolute", bottom:0, left:0, right:0, background:"rgba(0,0,0,.85)", padding:4 }}>
-                <input autoFocus defaultValue={foto.caption}
-                  onBlur={e => salvarCaption(idx, e.target.value)}
-                  onKeyDown={e => e.key === "Enter" && salvarCaption(idx, e.target.value)}
-                  style={{ width:"100%", fontSize:10, padding:"2px 4px", borderRadius:3, border:"none" }} />
-              </div>
-            ) : (
-              <div className="photo-caption" onClick={() => setEditIdx(idx)}
-                style={{ cursor:"text", color: foto.caption ? "#fff" : "rgba(255,255,255,.5)" }}>
-                {foto.caption || "+ descrição"}
-              </div>
-            ))}
+      {/* Fotos agrupadas por dia */}
+      {diasOrdenados.map(dia => (
+        <div key={dia} style={{ marginBottom:16 }}>
+          <div style={{
+            display:"flex", alignItems:"center", gap:8, marginBottom:8,
+            fontSize:11, fontWeight:700, color:"#555", textTransform:"capitalize",
+          }}>
+            <span style={{ flex:1, height:1, background:"#ddd" }} />
+            📅 {dia} · {grupos[dia].length} foto{grupos[dia].length !== 1 ? "s" : ""}
+            <span style={{ flex:1, height:1, background:"#ddd" }} />
           </div>
-        ))}
+          <div className="photo-grid">
+            {grupos[dia].map(({ foto, idx }) => renderThumb(foto, idx))}
+          </div>
+        </div>
+      ))}
 
-        {onChange && (
+      {/* Botões de adicionar (sempre no final) */}
+      {onChange && (
+        <div className="photo-grid">
           <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
             <button className="photo-add" onClick={() => cameraRef.current.click()} disabled={loading}
               style={{ flex:1, borderColor:"var(--afine-yellow-dk)", color:"var(--afine-yellow-dk)" }}>
@@ -377,8 +401,8 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
               {loading ? <span style={{ fontSize:11 }}>...</span> : <><span style={{ fontSize:18 }}>🖼️</span><span style={{ fontSize:10 }}>Galeria</span></>}
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {onChange && <>
         <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
