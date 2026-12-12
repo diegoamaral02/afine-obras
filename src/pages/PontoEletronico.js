@@ -160,18 +160,37 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoj
   const totalHoje = msToHorasStr(totalMsFromPares(pares));
   const parAberto = pares.find(p => !p.saida);
 
-  // Opções de vínculo
-  const opcoesVinculo =
-    vinculoTipo === "obra"
-      ? obras.map(o => ({ id: o.id, nome: o.nome + (o.cliente ? ` — ${o.cliente}` : "") }))
-      : vinculoTipo === "manutencao"
-      ? manutencoes.map(m => ({ id: m.id, nome: m.titulo + (m.clienteNome ? ` — ${m.clienteNome}` : "") }))
-      : [];
+  // Opções de vínculo — campo/empreiteiro/terceiro só vê demandas alocadas para si
+  const uid = currentUser?.uid;
+  const opcoesVinculo = (() => {
+    if (vinculoTipo === "obra") {
+      const lista = ehCampo ? obras.filter(o => (o.equipeIds||[]).includes(uid)) : obras;
+      return lista.map(o => ({ id: o.id, nome: o.nome + (o.cliente ? ` — ${o.cliente}` : "") }));
+    }
+    if (vinculoTipo === "manutencao") {
+      const lista = ehCampo ? manutencoes.filter(m => (m.alocadoIds||[]).includes(uid)) : manutencoes;
+      return lista.map(m => {
+        const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
+        const ag = m.agenciaNome || m.agencia || "";
+        const label = [ot, ag].filter(Boolean).join(" — ") || m.titulo || "";
+        return { id: m.id, nome: label };
+      });
+    }
+    if (vinculoTipo === "emergencial") {
+      const lista = ehCampo ? emergenciais.filter(e => (e.alocadoIds||[]).includes(uid)) : emergenciais;
+      return lista.map(e => {
+        const ag = e.agencias?.[0]?.agenciaNome || "";
+        const label = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || "";
+        return { id: e.id, nome: label };
+      });
+    }
+    return [];
+  })();
 
   async function handleRegistrar() {
     if (!podeRegistrar) { addToast("Bata a entrada antes de registrar saída.", "error"); return; }
-    if ((vinculoTipo === "obra" || vinculoTipo === "manutencao") && !vinculoId) {
-      addToast("Selecione a obra ou manutenção.", "error"); return;
+    if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
+      addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
     }
     setSalvando(true);
     try {
@@ -182,7 +201,17 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoj
         vinculoNome = o ? o.nome : vinculoId;
       } else if (vinculoTipo === "manutencao") {
         const m = manutencoes.find(x => x.id === vinculoId);
-        vinculoNome = m ? m.titulo : vinculoId;
+        if (m) {
+          const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
+          const ag = m.agenciaNome || m.agencia || "";
+          vinculoNome = [ot, ag].filter(Boolean).join(" — ") || m.titulo || vinculoId;
+        } else { vinculoNome = vinculoId; }
+      } else if (vinculoTipo === "emergencial") {
+        const e = emergenciais.find(x => x.id === vinculoId);
+        if (e) {
+          const ag = e.agencias?.[0]?.agenciaNome || "";
+          vinculoNome = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || vinculoId;
+        } else { vinculoNome = vinculoId; }
       }
       const payload = {
         usuarioId: currentUser.uid,
@@ -273,6 +302,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoj
             { v: "escritorio", label: "🏢 Escritório" },
             { v: "obra", label: "🏗️ Obra" },
             { v: "manutencao", label: "🔧 Manutenção" },
+            { v: "emergencial", label: "⚡ Emergencial" },
           ].map(({ v, label }) => (
             <button
               key={v}
@@ -286,7 +316,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, pontosHoj
 
         {vinculoTipo !== "escritorio" && (
           <div className="form-group" style={{ marginBottom: 14, textAlign: "left" }}>
-            <label>{vinculoTipo === "obra" ? "Obra" : "Manutenção"}</label>
+            <label>{vinculoTipo === "obra" ? "Obra" : vinculoTipo === "manutencao" ? "Manutenção" : "Emergencial"}</label>
             <select value={vinculoId} onChange={e => setVinculoId(e.target.value)}>
               <option value="">Selecione...</option>
               {opcoesVinculo.map(o => (
@@ -1027,6 +1057,7 @@ export default function PontoEletronico() {
   const [abaAtiva, setAbaAtiva] = useState("registrar");
   const [obras, setObras] = useState([]);
   const [manutencoes, setManutencoes] = useState([]);
+  const [emergenciais, setEmergenciais] = useState([]);
   const [pontosHoje, setPontosHoje] = useState([]);
   const [indicesPendentes, setIndicesPendentes] = useState(false);
 
@@ -1049,6 +1080,15 @@ export default function PontoEletronico() {
     const q = query(collection(db, "manutencoes"), where("status", "in", ["ABERTA", "EM ANDAMENTO"]));
     const unsub = onSnapshot(q, snap => {
       setManutencoes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    });
+    return unsub;
+  }, []);
+
+  // Carrega emergenciais ativos
+  useEffect(() => {
+    const q = query(collection(db, "emergenciais"), where("status", "in", ["ABERTA", "EM ANDAMENTO"]));
+    const unsub = onSnapshot(q, snap => {
+      setEmergenciais(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
     return unsub;
   }, []);
