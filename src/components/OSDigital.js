@@ -23,11 +23,11 @@ const EPIS_LISTA = [
   "Máscara PFF2","Óculos de proteção","Cinto de segurança tipo paraquedista","Botina de segurança",
 ];
 
-export default function OSDigital({ manutencao, descritivos, descExtra, funcionario, loja, otTicket, onSalvar, onFechar }) {
+export default function OSDigital({ manutencao, descritivos, descExtra, servicoInicial, funcionario, loja, otTicket, onSalvar, onFechar }) {
   const lista = manutencao ? SERVICOS_MANUT : SERVICOS_OBRA;
   // Pré-seleciona os descritivos vindos da manutenção
   const [servicosSel,    setServicosSel]    = useState(descritivos && descritivos.length > 0 ? [...descritivos] : []);
-  const [servicoCustom,  setServicoCustom]  = useState("");
+  const [servicoCustom,  setServicoCustom]  = useState(servicoInicial || "");
   const [descricaoExtra, setDescricaoExtra] = useState(descExtra || "");
   const [epis,           setEpis]           = useState([]);
   const [assinPrestador, setAssinPrestador] = useState(null);

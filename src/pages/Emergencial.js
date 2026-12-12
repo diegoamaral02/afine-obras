@@ -449,7 +449,8 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
               <OSDigital
                 manutencao={true}
                 descritivos={[]}
-                descExtra={[form.sintoma, form.observacao].filter(Boolean).join("\n")}
+                servicoInicial={form.sintoma || ""}
+                descExtra={form.observacao || ""}
                 funcionario={{ nome: nomeUser, funcao: userProfile?.departamento || "" }}
                 loja={(form.agencias || [])[0]?.agenciaNome || ""}
                 otTicket={form.processo || ""}
