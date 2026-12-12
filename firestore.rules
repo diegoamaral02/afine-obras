@@ -35,7 +35,7 @@ service cloud.firestore {
 
     // ── Usuários ─────────────────────────────────────────────────
     match /usuarios/{id} {
-      allow read:   if isAuth() && (uid() == id || isGestor());
+      allow read:   if isAuth() && (uid() == id || isEncarregado());
       allow create: if isGestor();
       allow update: if isAuth() && (uid() == id || isGestor());
       allow delete: if isGestor();
