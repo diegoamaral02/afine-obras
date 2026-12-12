@@ -1731,16 +1731,22 @@ export default function Manutencao({ obraAtual }) {
               </div>
 
               {/* Endereço */}
-              {(resumo.logradouro||resumo.enderecoCompleto)&&(
-                <div className="form-group" style={{margin:0}}>
-                  <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Endereço</label>
-                  <div style={{fontSize:13,color:"#1a1a1a"}}>
-                    {resumo.logradouro
-                      ? `${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`
-                      : resumo.enderecoCompleto}
+              {(resumo.logradouro||resumo.enderecoCompleto)&&(()=>{
+                const endTexto = resumo.logradouro
+                  ? `${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`
+                  : resumo.enderecoCompleto;
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endTexto)}`;
+                return (
+                  <div className="form-group" style={{margin:0}}>
+                    <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Endereço</label>
+                    <div style={{fontSize:13,color:"#1a1a1a"}}>{endTexto}</div>
+                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                      style={{fontSize:12,color:"#185FA5",textDecoration:"none",display:"inline-flex",alignItems:"center",gap:4,marginTop:4}}>
+                      🗺️ Abrir navegação
+                    </a>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* SLA */}
               {(resumo.slaAtendimento||resumo.slaConclusao)&&(
