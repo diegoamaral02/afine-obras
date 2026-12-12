@@ -327,33 +327,71 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, emergenciais,
             ))}
           </div>
           {!form.vinculoTipo && <div style={{fontSize:11,color:"var(--vermelho)"}}>Escolha uma opção — campo obrigatório.</div>}
-          {form.vinculoTipo==="obra" && (
-            <select value={form.obraId} onChange={e=>handleObra(e.target.value)}>
-              <option value="">Selecione a obra...</option>
-              {obras.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
-            </select>
-          )}
-          {form.vinculoTipo==="manutencao" && (
-            <select value={form.manutencaoId} onChange={e=>handleManutencao(e.target.value)}>
-              <option value="">Selecione a manutenção...</option>
-              {manutencoes.map(m=>{
-                const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
-                const ag = m.agenciaNome || m.agencia || "";
-                const label = [ot, ag].filter(Boolean).join(" — ") || m.titulo || "";
-                return <option key={m.id} value={m.id}>{label}</option>;
-              })}
-            </select>
-          )}
-          {form.vinculoTipo==="emergencial" && (
-            <select value={form.emergencialId} onChange={e=>handleEmergencial(e.target.value)}>
-              <option value="">Selecione o emergencial...</option>
-              {(emergenciais||[]).map(e=>{
-                const ag = e.agencias?.[0]?.agenciaNome || "";
-                const label = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || "";
-                return <option key={e.id} value={e.id}>{label}</option>;
-              })}
-            </select>
-          )}
+          {form.vinculoTipo==="obra" && (() => {
+            const CONCLUIDOS = ["CONCLUÍDA","CANCELADA"];
+            const uid = currentUser?.uid;
+            const listaObras = isCampoUser
+              ? obras.filter(o => !CONCLUIDOS.includes(o.status) && (o.equipeIds||[]).includes(uid))
+              : obras.filter(o => !CONCLUIDOS.includes(o.status));
+            return isCampoUser ? (
+              <select value={form.obraId} onChange={e=>handleObra(e.target.value)}>
+                <option value="">Selecione a obra...</option>
+                {listaObras.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
+              </select>
+            ) : (
+              <>
+                <input value={form.obraNome} onChange={e=>{set("obraNome",e.target.value);set("obraId","");}}
+                  placeholder="Digite o nome da obra..." list="obras-list"/>
+                <datalist id="obras-list">
+                  {listaObras.map(o=><option key={o.id} value={o.nome}/>)}
+                </datalist>
+              </>
+            );
+          })()}
+          {form.vinculoTipo==="manutencao" && (() => {
+            const CONCLUIDOS = ["CONCLUÍDA","CANCELADA"];
+            const uid = currentUser?.uid;
+            const listaManut = isCampoUser
+              ? manutencoes.filter(m => !CONCLUIDOS.includes(m.status) && (m.alocadoIds||[]).includes(uid))
+              : manutencoes.filter(m => !CONCLUIDOS.includes(m.status));
+            const getLabel = m => { const ot=m.numeroOT||(m.semOT?"S/OT":""); const ag=m.agenciaNome||m.agencia||""; return [ot,ag].filter(Boolean).join(" — ")||m.titulo||""; };
+            return isCampoUser ? (
+              <select value={form.manutencaoId} onChange={e=>handleManutencao(e.target.value)}>
+                <option value="">Selecione a manutenção...</option>
+                {listaManut.map(m=><option key={m.id} value={m.id}>{getLabel(m)}</option>)}
+              </select>
+            ) : (
+              <>
+                <input value={form.manutencaoTitulo} onChange={e=>{set("manutencaoTitulo",e.target.value);set("manutencaoId","");}}
+                  placeholder="Digite OT ou agência..." list="manut-list"/>
+                <datalist id="manut-list">
+                  {listaManut.map(m=><option key={m.id} value={getLabel(m)}/>)}
+                </datalist>
+              </>
+            );
+          })()}
+          {form.vinculoTipo==="emergencial" && (() => {
+            const CONCLUIDOS = ["CONCLUÍDA","CANCELADA"];
+            const uid = currentUser?.uid;
+            const listaEmerg = isCampoUser
+              ? (emergenciais||[]).filter(e => !CONCLUIDOS.includes(e.status) && (e.alocadoIds||[]).includes(uid))
+              : (emergenciais||[]).filter(e => !CONCLUIDOS.includes(e.status));
+            const getLabel = e => { const ag=e.agencias?.[0]?.agenciaNome||""; return [e.processo,ag].filter(Boolean).join(" — ")||e.sintoma||""; };
+            return isCampoUser ? (
+              <select value={form.emergencialId} onChange={e=>handleEmergencial(e.target.value)}>
+                <option value="">Selecione o emergencial...</option>
+                {listaEmerg.map(e=><option key={e.id} value={e.id}>{getLabel(e)}</option>)}
+              </select>
+            ) : (
+              <>
+                <input value={form.emergencialLabel} onChange={e=>{set("emergencialLabel",e.target.value);set("emergencialId","");}}
+                  placeholder="Digite processo ou agência..." list="emerg-list"/>
+                <datalist id="emerg-list">
+                  {listaEmerg.map(e=><option key={e.id} value={getLabel(e)}/>)}
+                </datalist>
+              </>
+            );
+          })()}
         </div>
 
         {/* KM + foto do painel — obrigatório para Gasolina */}
