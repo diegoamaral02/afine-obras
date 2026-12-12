@@ -1136,6 +1136,7 @@ export default function Manutencao({ obraAtual }) {
   const [aba,          setAba]          = useState("minhas");
   const [clienteExpandido, setClienteExpandido] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
+  const [resumo, setResumo] = useState(null); // modal de resumo rápido
   const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
@@ -1389,7 +1390,7 @@ export default function Manutencao({ obraAtual }) {
                     const atrasada = m.dataPrevista && m.dataPrevista < hoje && !["CONCLUÍDA","CANCELADA"].includes(m.status);
                     const aguardandoOrc = m.orcamentoEnviado === "NÃO" || (!m.orcamentoEnviado && !m.valorOrcamento);
                     return (
-                    <tr key={m.id} style={{background:atrasada?"rgba(198,40,40,.04)":""}}>
+                    <tr key={m.id} onClick={()=>setResumo(m)} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
                       <td>
                         {/* OT = numero do caso Salesforce ou OT interno */}
                         <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroCaso||m.numeroOT||"–"}</span>
@@ -1415,7 +1416,7 @@ export default function Manutencao({ obraAtual }) {
                           ? <span style={{fontSize:10,background:"#FFF3E0",color:"#E65100",padding:"2px 6px",borderRadius:8,fontWeight:600}}>Sim</span>
                           : <span style={{fontSize:10,color:"#7A7A7A"}}>Não</span>}
                       </td>
-                      <td style={{whiteSpace:"nowrap"}}>
+                      <td style={{whiteSpace:"nowrap"}} onClick={e=>e.stopPropagation()}>
                         <button className="btn btn-sm btn-icon" onClick={()=>setModal({manut:m})}>✏️</button>
                         {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11,marginLeft:3}}>📄</button>}
                         {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:m.id,nome:m.titulo})} style={{color:"var(--vermelho)",marginLeft:3}}>🗑️</button>}
@@ -1608,6 +1609,91 @@ export default function Manutencao({ obraAtual }) {
               ))}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Modal de Resumo Rápido ──────────────────────────── */}
+      {resumo && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:1200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+          onClick={()=>setResumo(null)}>
+          <div style={{background:"var(--bg)",borderRadius:12,width:"100%",maxWidth:620,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 8px 40px rgba(0,0,0,.25)"}}
+            onClick={e=>e.stopPropagation()}>
+            {/* Header */}
+            <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"18px 20px 12px",borderBottom:"1px solid var(--border)"}}>
+              <div>
+                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,letterSpacing:1,textTransform:"uppercase"}}>OT {resumo.numeroCaso||resumo.numeroOT||"–"}</div>
+                <div style={{fontWeight:700,fontSize:16,marginTop:2,lineHeight:1.3}}>{resumo.titulo||resumo.sintoma||"(sem título)"}</div>
+              </div>
+              <div style={{display:"flex",gap:8,flexShrink:0,marginLeft:12}}>
+                <span className={`badge ${statusBadge(resumo.status)}`}>{resumo.status}</span>
+                <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#7A7A7A",lineHeight:1}}>✕</button>
+              </div>
+            </div>
+            {/* Body */}
+            <div style={{padding:"16px 20px",display:"flex",flexDirection:"column",gap:12}}>
+              {/* Agência / Cliente */}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>AGÊNCIA</div>
+                  <div style={{fontSize:13,fontWeight:600}}>{resumo.agencia||resumo.agenciaNome||"–"}</div>
+                  {resumo.clienteNome&&<div style={{fontSize:11,color:"#7A7A7A"}}>{resumo.clienteNome}</div>}
+                </div>
+                <div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>GESTOR AFINE</div>
+                  <div style={{fontSize:13}}>{resumo.responsavelNome||"–"}</div>
+                </div>
+              </div>
+              {/* Sintoma / Descrição */}
+              {resumo.sintoma&&<div>
+                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SINTOMA</div>
+                <div style={{fontSize:13}}>{resumo.sintoma}</div>
+              </div>}
+              {(resumo.descExtra||resumo.descricao)&&<div>
+                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>DESCRIÇÃO</div>
+                <div style={{fontSize:13,lineHeight:1.5,whiteSpace:"pre-wrap",maxHeight:120,overflowY:"auto",background:"var(--bg-alt,#f8f8f8)",padding:"8px 10px",borderRadius:6}}>
+                  {resumo.descExtra||resumo.descricao}
+                </div>
+              </div>}
+              {/* Datas */}
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
+                <div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>ENTRADA</div>
+                  <div style={{fontSize:13}}>{fmtDate(resumo.dataCriacao||resumo.dataAbertura)||"–"}</div>
+                </div>
+                <div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>LIM. 1º ATEND.</div>
+                  <div style={{fontSize:13}}>{fmtDate(resumo.dataLimiteAtendimento)||"–"}</div>
+                </div>
+                <div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>LIM. CONCLUSÃO</div>
+                  <div style={{fontSize:13,color:resumo.dataPrevista&&resumo.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(resumo.status)?"var(--vermelho)":"inherit",fontWeight:resumo.dataPrevista&&resumo.dataPrevista<hoje?"700":"400"}}>
+                    {fmtDate(resumo.dataPrevista)||"–"}
+                  </div>
+                </div>
+              </div>
+              {/* Endereço */}
+              {(resumo.logradouro||resumo.enderecoCompleto)&&<div>
+                <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>ENDEREÇO</div>
+                <div style={{fontSize:13}}>{resumo.logradouro?`${resumo.logradouro}${resumo.numero?`, ${resumo.numero}`:""}${resumo.cidade?` — ${resumo.cidade}`:""} ${resumo.uf||""}`:resumo.enderecoCompleto}</div>
+              </div>}
+              {/* SLA */}
+              {(resumo.slaAtendimento||resumo.slaConclusao)&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                {resumo.slaAtendimento&&<div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SLA ATENDIMENTO</div>
+                  <div style={{fontSize:13}}>{resumo.slaAtendimento}</div>
+                </div>}
+                {resumo.slaConclusao&&<div>
+                  <div style={{fontSize:11,color:"#7A7A7A",fontWeight:600,marginBottom:2}}>SLA CONCLUSÃO</div>
+                  <div style={{fontSize:13}}>{resumo.slaConclusao}</div>
+                </div>}
+              </div>}
+            </div>
+            {/* Footer */}
+            <div style={{padding:"12px 20px",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8}}>
+              <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+              <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
+            </div>
+          </div>
         </div>
       )}
 
