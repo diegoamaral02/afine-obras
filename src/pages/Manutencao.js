@@ -1445,10 +1445,7 @@ export default function Manutencao({ obraAtual }) {
                           ? <span style={{fontSize:10,background:"#FFF3E0",color:"#E65100",padding:"2px 6px",borderRadius:8,fontWeight:600}}>Sim</span>
                           : <span style={{fontSize:10,color:"#7A7A7A"}}>Não</span>}
                       </td>
-                      <td style={{whiteSpace:"nowrap"}} onClick={e=>e.stopPropagation()}>
-                        {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11}}>📄</button>}
-                        {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:m.id,nome:m.titulo})} style={{color:"var(--vermelho)",marginLeft:3}}>🗑️</button>}
-                      </td>
+                      <td/>
                     </tr>
                   )})}
                 </tbody>
@@ -1481,11 +1478,6 @@ export default function Manutencao({ obraAtual }) {
                     {m.osDigital?<span className="badge badge-green" style={{fontSize:10}}>✓ OS</span>:<span className="badge badge-gray" style={{fontSize:10}}>OS Pendente</span>}
                   </div>
                   {m.criadoPorNome&&<div style={{fontSize:11,color:"#aaa"}}>Criado por: {m.criadoPorNome}</div>}
-                  <div className="card-actions">
-                    <button className="btn btn-sm btn-icon" onClick={()=>setModal({manut:m})}>✏️ Editar</button>
-                    {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11}}>📄 OS</button>}
-                    {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>setConfirmarExclusao({id:m.id,nome:m.titulo})} style={{color:"var(--vermelho)"}}>🗑️</button>}
-                  </div>
                 </div>
               ))}
             </div>
@@ -1795,9 +1787,15 @@ export default function Manutencao({ obraAtual }) {
             </div>
 
             {/* Footer */}
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"flex-end",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-              <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
+            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
+              <div style={{display:"flex",gap:6}}>
+                {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}>📄 OS</button>}
+                {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);setConfirmarExclusao({id:resumo.id,nome:resumo.titulo});}} style={{color:"var(--vermelho)"}}>🗑️</button>}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
+              </div>
             </div>
           </div>
         </div>

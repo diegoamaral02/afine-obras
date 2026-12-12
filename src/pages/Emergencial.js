@@ -615,14 +615,7 @@ export default function Emergencial() {
                     {(!it.statusOrc || it.statusOrc === "Pendente") && <span style={{ color: "#aaa", fontSize: 11 }}>Pendente</span>}
                   </td>
                   <td style={{ fontSize: 11 }}>{it.recebimento !== "–" ? it.recebimento : "–"}</td>
-                  <td style={{ whiteSpace: "nowrap" }} onClick={e => e.stopPropagation()}>
-                    {isGestor && <button className="btn btn-sm btn-icon" onClick={() => setModal({ item: it })}>✏️</button>}
-                    {isGestor && (excluindo === it.id
-                      ? <><button className="btn btn-sm" style={{ background: "var(--vermelho)", color: "#fff", fontSize: 11, marginLeft: 4 }} onClick={() => excluir(it.id, it.processo)}>Confirmar</button>
-                        <button className="btn btn-sm" style={{ fontSize: 11, marginLeft: 4 }} onClick={() => setExcluindo(null)}>Cancelar</button></>
-                      : <button className="btn btn-sm btn-icon" style={{ color: "var(--vermelho)", marginLeft: 4 }} onClick={() => setExcluindo(it.id)}>🗑️</button>
-                    )}
-                  </td>
+                  <td/>
                 </tr>
               ))}
             </tbody>
@@ -751,9 +744,14 @@ export default function Emergencial() {
             </div>
 
             {/* Footer */}
-            <div style={{ padding: "12px 20px", borderTop: "1px solid #eee", display: "flex", justifyContent: "flex-end", gap: 8, background: "#fafafa", borderRadius: "0 0 10px 10px" }}>
-              <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
-              {isGestor && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
+            <div style={{ padding: "12px 20px", borderTop: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa", borderRadius: "0 0 10px 10px" }}>
+              <div style={{ display: "flex", gap: 6 }}>
+                {isGestor && <button className="btn btn-sm btn-icon" title="Excluir" style={{ color: "var(--vermelho)" }} onClick={() => { setResumo(null); setExcluindo(resumo.id); }}>🗑️</button>}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
+                {isGestor && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
+              </div>
             </div>
           </div>
         </div>
