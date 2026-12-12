@@ -469,8 +469,10 @@ function HistoricoModal({ ferramenta, onClose }) {
 
 // ─── Componente principal ────────────────────────────────────────────────────
 export default function Ferramentas() {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const isFiscal = getDepartamentoEfetivo(userProfile) === "fiscal";
+  const dep = userProfile?.departamento || userProfile?.perfil || "";
+  const souCampo = ["campo","empreiteiro","terceiro"].includes(dep);
 
   const [ferramentas, setFerramentas] = useState([]);
   const [obras, setObras]             = useState([]);
@@ -527,18 +529,20 @@ export default function Ferramentas() {
 
   const lista = useMemo(()=>{
     return ferramentas.filter(f=>{
+      if (souCampo && f.alocacaoAtual?.responsavelId !== currentUser?.uid) return false;
       if (busca && !f.nome.toLowerCase().includes(busca.toLowerCase()) && !f.codigo?.toLowerCase().includes(busca.toLowerCase())) return false;
       const status = farol(f);
       if (filtroStatus !== "todos" && status !== filtroStatus) return false;
       if (filtroCategoria && f.categoria !== filtroCategoria) return false;
       return true;
     });
-  },[ferramentas, busca, filtroStatus, filtroCategoria]);
+  },[ferramentas, busca, filtroStatus, filtroCategoria, souCampo, currentUser]);
 
   // contadores para o painel de faróis
   const contadores = useMemo(()=>{
     const c = {disponivel:0,alocada:0,proxima:0,vencida:0,manutencao:0};
-    ferramentas.forEach(f=>{ const s=farol(f); if(c[s]!==undefined) c[s]++; });
+    const base = souCampo ? ferramentas.filter(f=>f.alocacaoAtual?.responsavelId===currentUser?.uid) : ferramentas;
+    base.forEach(f=>{ const s=farol(f); if(c[s]!==undefined) c[s]++; });
     return c;
   },[ferramentas]);
 
