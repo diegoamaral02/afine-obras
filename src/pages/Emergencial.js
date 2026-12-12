@@ -636,13 +636,13 @@ export default function Emergencial() {
   useEffect(() => onSnapshot(collection(db, "emergenciais"), snap => {
     setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     setLoading(false);
-  }), []);
+  }, () => setLoading(false)), []);
 
   useEffect(() => onSnapshot(collection(db, "clientes"), snap =>
-    setClientes(snap.docs.map(d => ({ id: d.id, ...d.data() })))), []);
+    setClientes(snap.docs.map(d => ({ id: d.id, ...d.data() }))), () => {}), []);
 
   useEffect(() => onSnapshot(collection(db, "usuarios"), snap =>
-    setFuncionarios(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.status || f.status === "ATIVO"))), []);
+    setFuncionarios(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.status || f.status === "ATIVO")), () => {}), []);
 
   // Para campo/empreiteiro/terceiro: só exibe emergenciais onde estão alocados
   const itemsVisiveis = useMemo(() => {
