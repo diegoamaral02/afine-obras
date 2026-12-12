@@ -221,8 +221,7 @@ const CAMPOS = [
 const SUGESTOES = {
   // "Número da ordem de trabalho" é a OT/caso do Salesforce
   salesforceId:          ["número da ordem de trabalho", "numero da ordem de trabalho", "número do caso", "numero do caso", "case number", "case_number", "casenumber", "sf_id", "salesforce_id"],
-  // Nesta planilha o título é o sintoma
-  titulo:                ["sintoma", "assunto", "subject", "case subject", "titulo", "título", "summary"],
+  titulo:                ["assunto", "subject", "case subject", "titulo", "título", "summary"],
   // "Conta: Nome da conta" é o cliente
   cliente:               ["conta: nome da conta", "nome da conta", "account name", "account_name", "cliente", "client", "empresa", "conta"],
   status:                ["status", "case_status", "case status"],

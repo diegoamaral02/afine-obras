@@ -1377,7 +1377,7 @@ export default function Manutencao({ obraAtual }) {
                   <th style={{minWidth:120}}>Sintoma</th>
                   <th style={{minWidth:100}}>Status</th>
                   <th style={{minWidth:90}}>Entrada</th>
-                  <th style={{minWidth:100}}>1º Atendimento</th>
+                  <th style={{minWidth:140}}>Data Limite 1º Atend.</th>
                   <th style={{minWidth:100}}>Limite Conclusão</th>
                   <th style={{minWidth:120}}>Gestor Afine</th>
                   <th style={{minWidth:90,textAlign:"right"}}>Valor Orç.</th>
