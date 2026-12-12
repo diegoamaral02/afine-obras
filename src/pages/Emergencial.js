@@ -13,6 +13,8 @@ import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import OSDigital from "../components/OSDigital";
 import TermoChaves from "../components/TermoChaves";
+import AssinaturaDigital from "../components/AssinaturaDigital";
+import { exportarTermoChavesParaPDF } from "../utils/exportPDF";
 
 const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA"];
 const STATUS_ORC_OPTS = ["Pendente","Aprovado","Reprovado","Aguardando"];
@@ -91,6 +93,8 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const [impostoPercent, setImpostoPercent] = useState(item?.impostoPercent || "");
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
   const souCampoModal = isCampoHelper(userProfile);
+  const [termoChavesModelo, setTermoChavesModelo] = useState("afine");
+  function setTermoChaves(campo, v) { setForm(p => ({ ...p, termoChaves: { ...p.termoChaves, [campo]: v } })); }
 
   // Campo/empreiteiro/terceiro não vê Dados nem Custos
   const PASSOS = souCampoModal
@@ -487,11 +491,96 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 
       {/* PASSO 5 — TERMO DE CHAVES */}
       {passoReal === 5 && (
-        <TermoChaves
-          obra={{ nome: form.processo, agenciaNome: (form.agencias||[])[0]?.agenciaNome||"", agenciaNumero: (form.agencias||[])[0]?.agenciaId||"", tipoServico: form.sintoma||"", cidade: form.endCidade||"", logradouro: form.endereco||"", numero: form.endNumero||"" }}
-          onSalvar={v => { set("termoChaves", v); }}
-          onCancelar={() => {}}
-        />
+        <div style={{display:"flex",flexDirection:"column",gap:14}}>
+          <div className="form-group">
+            <label className="required">Tem chave a ser devolvida?</label>
+            <div style={{display:"flex",gap:6}}>
+              {[["sim","Sim, tem chave a devolver"],["nao","Não tem chave a devolver"]].map(([v,l])=>(
+                <button key={v} type="button" onClick={()=>setTermoChaves("temChaveDevolver",v)}
+                  style={{
+                    flex:1, padding:"10px 6px", fontSize:12, borderRadius:8, cursor:"pointer",
+                    border:`1px solid ${form.termoChaves?.temChaveDevolver===v?"var(--afine-yellow-dk)":"var(--border)"}`,
+                    background:form.termoChaves?.temChaveDevolver===v?"var(--afine-yellow-lt)":"#fff",
+                    fontWeight:form.termoChaves?.temChaveDevolver===v?700:400,
+                  }}>{l}</button>
+              ))}
+            </div>
+            {!form.termoChaves?.temChaveDevolver && <div style={{fontSize:11,color:"var(--vermelho)",marginTop:4}}>Escolha uma opção — campo obrigatório.</div>}
+          </div>
+
+          {form.termoChaves?.temChaveDevolver==="nao" && (
+            <div className="alert alert-info" style={{fontSize:12}}>
+              ✓ Sem chave a devolver — não há necessidade de preencher o termo. Pode seguir para a próxima aba.
+            </div>
+          )}
+
+          {form.termoChaves?.temChaveDevolver==="sim" && (
+            <>
+              <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:12,fontSize:12}}>
+                <div style={{fontWeight:700,marginBottom:4}}>Imóvel (extraído automaticamente)</div>
+                <div>{form.endereco?`${form.endereco}, ${form.endNumero}`:"Endereço não cadastrado"}</div>
+                <div>{(form.agencias||[])[0]?.agenciaNome&&`${(form.agencias||[])[0].agenciaNome} · `}{form.endCidade||"–"} - {form.endUf||"–"}</div>
+              </div>
+
+              <div className="form-grid">
+                <div className="form-group"><label className="required">Quantidade de chaves</label>
+                  <input type="number" min="1" value={form.termoChaves?.quantidadeChaves||""} onChange={e=>setTermoChaves("quantidadeChaves",e.target.value)}/>
+                </div>
+                <div className="form-group"><label>Data do documento</label>
+                  <input type="date" value={form.termoChaves?.dataDocumento||new Date().toISOString().split("T")[0]} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
+                </div>
+                <div className="form-group span-2"><label className="required">Nome de quem recebeu a(s) chave(s)</label>
+                  <input value={form.termoChaves?.nomeRecebeu||""} onChange={e=>setTermoChaves("nomeRecebeu",e.target.value)}/>
+                </div>
+                <div className="form-group"><label className="required">CPF</label>
+                  <input value={form.termoChaves?.cpf||""} onChange={e=>setTermoChaves("cpf",e.target.value)} placeholder="000.000.000-00"/>
+                </div>
+                <div className="form-group"><label className="required">RG</label>
+                  <input value={form.termoChaves?.rg||""} onChange={e=>setTermoChaves("rg",e.target.value)} placeholder="00.000.000-0"/>
+                </div>
+              </div>
+
+              <AssinaturaDigital
+                label="Assinatura de quem recebeu as chaves"
+                assinatura={form.termoChaves?.assinatura}
+                onChange={(b64)=>setTermoChaves("assinatura",b64)}
+              />
+
+              <div style={{display:"flex",gap:8,marginBottom:8}}>
+                <button type="button" onClick={()=>setTermoChavesModelo("afine")}
+                  style={{flex:1,padding:"8px 4px",fontSize:12,borderRadius:7,cursor:"pointer",fontWeight:600,
+                    background:termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--cinza-lt)",
+                    color:termoChavesModelo==="afine"?"#fff":"#333",
+                    border:`1px solid ${termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--border)"}`}}>
+                  📄 Formato AFINE
+                </button>
+                <button type="button" onClick={()=>setTermoChavesModelo("bradesco")}
+                  style={{flex:1,padding:"8px 4px",fontSize:12,borderRadius:7,cursor:"pointer",fontWeight:600,
+                    background:termoChavesModelo==="bradesco"?"#cc0000":"var(--cinza-lt)",
+                    color:termoChavesModelo==="bradesco"?"#fff":"#333",
+                    border:`1px solid ${termoChavesModelo==="bradesco"?"#cc0000":"var(--border)"}`}}>
+                  🏦 Formato BRADESCO
+                </button>
+              </div>
+
+              {isEdicao && (
+                <button className="btn" style={{fontSize:12}} onClick={()=>{
+                  const ag0 = (form.agencias||[])[0]||{};
+                  exportarTermoChavesParaPDF({
+                    ...form.termoChaves,
+                    modelo: termoChavesModelo,
+                    agenciaNome: ag0.agenciaNome||"",
+                    processo: form.processo||"",
+                    endereco: form.endereco||"",
+                    endNumero: form.endNumero||"",
+                    endCidade: form.endCidade||"",
+                    endUf: form.endUf||"",
+                  });
+                }}>📥 Baixar Termo de Chaves (PDF)</button>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {/* PASSO 6 — OS DIGITAL */}
