@@ -530,8 +530,8 @@ export function exportarTermoChavesBradescoParaPDF(tc) {
     <td style="vertical-align:middle;text-align:center;width:42%">
       ${tc.assinEntregador ? '<img src="'+tc.assinEntregador+'" style="max-height:68px;max-width:92%;object-fit:contain">' : ""}
     </td>
-    <td style="font-weight:700;vertical-align:top;padding:4px 7px;width:14%">Agência:</td>
-    <td style="vertical-align:top;padding:4px 7px">${tc.agenciaEntregador||""}</td>
+    <td style="font-weight:700;vertical-align:top;padding:4px 7px;width:14%">Data:</td>
+    <td style="vertical-align:top;padding:4px 7px">${tc.dataDocumento ? new Date(tc.dataDocumento+"T12:00:00").toLocaleDateString("pt-BR") : ""}</td>
   </tr>
 </table>
 
