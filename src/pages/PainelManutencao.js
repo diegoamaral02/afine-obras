@@ -278,8 +278,8 @@ export default function PainelManutencao() {
     const aVencer       = ativas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO);
 
     const urgentes      = ativas.filter(m => m.prioridade === "URGENTE" || m.prioridade === "ALTA");
-    const valorServicos = concluidas.reduce((s, m) => s + (m.valorServico || 0), 0);
-    const valorTotal    = manuts.reduce((s, m) => s + (m.valorServico || 0), 0);
+    const valorServicos = concluidas.reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
+    const valorTotal    = manuts.reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
 
     // por prioridade
     const porPrioridade = ["URGENTE","ALTA","MÉDIA","BAIXA"].map(p => ({
