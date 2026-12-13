@@ -76,23 +76,23 @@ const MENU = [
   { id:"pessoas", label:"Pessoas & Clientes", roles:["gestor","encarregado","campo"], items:[
     { to:"/comercial/clientes", icon:"🏢", label:"Clientes",         roles:["gestor","encarregado"], hideDepts:["financeiro","estoquista"] },
     { to:"/equipe",             icon:"👷", label:"Equipe",            roles:["gestor","encarregado"], hideDepts:["financeiro","estoquista"] },
-    { to:"/funcionarios",       icon:"👤", label:"Funcionários",      roles:["gestor"] },
+    { to:"/funcionarios",       icon:"👤", label:"Funcionários",      roles:["gestor"], requiresAprovaCompras: true },
     { to:"/ponto",              icon:"⏱️", label:"Ponto Eletrônico",  roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
   ]},
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
     { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"], hideDepts:["estoquista","fiscal"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
-    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras","estoquista","fiscal"] },
+    { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras","estoquista","fiscal"], requiresAprovaCompras: true },
     { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras","estoquista","financeiro"] },
     { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista"] },
     { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras","fiscal","estoquista","financeiro"] },
     { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista","fiscal"] },
-    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","fiscal","estoquista"] },
+    { to:"/audit-log",            icon:"🔍", label:"Audit Log",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","fiscal","estoquista"], requiresAprovaCompras: true },
   ]},
 ];
 
 // FIX: Accordion com persistência localStorage
-const AccordionGroup = memo(({ group, perfil, departamento, badges, onNavigate }) => {
+const AccordionGroup = memo(({ group, perfil, departamento, podeAprovar, badges, onNavigate }) => {
   const location = useLocation();
   const hasActive = group.items.some(i => location.pathname === i.to || location.pathname.startsWith(i.to+"/"));
 
@@ -113,7 +113,9 @@ const AccordionGroup = memo(({ group, perfil, departamento, badges, onNavigate }
   }, [group.id]);
 
   const visibleItems = group.items.filter(i =>
-    i.roles.includes(perfil) && !(i.hideDepts?.includes(departamento))
+    i.roles.includes(perfil) &&
+    !(i.hideDepts?.includes(departamento)) &&
+    (!i.requiresAprovaCompras || podeAprovar)
   );
   if (!visibleItems.length) return null;
 
@@ -239,7 +241,7 @@ function Sidebar({ obraAtual, badges, sideOpen, setSideOpen }) {
       )}
       <nav style={{flex:1,overflowY:"auto",paddingTop:4}}>
         {MENU.map(group=>(
-          <AccordionGroup key={group.id} group={group} perfil={perfilMenu} departamento={depKey} badges={badges} onNavigate={onNavigate}/>
+          <AccordionGroup key={group.id} group={group} perfil={perfilMenu} departamento={depKey} podeAprovar={!!userProfile?.podeAprovar || !!userProfile?.adm} badges={badges} onNavigate={onNavigate}/>
         ))}
       </nav>
       <div className="sidebar-footer">
