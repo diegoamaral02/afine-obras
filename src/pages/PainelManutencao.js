@@ -409,7 +409,7 @@ export default function PainelManutencao() {
         <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
         <KPICard label="Valor faturado"  valor={fmt(stats.valorServicos)}   icon="💰" cor="var(--verde)"       sub="serviços concluídos" />
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
-        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="todos os serviços" />
+        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="todos os serviços" onClick={() => setDrill({ titulo:"📊 Manutenções com valor", colunas: colBase, linhas: manuts.filter(m => Number(m.valorServico) > 0) })} />
       </div>
 
       {/* Alertas */}
