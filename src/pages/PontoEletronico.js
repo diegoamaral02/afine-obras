@@ -166,17 +166,18 @@ function GeoLink({ geo }) {
 function ModalCamera({ onConfirmar, onCancelar }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const [streamAtivo, setStreamAtivo] = useState(false);
-  const [fotoCapturada, setFotoCapturada] = useState(null);
-  const [erroCamera, setErroCamera] = useState(null);
+  const inputFileRef = useRef(null);
   const streamRef = useRef(null);
+  const [modo, setModo] = useState("iniciando"); // "iniciando" | "stream" | "file" | "preview"
+  const [fotoCapturada, setFotoCapturada] = useState(null);
 
   useEffect(() => {
-    iniciarCamera();
-    return () => pararCamera();
+    tentarGetUserMedia();
+    return () => pararStream();
   }, []);
 
-  async function iniciarCamera() {
+  async function tentarGetUserMedia() {
+    // iOS PWA bloqueia getUserMedia — detecta e usa input file nesse caso
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
@@ -185,20 +186,21 @@ function ModalCamera({ onConfirmar, onCancelar }) {
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.play();
-        setStreamAtivo(true);
+        await videoRef.current.play();
       }
-    } catch (err) {
-      setErroCamera("Câmera não disponível: " + (err.message || err.name));
+      setModo("stream");
+    } catch {
+      // Fallback: câmera nativa via <input capture>
+      setModo("file");
     }
   }
 
-  function pararCamera() {
+  function pararStream() {
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
   }
 
-  function capturarFoto() {
+  function capturarDoStream() {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
@@ -206,29 +208,54 @@ function ModalCamera({ onConfirmar, onCancelar }) {
     canvas.height = video.videoHeight || 480;
     canvas.getContext("2d").drawImage(video, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+    pararStream();
     setFotoCapturada(dataUrl);
-    pararCamera();
+    setModo("preview");
   }
 
-  function retirarFoto() {
+  function onFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      // Redimensiona para max 640px para não estourar o Firestore
+      const img = new Image();
+      img.onload = () => {
+        const canvas = canvasRef.current || document.createElement("canvas");
+        const maxW = 640;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        setFotoCapturada(canvas.toDataURL("image/jpeg", 0.75));
+        setModo("preview");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function refazer() {
     setFotoCapturada(null);
-    iniciarCamera();
-  }
-
-  function confirmar() {
-    onConfirmar(fotoCapturada);
+    if (streamRef.current) {
+      setModo("stream");
+    } else {
+      setModo("file");
+      setTimeout(() => inputFileRef.current?.click(), 100);
+    }
   }
 
   return (
     <div style={{
-      position: "fixed", inset: 0, background: "rgba(0,0,0,.85)",
+      position: "fixed", inset: 0, background: "rgba(0,0,0,.88)",
       zIndex: 9999, display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", padding: 16,
     }}>
       <div style={{
         background: "#fff", borderRadius: 16, overflow: "hidden",
-        width: "100%", maxWidth: 480, boxShadow: "0 8px 32px rgba(0,0,0,.4)",
+        width: "100%", maxWidth: 480, boxShadow: "0 8px 32px rgba(0,0,0,.5)",
       }}>
+        {/* Header */}
         <div style={{
           background: "var(--afine-black)", color: "#fff",
           padding: "14px 20px", fontWeight: 700, fontSize: 15,
@@ -237,54 +264,77 @@ function ModalCamera({ onConfirmar, onCancelar }) {
           📷 Foto para registro de ponto
           <button onClick={onCancelar} style={{
             marginLeft: "auto", background: "none", border: "none",
-            color: "#fff", fontSize: 20, cursor: "pointer", lineHeight: 1,
+            color: "#fff", fontSize: 22, cursor: "pointer", lineHeight: 1,
           }}>✕</button>
         </div>
 
-        <div style={{ background: "#000", position: "relative", minHeight: 280 }}>
-          {erroCamera ? (
-            <div style={{ padding: 32, textAlign: "center", color: "#fff" }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>📵</div>
-              <div style={{ fontSize: 13 }}>{erroCamera}</div>
-              <button
-                onClick={() => onConfirmar(null)}
-                style={{ marginTop: 20, padding: "10px 24px", borderRadius: 8,
-                  background: "var(--afine-yellow)", border: "none", fontWeight: 700, cursor: "pointer" }}
-              >
-                Continuar sem foto
-              </button>
-            </div>
-          ) : fotoCapturada ? (
-            <img src={fotoCapturada} alt="Foto capturada"
-              style={{ width: "100%", display: "block" }} />
-          ) : (
+        {/* Área de imagem */}
+        <div style={{ background: "#000", minHeight: 260, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
+          {modo === "iniciando" && (
+            <div style={{ color: "#aaa", fontSize: 13 }}>Iniciando câmera...</div>
+          )}
+          {(modo === "stream" || modo === "iniciando") && (
             <video ref={videoRef} autoPlay playsInline muted
-              style={{ width: "100%", display: "block" }} />
+              style={{ width: "100%", display: modo === "stream" ? "block" : "none" }} />
+          )}
+          {modo === "preview" && fotoCapturada && (
+            <img src={fotoCapturada} alt="Foto capturada" style={{ width: "100%", display: "block" }} />
+          )}
+          {modo === "file" && (
+            <div style={{ padding: 32, textAlign: "center", color: "#fff" }}>
+              <div style={{ fontSize: 48, marginBottom: 12 }}>📱</div>
+              <div style={{ fontSize: 14, marginBottom: 20 }}>
+                Toque no botão abaixo para abrir a câmera
+              </div>
+              <button
+                onClick={() => inputFileRef.current?.click()}
+                style={{
+                  padding: "14px 28px", borderRadius: 10, background: "var(--afine-yellow)",
+                  border: "none", fontWeight: 800, fontSize: 15, cursor: "pointer", color: "#1a1a1a",
+                }}
+              >📷 Abrir câmera</button>
+            </div>
           )}
           <canvas ref={canvasRef} style={{ display: "none" }} />
+          {/* Input file oculto — abre câmera nativa no iOS/Android */}
+          <input
+            ref={inputFileRef}
+            type="file"
+            accept="image/*"
+            capture="user"
+            style={{ display: "none" }}
+            onChange={onFileChange}
+          />
         </div>
 
+        {/* Botões */}
         <div style={{ padding: "16px 20px", display: "flex", gap: 10 }}>
-          {!fotoCapturada && !erroCamera && (
+          {modo === "stream" && (
             <>
-              <button onClick={onCancelar} className="btn"
-                style={{ flex: 1 }}>Cancelar</button>
-              <button onClick={capturarFoto} className="btn btn-primary"
-                style={{ flex: 2, fontWeight: 700 }} disabled={!streamAtivo}>
+              <button onClick={onCancelar} className="btn" style={{ flex: 1 }}>Cancelar</button>
+              <button onClick={capturarDoStream} className="btn btn-primary" style={{ flex: 2, fontWeight: 700 }}>
                 📷 Tirar foto
               </button>
             </>
           )}
-          {fotoCapturada && (
+          {modo === "file" && (
             <>
-              <button onClick={retirarFoto} className="btn" style={{ flex: 1 }}>
-                🔄 Refazer
-              </button>
-              <button onClick={confirmar} className="btn btn-success"
-                style={{ flex: 2, fontWeight: 700 }}>
-                ✓ Confirmar
+              <button onClick={onCancelar} className="btn" style={{ flex: 1 }}>Cancelar</button>
+              <button onClick={() => onConfirmar(null)} className="btn" style={{ flex: 1, fontSize: 12 }}>
+                Sem foto
               </button>
             </>
+          )}
+          {modo === "preview" && (
+            <>
+              <button onClick={refazer} className="btn" style={{ flex: 1 }}>🔄 Refazer</button>
+              <button onClick={() => onConfirmar(fotoCapturada)} className="btn btn-success" style={{ flex: 2, fontWeight: 700 }}>
+                ✓ Usar foto
+              </button>
+            </>
+          )}
+          {modo === "iniciando" && (
+            <button onClick={onCancelar} className="btn" style={{ flex: 1 }}>Cancelar</button>
           )}
         </div>
       </div>
