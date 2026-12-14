@@ -1235,7 +1235,8 @@ export default function Manutencao({ obraAtual }) {
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
       const mKpi = !kpiFiltro ? true
-        : kpiFiltro==="abertas"    ? ["ABERTA","EM ANDAMENTO"].includes(m.status)
+        : kpiFiltro==="abertas"    ? m.status==="ABERTA"
+        : kpiFiltro==="andamento"  ? m.status==="EM ANDAMENTO"
         : kpiFiltro==="concluidas" ? true
         : kpiFiltro==="garantia"   ? m.garantia==="SIM"
         : kpiFiltro==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
@@ -1247,7 +1248,8 @@ export default function Manutencao({ obraAtual }) {
   },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro]);
 
   // KPIs
-  const abertas    = manuts.filter(m=>["ABERTA","EM ANDAMENTO"].includes(m.status)).length;
+  const abertas    = manuts.filter(m=>m.status==="ABERTA").length;
+  const emAndamento = manuts.filter(m=>m.status==="EM ANDAMENTO").length;
   const concl      = manuts.filter(m=>m.status==="CONCLUÍDA").length;
   const garantia   = manuts.filter(m=>m.garantia==="SIM").length;
   const semOT      = manuts.filter(m=>m.semOT).length;
@@ -1302,7 +1304,7 @@ export default function Manutencao({ obraAtual }) {
       <div className="panel-header">
         <div>
           <div className="panel-title">Manutenções</div>
-          <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {abertas} em aberto</div>
+          <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {abertas + emAndamento} em aberto</div>
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
@@ -1310,8 +1312,9 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs clicáveis */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
         {[
-          {id:"abertas",   label:"Em aberto",   val:abertas,  color:"var(--vermelho)", cls:"red"},
-          {id:"concluidas",label:"Concluídas",   val:concl,    color:"var(--verde)",   cls:"green"},
+          {id:"abertas",   label:"Em aberto",    val:abertas,     color:"var(--vermelho)", cls:"red"},
+          {id:"andamento", label:"Em andamento", val:emAndamento, color:"var(--azul)",     cls:""},
+          {id:"concluidas",label:"Concluídas",   val:concl,       color:"var(--verde)",   cls:"green"},
           {id:"garantia",  label:"Em garantia",  val:garantia, color:"var(--azul)",    cls:""},
           ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)",cls:"amber"}]:[]),
           ...(urgentes>0?[{id:"urgentes", label:"Urgentes",  val:urgentes, color:"var(--vermelho)",cls:"red"}]:[]),
