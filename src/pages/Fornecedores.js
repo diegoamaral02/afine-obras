@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
-import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
+import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import Modal from "../components/Modal";
 import { useToast } from "../hooks/useToast";
 import { buscarCEP, formatarCNPJ, formatarTelefone } from "../utils/cep";
@@ -111,12 +111,14 @@ function FornecedorModal({ forn, onClose, addToast }) {
 }
 
 export default function Fornecedores() {
-  const { userProfile } = useAuth();
+  const { currentUser, userProfile } = useAuth();
+  const nomeUser = userProfile?.nome || currentUser?.email || "usuário";
   const { toasts, addToast } = useToast();
   const [forns,   setForns]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [search,  setSearch]  = useState("");
   const [modal,   setModal]   = useState(null);
+  const [excluindo, setExcluindo] = useState(null); // { id, nome }
   const canEdit = !isCampo(userProfile);
 
   useEffect(()=>{
@@ -125,6 +127,15 @@ export default function Fornecedores() {
       setLoading(false);
     });
   },[]);
+
+  async function confirmarExclusao() {
+    if (!excluindo) return;
+    try {
+      await deleteComAuditoria("fornecedores", excluindo.id, currentUser?.uid, nomeUser);
+      addToast("Fornecedor excluído.");
+    } catch(e) { addToast("Erro: "+e.message,"error"); }
+    setExcluindo(null);
+  }
 
   const filtered = forns.filter(f=>!search||
     f.razaoSocial?.toLowerCase().includes(search.toLowerCase())||
@@ -161,7 +172,10 @@ export default function Fornecedores() {
                   <td style={{fontSize:12}}>{f.prazoEntrega?`${f.prazoEntrega} dias`:"–"}</td>
                   <td style={{fontSize:12}}>{f.formaPagamento||"–"}</td>
                   <td><span className={`badge ${statusBadge[f.status]||"badge-gray"}`}>{f.status}</span></td>
-                  {canEdit&&<td><button className="btn btn-sm btn-icon" onClick={()=>setModal({forn:f})}>✏️</button></td>}
+                  {canEdit&&<td style={{display:"flex",gap:4}}>
+                    <button className="btn btn-sm btn-icon" onClick={()=>setModal({forn:f})}>✏️</button>
+                    <button className="btn btn-sm btn-icon" style={{color:"var(--vermelho)"}} onClick={()=>setExcluindo({id:f.id,nome:f.razaoSocial||f.nomeFantasia||"este fornecedor"})}>🗑</button>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -169,6 +183,15 @@ export default function Fornecedores() {
         </div>
       )}
       {modal&&<FornecedorModal forn={modal.forn} onClose={()=>setModal(null)} addToast={addToast}/>}
+      {excluindo&&(
+        <Modal title="Excluir fornecedor" onClose={()=>setExcluindo(null)}>
+          <p>Tem certeza que deseja excluir <strong>{excluindo.nome}</strong>? Esta ação não pode ser desfeita.</p>
+          <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:16}}>
+            <button className="btn" onClick={()=>setExcluindo(null)}>Cancelar</button>
+            <button className="btn btn-danger" onClick={confirmarExclusao}>Excluir</button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
