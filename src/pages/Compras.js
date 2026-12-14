@@ -1,6 +1,6 @@
 // src/pages/Compras.js — v5: permissões revisadas + recusa/revisão + rastreio por etapa + PDF + catálogo de itens
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, query, limit } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, query, limit, where } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
@@ -542,6 +542,14 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         data.solicitanteId   = currentUser?.uid || null;
         await addComAuditoria("compras", data, currentUser?.uid, nomeUser);
         addToast("✓ Solicitação criada!");
+        // Notificar adm, gestao, fiscal, financeiro, compras, estoquista
+        const DEPTS_NOTIF = ["adm","gestao","fiscal","financeiro","compras","estoquista"];
+        getDocs(query(collection(db,"usuarios"),where("departamento","in",DEPTS_NOTIF))).then(snap=>{
+          snap.docs.forEach(d=>{
+            if (d.id !== currentUser?.uid)
+              enviarNotificacao(d.id, NOTIF.NOVA_COMPRA(titulo, nomeUser)).catch(()=>{});
+          });
+        }).catch(()=>{});
       }
       onClose();
     } catch(err) { addToast("Erro: "+err.message,"error"); }
