@@ -290,6 +290,28 @@ function AppShell() {
   const filaOffline = useFilaOffline();
   const { darkMode, toggleTheme } = useTheme();
   const [isOnline, setIsOnline] = React.useState(navigator.onLine);
+  const isAdmUser = userProfile?.adm === true;
+  const [mobileView, setMobileView] = React.useState(false);
+
+  // Simula toque do dedo com o mouse quando mobileView está ativo
+  React.useEffect(() => {
+    if (!mobileView) return;
+    function mouseToTouch(e) {
+      const touch = new Touch({ identifier: Date.now(), target: e.target, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY, screenX: e.screenX, screenY: e.screenY, radiusX: 20, radiusY: 20, rotationAngle: 0, force: 1 });
+      const map = { mousedown:"touchstart", mousemove:"touchmove", mouseup:"touchend" };
+      if (!map[e.type]) return;
+      const te = new TouchEvent(map[e.type], { touches: e.type==="mouseup"?[]:[touch], changedTouches:[touch], targetTouches: e.type==="mouseup"?[]:[touch], bubbles:true, cancelable:true });
+      e.target.dispatchEvent(te);
+    }
+    document.addEventListener("mousedown", mouseToTouch, true);
+    document.addEventListener("mousemove", mouseToTouch, true);
+    document.addEventListener("mouseup",   mouseToTouch, true);
+    return () => {
+      document.removeEventListener("mousedown", mouseToTouch, true);
+      document.removeEventListener("mousemove", mouseToTouch, true);
+      document.removeEventListener("mouseup",   mouseToTouch, true);
+    };
+  }, [mobileView]);
   React.useEffect(() => {
     const on = () => setIsOnline(true);
     const off = () => setIsOnline(false);
@@ -321,10 +343,15 @@ function AppShell() {
   };
 
   return (
-    <div className="app-shell">
-      <Sidebar obraAtual={obraAtual} badges={badges} sideOpen={sideOpen} setSideOpen={setSideOpen}/>
+    <div className="app-shell" style={mobileView ? {background:"#1a1a2e",display:"flex",alignItems:"flex-start",justifyContent:"center",minHeight:"100vh",padding:"20px 0"} : {}}>
+      {!mobileView && <Sidebar obraAtual={obraAtual} badges={badges} sideOpen={sideOpen} setSideOpen={setSideOpen}/>}
 
-      <div className="main-content">
+      <div className="main-content" style={mobileView ? {
+        width:390, minWidth:390, maxWidth:390, minHeight:"844px",
+        borderRadius:40, overflow:"hidden", boxShadow:"0 0 0 12px #111, 0 0 0 14px #333, 0 30px 80px rgba(0,0,0,.8)",
+        border:"none", flex:"none", position:"relative",
+        touchAction:"manipulation", userSelect:"none"
+      } : {}}>
         <div className="topbar">
           <div style={{display:"flex",alignItems:"center",gap:10}}>
             <button className="btn btn-sm" onClick={()=>setSideOpen(s=>!s)}>☰</button>
@@ -393,6 +420,14 @@ function AppShell() {
                   ✕
                 </button>
               </div>
+            )}
+            {isAdmUser && (
+              <button onClick={()=>setMobileView(v=>!v)} title={mobileView?"Sair da visão mobile":"Visão mobile (simula celular)"}
+                style={{background: mobileView?"var(--afine-blue,#185FA5)":"none", color: mobileView?"#fff":"inherit",
+                  border: mobileView?"none":"none", cursor:"pointer", fontSize:18, padding:"5px 7px", lineHeight:1,
+                  borderRadius:8, transition:"background .15s", fontWeight:mobileView?700:"normal"}}>
+                📱
+              </button>
             )}
             <button onClick={toggleTheme} title={darkMode?"Modo claro":"Modo escuro"}
               style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"5px",lineHeight:1,borderRadius:8,transition:"background .15s"}}
