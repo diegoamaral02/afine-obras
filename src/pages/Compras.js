@@ -272,6 +272,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [itens,          setItens]           = useState(compra?.itens           || []);
   // Cotação
   const [fornecedorId,   setFornecedorId]    = useState(compra?.fornecedorId    || "");
+  const [fornecedorOutro, setFornecedorOutro] = useState(compra?.fornecedorNomeOutro || "");
   const [valorCotado,    setValorCotado]     = useState(compra?.valorCotado     || "");
   const [prazoEntrega,   setPrazoEntrega]    = useState(compra?.prazoEntrega    || "");
   const [obsCotacao,     setObsCotacao]      = useState(compra?.obsCotacao      || "");
@@ -428,8 +429,10 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
       titulo, demandaTipo, demandaId,
       demandaNome: demandas.find(d=>d.id===demandaId)?.nome||demandas.find(d=>d.id===demandaId)?.titulo||compra?.demandaNome||"",
       urgencia, dataEntrega: dataEntrega||null, obs, itens,
-      fornecedorId, fornecedorNome:fornSel?.razaoSocial||compra?.fornecedorNome||fornecedorNomeNFe||"",
+      fornecedorId: fornecedorId==="outro" ? "" : fornecedorId,
+      fornecedorNome: fornecedorId==="outro" ? fornecedorOutro : (fornSel?.razaoSocial||compra?.fornecedorNome||fornecedorNomeNFe||""),
       fornecedorNomeNFe,
+      fornecedorNomeOutro: fornecedorId==="outro" ? fornecedorOutro : "",
       valorCotado:Number(valorCotado)||compra?.valorCotado||0, prazoEntrega, obsCotacao,
       valorAprovado:Number(valorAprovado)||compra?.valorAprovado||0, formaPagamento, obsAprovacao,
       numeroPedido, prazoOC, obsOC,
@@ -507,6 +510,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     // Validação de campos obrigatórios por etapa
     if (etapaAtual === "COTAÇÃO" && novoStatus && novoStatus !== "COTAÇÃO" && novoStatus !== "EM REVISÃO" && novoStatus !== "RECUSADA") {
       if (!fornecedorId) { addToast("Selecione o fornecedor antes de avançar.","error"); return; }
+      if (fornecedorId==="outro" && !fornecedorOutro.trim()) { addToast("Informe o nome do fornecedor.","error"); return; }
       if (!valorCotado)  { addToast("Informe o valor cotado antes de avançar.","error"); return; }
     }
     if (etapaAtual === "AGUARD. NF" && novoStatus === "NF VINCULADA") {
@@ -874,8 +878,15 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 <select value={fornecedorId} onChange={e=>setFornecedorId(e.target.value)}>
                   <option value="">Selecione...</option>
                   {fornecedores.filter(f=>f.status!=="BLOQUEADO").map(f=><option key={f.id} value={f.id}>{f.razaoSocial}</option>)}
+                  <option value="outro">+ Outro (não cadastrado)</option>
                 </select>
               </div>
+              {fornecedorId==="outro"&&(
+                <div className="form-group">
+                  <label className="required">Nome do fornecedor</label>
+                  <input value={fornecedorOutro} onChange={e=>setFornecedorOutro(e.target.value)} placeholder="Ex: Leroy Merlin"/>
+                </div>
+              )}
               <div className="form-group">
                 <label className="required">Valor cotado (R$)</label>
                 <input type="number" value={valorCotado} onChange={e=>setValorCotado(e.target.value)} placeholder="0,00"/>
