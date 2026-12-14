@@ -750,15 +750,46 @@ function HistoricoProprioUsuario({ userId }) {
   useEffect(() => {
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
+    const tsMin = seteDiasAtras.toISOString();
+
+    // Query com filtro de data + ordenação (requer índice composto)
     const q = query(
       collection(db, "pontos"),
       where("usuarioId", "==", userId),
-      where("timestamp", ">=", seteDiasAtras.toISOString()),
+      where("timestamp", ">=", tsMin),
       orderBy("timestamp", "desc")
     );
-    const unsub = onSnapshot(q, snap => {
-      setPontos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    });
+
+    const unsub = onSnapshot(q,
+      snap => {
+        setPontos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      },
+      () => {
+        // Fallback: busca só por usuário e filtra localmente (sem índice)
+        const qFallback = query(
+          collection(db, "pontos"),
+          where("usuarioId", "==", userId),
+          orderBy("timestamp", "desc")
+        );
+        onSnapshot(qFallback,
+          snap => {
+            const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            setPontos(todos.filter(p => p.timestamp >= tsMin));
+          },
+          () => {
+            // Último fallback: sem orderBy
+            const qSimples = query(
+              collection(db, "pontos"),
+              where("usuarioId", "==", userId)
+            );
+            onSnapshot(qSimples, snap => {
+              const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              setPontos(todos.filter(p => p.timestamp >= tsMin));
+            });
+          }
+        );
+      }
+    );
     return unsub;
   }, [userId]);
 
