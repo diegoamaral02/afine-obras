@@ -891,6 +891,7 @@ export default function MateriaisGlobal() {
   const [modalTransf, setModalTransf] = useState(null); // {origem, material}
   const [modalExtrato, setModalExtrato] = useState(null); // item
   const [menuAcoes, setMenuAcoes] = useState(null); // {item, x, y}
+  const [modalImagem, setModalImagem] = useState(null); // url
 
   // Inventário
   const [contagens, setContagens] = useState({}); // { [materialId]: string }
@@ -1529,6 +1530,16 @@ export default function MateriaisGlobal() {
       {modalEdit && <NovoMaterialModal material={modalEdit} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
       {modalExtrato && <ExtratoModal item={modalExtrato} movs={movs} onClose={()=>setModalExtrato(null)}/>}
 
+      {modalImagem && (
+        <div style={{position:"fixed",inset:0,zIndex:3000,background:"rgba(0,0,0,0.85)",display:"flex",alignItems:"center",justifyContent:"center"}}
+          onClick={()=>setModalImagem(null)}>
+          <div style={{position:"relative",maxWidth:"90vw",maxHeight:"90vh"}} onClick={e=>e.stopPropagation()}>
+            <button onClick={()=>setModalImagem(null)} style={{position:"absolute",top:-16,right:-16,background:"#fff",border:"none",borderRadius:"50%",width:32,height:32,cursor:"pointer",fontWeight:700,fontSize:16,zIndex:1}}>✕</button>
+            <img src={modalImagem} alt="Referência" style={{maxWidth:"90vw",maxHeight:"85vh",borderRadius:8,display:"block",objectFit:"contain"}}/>
+          </div>
+        </div>
+      )}
+
       {menuAcoes && (
         <div style={{position:"fixed",inset:0,zIndex:2000,background:"rgba(0,0,0,0.45)",display:"flex",alignItems:"center",justifyContent:"center"}}
           onClick={()=>setMenuAcoes(null)}>
@@ -1574,12 +1585,11 @@ export default function MateriaisGlobal() {
                 </button>
               )}
               {menuAcoes.item.imagemReferencia && (
-                <a href={menuAcoes.item.imagemReferencia} target="_blank" rel="noopener noreferrer"
-                  style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer",textDecoration:"none"}}
-                  onClick={()=>setMenuAcoes(null)}>
+                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer"}}
+                  onClick={()=>{setModalImagem(menuAcoes.item.imagemReferencia);setMenuAcoes(null);}}>
                   <span style={{fontSize:26}}>🖼️</span>
                   <span style={{fontSize:12,fontWeight:700,color:"var(--texto)"}}>Ver imagem</span>
-                </a>
+                </button>
               )}
             </div>
             {canManage && (
