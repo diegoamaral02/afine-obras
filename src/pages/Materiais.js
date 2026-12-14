@@ -1574,11 +1574,12 @@ export default function MateriaisGlobal() {
                 </button>
               )}
               {menuAcoes.item.imagemReferencia && (
-                <button style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer"}}
-                  onClick={()=>{window.open(menuAcoes.item.imagemReferencia,"_blank");setMenuAcoes(null);}}>
+                <a href={menuAcoes.item.imagemReferencia} target="_blank" rel="noopener noreferrer"
+                  style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"16px 10px",background:"var(--cinza-lt)",border:"2px solid var(--border)",borderRadius:12,cursor:"pointer",textDecoration:"none"}}
+                  onClick={()=>setMenuAcoes(null)}>
                   <span style={{fontSize:26}}>🖼️</span>
                   <span style={{fontSize:12,fontWeight:700,color:"var(--texto)"}}>Ver imagem</span>
-                </button>
+                </a>
               )}
             </div>
             {canManage && (
