@@ -106,7 +106,53 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   .sidebar      { transform: translateX(-100%); transition: transform .25s var(--ease); }
   .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
   .main-content { margin-left: 0; }
-  .page         { padding: 16px; }
+  .page         { padding: 12px; }
+
+  /* Topbar mobile */
+  .topbar       { padding: 10px 12px; gap: 8px; }
+
+  /* Tabelas — scroll horizontal para não esconder colunas */
+  .table-wrap   { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table         { min-width: 500px; }
+
+  /* Ocultar colunas secundárias em mobile */
+  .col-hide-md  { display: none !important; }
+
+  /* Formulários em coluna única */
+  .form-grid, .form-grid.cols-3 { grid-template-columns: 1fr; }
+  .form-group.span-2 { grid-column: span 1; }
+
+  /* KPI cards menores */
+  .metric       { padding: 10px 12px; }
+  .metric-value { font-size: 22px; }
+
+  /* Botões com área de toque maior */
+  .btn          { min-height: 40px; padding: 8px 14px; }
+  .btn-sm       { min-height: 36px; }
+
+  /* Métricas em grid 2 colunas */
+  .metrics-grid { grid-template-columns: 1fr 1fr !important; }
+
+  /* Paneis header em coluna */
+  .panel-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .panel-header .btn { align-self: flex-start; }
+
+  /* Modal full-width */
+  .modal-box    { width: 100% !important; max-width: 100% !important; margin: 0; border-radius: 16px 16px 0 0 !important; position: fixed !important; bottom: 0 !important; top: auto !important; }
+
+  /* Tabs com scroll horizontal */
+  .tab-bar      { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+  .tab          { white-space: nowrap; flex-shrink: 0; }
+
+  /* Busca ocupa toda a largura */
+  .search-bar   { margin: 0 0 12px; }
+  .search-bar input { font-size: 16px; } /* Evita zoom automático no iOS */
+
+  /* Inputs maiores para toque */
+  input, select, textarea { font-size: 16px !important; min-height: 40px; }
+
+  /* Ocultar busca global no topbar */
+  .topbar-search { display: none; }
 }
 
 

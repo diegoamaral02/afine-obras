@@ -358,7 +358,7 @@ function AppShell() {
 
           {/* Busca global */}
           {!isCampoUser && (
-            <div style={{position:"relative",flex:"0 1 280px",margin:"0 16px"}}>
+            <div className="topbar-search" style={{position:"relative",flex:"0 1 280px",margin:"0 16px"}}>
               <input
                 value={busca}
                 onChange={e=>{setBusca(e.target.value);setShowBusca(true);}}
