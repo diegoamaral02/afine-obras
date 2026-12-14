@@ -298,6 +298,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [itemNome,       setItemNome]        = useState("");
   const [itemQtd,        setItemQtd]         = useState("");
   const [itemUn,         setItemUn]          = useState("un");
+  const [itemObs,        setItemObs]         = useState("");
   const [mostrarCatalogo, setMostrarCatalogo] = useState(false);
 
   const demandas = demandaTipo === "obra" ? obras : demandaTipo === "emergencial" ? emergenciais : manutencoes;
@@ -414,8 +415,10 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 
   function addItem() {
     if (!itemNome||!itemQtd) { addToast("Informe o item e a quantidade.","error"); return; }
-    setItens(p=>[...p,{nome:itemNome,qtd:Number(itemQtd),un:itemUn}]);
-    setItemNome(""); setItemQtd("");
+    const novoItem = {nome:itemNome,qtd:Number(itemQtd),un:itemUn};
+    if (itemObs) novoItem.obs = itemObs;
+    setItens(p=>[...p,novoItem]);
+    setItemNome(""); setItemQtd(""); setItemObs("");
   }
 
   function buildPayload(novoStatus) {
@@ -820,8 +823,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
               />
             )}
 
-            <div style={{display:"flex",gap:6,alignItems:"flex-end"}}>
-              <div className="form-group" style={{flex:2}}><label>Item avulso</label><input value={itemNome} onChange={e=>setItemNome(e.target.value)} placeholder="Ex: Cabo 10mm²"/></div>
+            <div style={{display:"flex",gap:6,alignItems:"flex-end",flexWrap:"wrap"}}>
+              <div className="form-group" style={{flex:2,minWidth:140}}><label>Item avulso</label><input value={itemNome} onChange={e=>setItemNome(e.target.value)} placeholder="Ex: Cabo 10mm²"/></div>
               <div className="form-group" style={{width:80}}><label>Qtd.</label><input type="number" min="1" value={itemQtd} onChange={e=>setItemQtd(e.target.value)}/></div>
               <div className="form-group" style={{width:80}}><label>Un.</label>
                 <select value={itemUn} onChange={e=>setItemUn(e.target.value)}>
@@ -830,9 +833,15 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
               </div>
               <button className="btn btn-primary btn-sm" onClick={addItem} style={{marginBottom:1}}>+ Add</button>
             </div>
-            {itens.length>0&&(<div className="table-wrap"><table><thead><tr><th>Item</th><th>Qtd.</th><th>Un.</th><th></th></tr></thead>
+            <div className="form-group" style={{marginTop:-4}}>
+              <label>Obs. do item</label>
+              <input value={itemObs} onChange={e=>setItemObs(e.target.value)} placeholder="Ex: cor branca, 110V..." style={{fontSize:12}}/>
+            </div>
+            {itens.length>0&&(<div className="table-wrap"><table><thead><tr><th>Item</th><th>Qtd.</th><th>Un.</th><th>Obs.</th><th></th></tr></thead>
               <tbody>{itens.map((it,i)=>(
-                <tr key={i}><td style={{fontWeight:500}}>{it.nome}</td><td>{it.qtd}</td><td>{it.un}</td>
+                <tr key={i}>
+                  <td style={{fontWeight:500}}>{it.nome}</td><td>{it.qtd}</td><td>{it.un}</td>
+                  <td style={{fontSize:11,color:"#7A7A7A",fontStyle:"italic"}}>{it.obs||"—"}</td>
                   <td><button className="btn btn-sm" style={{color:"var(--vermelho)"}} onClick={()=>setItens(p=>p.filter((_,j)=>j!==i))}>✕</button></td>
                 </tr>))}</tbody>
             </table></div>)}
@@ -1028,13 +1037,15 @@ function ResumoItens({ itens, demandaNome }) {
   return (
     <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:10}}>
       {demandaNome&&<div style={{fontSize:11,color:"#7A7A7A",marginBottom:4}}>Pedido · {demandaNome}</div>}
-      {itens.slice(0,5).map((it,i)=>(
-        <div key={i} style={{display:"flex",gap:8,fontSize:12,padding:"2px 0",borderBottom:i<itens.length-1?"1px solid var(--border)":"none"}}>
-          <span style={{flex:1,fontWeight:500}}>{it.nome}</span>
-          <span style={{color:"#7A7A7A"}}>{it.qtd} {it.un}</span>
+      {itens.map((it,i)=>(
+        <div key={i} style={{padding:"4px 0",borderBottom:i<itens.length-1?"1px solid var(--border)":"none"}}>
+          <div style={{display:"flex",gap:8,fontSize:12}}>
+            <span style={{flex:1,fontWeight:500}}>{it.nome}</span>
+            <span style={{color:"#7A7A7A"}}>{it.qtd} {it.un}</span>
+          </div>
+          {it.obs&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:1,fontStyle:"italic"}}>↳ {it.obs}</div>}
         </div>
       ))}
-      {itens.length>5&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:3}}>+{itens.length-5} itens</div>}
     </div>
   );
 }
