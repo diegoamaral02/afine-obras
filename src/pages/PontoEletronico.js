@@ -115,14 +115,14 @@ async function obterGeo() {
   });
 }
 
-function FotoThumb({ src }) {
+function FotoThumb({ src, size = 40 }) {
   const [ampliada, setAmpliada] = useState(false);
   return (
     <>
       <img
         src={src} alt="Foto do ponto"
         onClick={() => setAmpliada(true)}
-        style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 6, cursor: "pointer", border: "1.5px solid var(--border)" }}
+        style={{ width: size, height: size, objectFit: "cover", borderRadius: 8, cursor: "pointer", border: "1.5px solid var(--border)", display: "block" }}
       />
       {ampliada && (
         <div
@@ -320,9 +320,6 @@ function ModalCamera({ onConfirmar, onCancelar }) {
           {modo === "file" && (
             <>
               <button onClick={onCancelar} className="btn" style={{ flex: 1 }}>Cancelar</button>
-              <button onClick={() => onConfirmar(null)} className="btn" style={{ flex: 1, fontSize: 12 }}>
-                Sem foto
-              </button>
             </>
           )}
           {modo === "preview" && (
@@ -679,52 +676,69 @@ function HistoricoProprioUsuario({ userId }) {
         const pares = pararPontos(ps);
         const totalMs = totalMsFromPares(pares);
         return (
-          <div key={dia} style={{ marginBottom: 16 }}>
+          <div key={dia} style={{ marginBottom: 20 }}>
+            {/* Cabeçalho do dia */}
             <div style={{
               fontSize: 11, fontWeight: 700, color: "var(--afine-gray-dk)",
               textTransform: "uppercase", letterSpacing: ".06em",
-              marginBottom: 6, display: "flex", justifyContent: "space-between"
+              marginBottom: 8, display: "flex", justifyContent: "space-between",
+              paddingBottom: 6, borderBottom: "1px solid var(--border)",
             }}>
               <span>{fmtData(dia + "T12:00:00")}</span>
               <span style={{ color: "var(--verde)" }}>{msToHorasStr(totalMs)}h trabalhadas</span>
             </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tipo</th>
-                    <th>Hora</th>
-                    <th>Vínculo</th>
-                    <th>Geo</th>
-                    <th>Foto</th>
-                    <th>Obs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ps.map(p => (
-                    <tr key={p.id}>
-                      <td>
-                        <span
-                          className={`badge ${p.subTipo === "almoco" || p.subTipo === "retorno_almoco" ? "" : p.tipo === "ENTRADA" ? "badge-green" : "badge-red"}`}
-                          style={p.subTipo === "almoco" || p.subTipo === "retorno_almoco" ? { background: "#FFF8E1", color: "#B8860B", border: "1px solid #F5C800" } : {}}>
-                          {p.subTipo === "almoco" ? "🍽️ ALMOÇO" : p.subTipo === "retorno_almoco" ? "↗ RETORNO" : p.tipo}
+            {/* Cards de registro */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {ps.map(p => {
+                const isAlmoco = p.subTipo === "almoco" || p.subTipo === "retorno_almoco";
+                const isEntrada = p.tipo === "ENTRADA";
+                const cor = isAlmoco ? "#B8860B" : isEntrada ? "var(--verde)" : "var(--vermelho)";
+                const bg  = isAlmoco ? "#FFF8E1" : isEntrada ? "var(--verde-lt)" : "#FFF0F0";
+                const label = p.subTipo === "almoco" ? "🍽️ Almoço"
+                            : p.subTipo === "retorno_almoco" ? "↗ Retorno almoço"
+                            : isEntrada ? "🟢 Entrada" : "🔴 Saída";
+                return (
+                  <div key={p.id} style={{
+                    display: "flex", gap: 12, alignItems: "flex-start",
+                    background: "var(--n-50,#fafafa)", borderRadius: 10,
+                    border: "1px solid var(--border)", padding: 10,
+                    borderLeft: `4px solid ${cor}`,
+                  }}>
+                    {/* Foto */}
+                    <div style={{ flexShrink: 0 }}>
+                      {p.foto
+                        ? <FotoThumb src={p.foto} size={64} />
+                        : (
+                          <div style={{
+                            width: 64, height: 64, borderRadius: 8,
+                            background: "var(--border)", display: "flex",
+                            alignItems: "center", justifyContent: "center",
+                            fontSize: 22, color: "var(--afine-gray)",
+                          }}>📷</div>
+                        )}
+                    </div>
+                    {/* Info */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                        <span style={{
+                          fontSize: 12, fontWeight: 700, color: cor,
+                          background: bg, borderRadius: 6, padding: "2px 8px",
+                        }}>{label}</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: "var(--afine-black)" }}>
+                          {fmtHora(p.timestamp)}
                         </span>
-                      </td>
-                      <td style={{ fontWeight: 600 }}>{fmtHora(p.timestamp)}</td>
-                      <td>{p.vinculoNome || "—"}</td>
-                      <td><GeoLink geo={p.geo} /></td>
-                      <td style={{ textAlign: "center" }}>
-                        {p.foto
-                          ? <FotoThumb src={p.foto} />
-                          : <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>}
-                      </td>
-                      <td style={{ color: "var(--afine-gray)", fontStyle: p.obs ? "normal" : "italic" }}>
-                        {p.obs || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                      <div style={{ fontSize: 12, color: "var(--afine-gray-dk)", marginBottom: 2 }}>
+                        {p.vinculoNome || "—"}
+                      </div>
+                      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                        <GeoLink geo={p.geo} />
+                        {p.obs && <span style={{ fontSize: 11, color: "var(--afine-gray)", fontStyle: "italic" }}>{p.obs}</span>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
