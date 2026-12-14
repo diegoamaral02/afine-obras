@@ -392,6 +392,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [buscandoGeo, setBuscandoGeo] = useState(false);
+  const [bloqueioGeo, setBloqueioGeo] = useState(null); // "principal" | "almoco" | null
   const [horaAtual, setHoraAtual] = useState(new Date());
   const [modalCamera, setModalCamera] = useState(null); // "principal" | "almoco" | null
   const geoCapturadaRef = useRef(null);
@@ -446,20 +447,25 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     return [];
   })();
 
+  async function tentarObterGeo(destino) {
+    setBuscandoGeo(true);
+    const geo = await obterGeo();
+    setBuscandoGeo(false);
+    if (!geo) {
+      setBloqueioGeo(destino); // abre tela de bloqueio com instrução
+      return;
+    }
+    geoCapturadaRef.current = geo;
+    setBloqueioGeo(null);
+    setModalCamera(destino);
+  }
+
   async function handleRegistrar() {
     if (!podeRegistrar) { addToast("Bata a entrada antes de registrar saída.", "error"); return; }
     if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
       addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
     }
-    setBuscandoGeo(true);
-    const geo = await obterGeo();
-    setBuscandoGeo(false);
-    if (!geo) {
-      addToast("Não foi possível obter sua localização. Ative o GPS e tente novamente.", "error");
-      return;
-    }
-    geoCapturadaRef.current = geo;
-    setModalCamera("principal");
+    await tentarObterGeo("principal");
   }
 
   async function executarRegistrar(foto) {
@@ -509,15 +515,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   async function handleAlmoco() {
     if (!parAberto) { addToast("Bata a entrada antes de registrar almoço.", "error"); return; }
-    setBuscandoGeo(true);
-    const geo = await obterGeo();
-    setBuscandoGeo(false);
-    if (!geo) {
-      addToast("Não foi possível obter sua localização. Ative o GPS e tente novamente.", "error");
-      return;
-    }
-    geoCapturadaRef.current = geo;
-    setModalCamera("almoco");
+    await tentarObterGeo("almoco");
   }
 
   async function executarAlmoco(foto) {
@@ -551,6 +549,52 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto" }}>
+      {/* Bloqueio GPS — aparece quando localização não disponível */}
+      {bloqueioGeo && (
+        <div style={{
+          position: "fixed", inset: 0, background: "rgba(0,0,0,.92)",
+          zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+        }}>
+          <div style={{
+            background: "#fff", borderRadius: 20, padding: "32px 24px",
+            maxWidth: 400, width: "100%", textAlign: "center",
+          }}>
+            <div style={{ fontSize: 56, marginBottom: 12 }}>📍</div>
+            <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8, color: "#1a1a1a" }}>
+              Localização necessária
+            </div>
+            <div style={{ fontSize: 14, color: "#555", marginBottom: 24, lineHeight: 1.6 }}>
+              O GPS precisa estar ativado para registrar o ponto.<br /><br />
+              <strong>Como ativar no iPhone:</strong><br />
+              Ajustes → Privacidade → Serviços de Localização → ativar e permitir para o navegador<br /><br />
+              <strong>Como ativar no Android:</strong><br />
+              Configurações → Localização → ativar GPS
+            </div>
+            <button
+              onClick={() => tentarObterGeo(bloqueioGeo)}
+              disabled={buscandoGeo}
+              style={{
+                width: "100%", padding: "16px", borderRadius: 12,
+                background: buscandoGeo ? "#ccc" : "var(--afine-yellow)",
+                border: "none", fontSize: 16, fontWeight: 800, cursor: buscandoGeo ? "not-allowed" : "pointer",
+                marginBottom: 12,
+              }}
+            >
+              {buscandoGeo ? "📡 Buscando localização..." : "🔄 Tentar novamente"}
+            </button>
+            <button
+              onClick={() => setBloqueioGeo(null)}
+              style={{
+                background: "none", border: "none", color: "#999",
+                fontSize: 13, cursor: "pointer", textDecoration: "underline",
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Modal câmera */}
       {modalCamera && (
         <ModalCamera
