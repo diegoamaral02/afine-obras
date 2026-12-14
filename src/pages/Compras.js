@@ -128,6 +128,7 @@ tr:nth-child(even){background:#fafaf8}
       <div class="field"><label>Título</label><strong>${compra.titulo||"–"}</strong></div>
       <div class="field"><label>Demanda vinculada</label><strong>${compra.demandaNome||compra.demandaTipo||"–"}</strong></div>
       <div class="field"><label>Urgência</label><strong>${compra.urgencia||"normal"}</strong></div>
+      ${compra.dataEntrega?`<div class="field"><label>Data necessária</label><strong>${fmtDate(compra.dataEntrega)}</strong></div>`:""}
       <div class="field"><label>Criado em</label><strong>${dt(compra.createdAt)}</strong></div>
     </div>
   </div>
@@ -266,6 +267,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [demandaId,      setDemandaId]       = useState(compra?.demandaId       || "");
   const [demandaBusca,   setDemandaBusca]    = useState("");
   const [urgencia,       setUrgencia]        = useState(compra?.urgencia        || "normal");
+  const [dataEntrega,    setDataEntrega]     = useState(compra?.dataEntrega     || "");
   const [obs,            setObs]             = useState(compra?.obs             || "");
   const [itens,          setItens]           = useState(compra?.itens           || []);
   // Cotação
@@ -425,7 +427,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     const base = {
       titulo, demandaTipo, demandaId,
       demandaNome: demandas.find(d=>d.id===demandaId)?.nome||demandas.find(d=>d.id===demandaId)?.titulo||compra?.demandaNome||"",
-      urgencia, obs, itens,
+      urgencia, dataEntrega: dataEntrega||null, obs, itens,
       fornecedorId, fornecedorNome:fornSel?.razaoSocial||compra?.fornecedorNome||fornecedorNomeNFe||"",
       fornecedorNomeNFe,
       valorCotado:Number(valorCotado)||compra?.valorCotado||0, prazoEntrega, obsCotacao,
@@ -774,6 +776,10 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 <select value={urgencia} onChange={e=>setUrgencia(e.target.value)}>
                   {["baixa","normal","alta","urgente"].map(u=><option key={u}>{u}</option>)}
                 </select>
+              </div>
+              <div className="form-group">
+                <label>Data necessária do material</label>
+                <input type="date" value={dataEntrega} onChange={e=>setDataEntrega(e.target.value)}/>
               </div>
             </div>
             <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Itens solicitados</div>
