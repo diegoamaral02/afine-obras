@@ -293,24 +293,14 @@ function AppShell() {
   const isAdmUser = userProfile?.adm === true;
   const [mobileView, setMobileView] = React.useState(false);
 
-  // Simula toque do dedo com o mouse quando mobileView está ativo
+  // Injeta meta viewport e CSS mobile quando mobileView está ativo
   React.useEffect(() => {
-    if (!mobileView) return;
-    function mouseToTouch(e) {
-      const touch = new Touch({ identifier: Date.now(), target: e.target, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY, screenX: e.screenX, screenY: e.screenY, radiusX: 20, radiusY: 20, rotationAngle: 0, force: 1 });
-      const map = { mousedown:"touchstart", mousemove:"touchmove", mouseup:"touchend" };
-      if (!map[e.type]) return;
-      const te = new TouchEvent(map[e.type], { touches: e.type==="mouseup"?[]:[touch], changedTouches:[touch], targetTouches: e.type==="mouseup"?[]:[touch], bubbles:true, cancelable:true });
-      e.target.dispatchEvent(te);
+    if (!mobileView) {
+      document.documentElement.removeAttribute("data-mobile-sim");
+      return;
     }
-    document.addEventListener("mousedown", mouseToTouch, true);
-    document.addEventListener("mousemove", mouseToTouch, true);
-    document.addEventListener("mouseup",   mouseToTouch, true);
-    return () => {
-      document.removeEventListener("mousedown", mouseToTouch, true);
-      document.removeEventListener("mousemove", mouseToTouch, true);
-      document.removeEventListener("mouseup",   mouseToTouch, true);
-    };
+    document.documentElement.setAttribute("data-mobile-sim", "1");
+    return () => document.documentElement.removeAttribute("data-mobile-sim");
   }, [mobileView]);
   React.useEffect(() => {
     const on = () => setIsOnline(true);
