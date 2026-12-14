@@ -919,13 +919,6 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
               {funcionarios.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
             </select>
           </div>
-          <div className="form-group">
-            <label>Obra / Manutenção</label>
-            <select value={filtroObra} onChange={e => setFiltroObra(e.target.value)}>
-              <option value="">Todos</option>
-              {opcoesVinculo.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
-            </select>
-          </div>
           <div className="form-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <div>
               <label>De</label>
