@@ -154,16 +154,16 @@ function FotoThumb({ src, size = 40, geo = null, tipo = null, hora = null }) {
           }}
         >
           {/* Info no topo */}
-          {(label || hora || geo) && (
-            <div style={{
-              background: "rgba(255,255,255,.12)", borderRadius: 10,
-              padding: "10px 20px", marginBottom: 12,
-              display: "flex", gap: 20, alignItems: "center",
-              color: "#fff", fontSize: 13, fontWeight: 600,
-            }} onClick={e => e.stopPropagation()}>
-              {label && <span>{label}</span>}
-              {hora && <span>⏰ {hora}</span>}
-              {geo && (
+          <div style={{
+            background: "rgba(255,255,255,.12)", borderRadius: 10,
+            padding: "10px 20px", marginBottom: 12,
+            display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap",
+            color: "#fff", fontSize: 13, fontWeight: 600,
+          }} onClick={e => e.stopPropagation()}>
+            {label && <span>{label}</span>}
+            {hora && <span>⏰ {hora}</span>}
+            {geo
+              ? (
                 <a
                   href={`https://maps.google.com/?q=${geo.lat},${geo.lng}`}
                   target="_blank" rel="noopener noreferrer"
@@ -171,9 +171,10 @@ function FotoThumb({ src, size = 40, geo = null, tipo = null, hora = null }) {
                 >
                   📍 Ver no mapa ({geo.precisao}m)
                 </a>
-              )}
-            </div>
-          )}
+              )
+              : <span style={{ color: "#f87171", fontSize: 12 }}>📍 Localização não capturada</span>
+            }
+          </div>
 
           <img src={src} alt="Foto ampliada"
             style={{ maxWidth: "92vw", maxHeight: "78vh", borderRadius: 12, boxShadow: "0 8px 32px rgba(0,0,0,.5)" }}
@@ -448,6 +449,8 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
       addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
     }
+    // Solicita permissão de geo antecipadamente (iOS exige interação do usuário)
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {});
     setModalCamera("principal");
   }
 
@@ -498,6 +501,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   async function handleAlmoco() {
     if (!parAberto) { addToast("Bata a entrada antes de registrar almoço.", "error"); return; }
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {});
     setModalCamera("almoco");
   }
 
