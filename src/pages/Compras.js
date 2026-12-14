@@ -252,7 +252,7 @@ const ETAPAS = [
 const ETAPAS_BARRA = ETAPAS.filter(e=>!["RECUSADA","EM REVISÃO"].includes(e.id));
 
 // ── Modal principal ───────────────────────────────────────────────────────────
-function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToast }) {
+function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, onClose, addToast }) {
   const { userProfile, currentUser } = useAuth();
   const isNova   = !compra?.id;
   const etapaAtual = isNova ? "SOLICITAÇÃO" : (compra?.status || "SOLICITAÇÃO");
@@ -300,7 +300,7 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
   const [itemUn,         setItemUn]          = useState("un");
   const [mostrarCatalogo, setMostrarCatalogo] = useState(false);
 
-  const demandas = demandaTipo === "obra" ? obras : manutencoes;
+  const demandas = demandaTipo === "obra" ? obras : demandaTipo === "emergencial" ? emergenciais : manutencoes;
   const fornSel  = fornecedores.find(f=>f.id===fornecedorId);
   const canAprovar = podeAprovar(userProfile, demandaTipo);
   // NF-e import
@@ -673,29 +673,23 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
                 <div className="form-grid">
                   <div className="form-group">
                     <label>Vinculado a</label>
-                    <select value={demandaTipo} onChange={e=>{setDemandaTipo(e.target.value);setDemandaId("");}}>
+                    <select value={demandaTipo} onChange={e=>{setDemandaTipo(e.target.value);setDemandaId("");setDemandaBusca("");}}>
                       <option value="obra">Obra</option>
                       <option value="manutencao">Manutenção</option>
+                      <option value="emergencial">Emergencial</option>
                       <option value="geral">Estoque geral</option>
                     </select>
                   </div>
                   {demandaTipo!=="geral" && (
                     <div className="form-group">
-                      <label>Qual {demandaTipo==="obra"?"obra":"manutenção"}?</label>
-                      {demandaTipo==="manutencao" ? (
-                        <div style={{display:"flex",flexDirection:"column",gap:4}}>
-                          <input placeholder="Buscar por OS ou agência..." value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
-                          <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
-                            <option value="">Selecione...</option>
-                            {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{d.numeroOT?`OS ${d.numeroOT} — `:""}{ d.agenciaNome||d.titulo}</option>)}
-                          </select>
-                        </div>
-                      ) : (
-                        <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
+                      <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
+                      <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                        <input placeholder={`Buscar ${demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"por título...":"por OS ou agência..."}...`} value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
+                        <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
                           <option value="">Selecione...</option>
-                          {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
+                          {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q)||(d.nome||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{demandaTipo==="manutencao"?(d.numeroOT?`OS ${d.numeroOT} — `:"")+( d.agenciaNome||d.titulo):d.nome||d.titulo}</option>)}
                         </select>
-                      )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -728,29 +722,23 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
             <div className="form-grid">
               <div className="form-group">
                 <label>Vinculado a</label>
-                <select value={demandaTipo} onChange={e=>{setDemandaTipo(e.target.value);setDemandaId("");}}>
+                <select value={demandaTipo} onChange={e=>{setDemandaTipo(e.target.value);setDemandaId("");setDemandaBusca("");}}>
                   <option value="obra">Obra</option>
                   <option value="manutencao">Manutenção</option>
+                  <option value="emergencial">Emergencial</option>
                   <option value="geral">Estoque geral</option>
                 </select>
               </div>
               {demandaTipo!=="geral" && (
                 <div className="form-group">
-                  <label>Qual {demandaTipo==="obra"?"obra":"manutenção"}?</label>
-                  {demandaTipo==="manutencao" ? (
-                    <div style={{display:"flex",flexDirection:"column",gap:4}}>
-                      <input placeholder="Buscar por OS ou agência..." value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
-                      <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
-                        <option value="">Selecione...</option>
-                        {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{d.numeroOT?`OS ${d.numeroOT} — `:""}{ d.agenciaNome||d.titulo}</option>)}
-                      </select>
-                    </div>
-                  ) : (
-                    <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
+                  <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
+                  <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                    <input placeholder={`Buscar ${demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"por título...":"por OS ou agência..."}...`} value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
+                    <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
                       <option value="">Selecione...</option>
-                      {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
+                      {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q)||(d.nome||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{demandaTipo==="manutencao"?(d.numeroOT?`OS ${d.numeroOT} — `:"")+( d.agenciaNome||d.titulo):d.nome||d.titulo}</option>)}
                     </select>
-                  )}
+                  </div>
                 </div>
               )}
               <div className="form-group">
@@ -1047,6 +1035,7 @@ export default function Compras() {
   const isGestor = isGestorOuAdm(userProfile);
   const [compras,      setCompras]      = useState([]);
   const [manutencoes,  setManutencoes]  = useState([]);
+  const [emergenciais, setEmergenciais] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [etapaAtiva,   setEtapaAtiva]   = useState("SOLICITAÇÃO");
@@ -1058,7 +1047,8 @@ export default function Compras() {
     const u1=onSnapshot(query(collection(db,"compras"),limit(1000)),snap=>{const d=snap.docs.map(x=>({id:x.id,...x.data()}));const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);d.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));setCompras(d);setLoading(false);});
     const u2=onSnapshot(query(collection(db,"manutencoes"),limit(500)),snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u3=onSnapshot(collection(db,"fornecedores"),snap=>setFornecedores(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    return()=>{u1();u2();u3();};
+    const u4=onSnapshot(query(collection(db,"emergenciais"),limit(500)),snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
+    return()=>{u1();u2();u3();u4();};
   },[]);
 
   // Campo só vê as próprias solicitações (compatível com registros antigos sem autorId, via nome)
@@ -1216,7 +1206,7 @@ export default function Compras() {
           </div>
         </div>
       )}
-      {modal&&<CompraModal compra={modal.compra} obras={obras} manutencoes={manutencoes} fornecedores={fornecedores} onClose={()=>setModal(null)} addToast={addToast}/>}
+      {modal&&<CompraModal compra={modal.compra} obras={obras} manutencoes={manutencoes} emergenciais={emergenciais} fornecedores={fornecedores} onClose={()=>setModal(null)} addToast={addToast}/>}
     </div>
   );
 }
