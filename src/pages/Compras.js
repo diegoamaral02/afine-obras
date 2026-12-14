@@ -1045,7 +1045,7 @@ export default function Compras() {
 
   useEffect(()=>{
     const u1=onSnapshot(query(collection(db,"compras"),limit(1000)),snap=>{const d=snap.docs.map(x=>({id:x.id,...x.data()}));const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);d.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));setCompras(d);setLoading(false);});
-    const u2=onSnapshot(query(collection(db,"manutencoes"),limit(500)),snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const u2=onSnapshot(query(collection(db,"manutencoes"),limit(5000)),snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u3=onSnapshot(collection(db,"fornecedores"),snap=>setFornecedores(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u4=onSnapshot(query(collection(db,"emergenciais"),limit(500)),snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
     return()=>{u1();u2();u3();u4();};
