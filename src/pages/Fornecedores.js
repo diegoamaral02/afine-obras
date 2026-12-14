@@ -120,6 +120,8 @@ export default function Fornecedores() {
   const [modal,   setModal]   = useState(null);
   const [excluindo, setExcluindo] = useState(null); // { id, nome }
   const canEdit = !isCampo(userProfile);
+  const dep = userProfile?.departamento;
+  const canDelete = userProfile?.adm || ["gestao","adm","financeiro","compras"].includes(dep);
 
   useEffect(()=>{
     return onSnapshot(collection(db,"fornecedores"), snap=>{
@@ -174,7 +176,7 @@ export default function Fornecedores() {
                   <td><span className={`badge ${statusBadge[f.status]||"badge-gray"}`}>{f.status}</span></td>
                   {canEdit&&<td style={{display:"flex",gap:4}}>
                     <button className="btn btn-sm btn-icon" onClick={()=>setModal({forn:f})}>✏️</button>
-                    <button className="btn btn-sm btn-icon" style={{color:"var(--vermelho)"}} onClick={()=>setExcluindo({id:f.id,nome:f.razaoSocial||f.nomeFantasia||"este fornecedor"})}>🗑</button>
+                    {canDelete&&<button className="btn btn-sm btn-icon" style={{color:"var(--vermelho)"}} onClick={()=>setExcluindo({id:f.id,nome:f.razaoSocial||f.nomeFantasia||"este fornecedor"})}>🗑</button>}
                   </td>}
                 </tr>
               ))}
