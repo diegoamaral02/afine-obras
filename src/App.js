@@ -293,6 +293,59 @@ function AppShell() {
   const isAdmUser = userProfile?.adm === true;
   const [mobileView, setMobileView] = React.useState(false);
 
+  // Pull-to-refresh universal (mobile)
+  React.useEffect(() => {
+    let startY = 0;
+    let pulling = false;
+    let indicator = null;
+
+    function onTouchStart(e) {
+      if (window.scrollY === 0) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+      }
+    }
+
+    function onTouchMove(e) {
+      if (!pulling) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0 && window.scrollY === 0) {
+        if (!indicator) {
+          indicator = document.createElement("div");
+          indicator.id = "ptr-indicator";
+          indicator.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--afine-yellow,#F5C800);color:#1a1a1a;font-size:13px;font-weight:700;transition:transform .15s;transform:translateY(-100%);pointer-events:none;";
+          indicator.textContent = "↓  Solte para atualizar";
+          document.body.appendChild(indicator);
+        }
+        const progress = Math.min(dy / 80, 1);
+        indicator.style.transform = `translateY(${(progress - 1) * 100}%)`;
+        indicator.textContent = progress >= 1 ? "↺  Solte para atualizar" : "↓  Puxe para atualizar";
+        if (dy > 10) e.preventDefault();
+      }
+    }
+
+    function onTouchEnd() {
+      if (!pulling) return;
+      pulling = false;
+      if (indicator) {
+        const wasReady = indicator.textContent.startsWith("↺");
+        indicator.style.transform = "translateY(-100%)";
+        setTimeout(() => { indicator?.remove(); indicator = null; }, 200);
+        if (wasReady) window.location.reload();
+      }
+    }
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove",  onTouchMove,  { passive: false });
+    document.addEventListener("touchend",   onTouchEnd,   { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchmove",  onTouchMove);
+      document.removeEventListener("touchend",   onTouchEnd);
+      document.getElementById("ptr-indicator")?.remove();
+    };
+  }, []);
+
   // Injeta meta viewport e CSS mobile quando mobileView está ativo
   React.useEffect(() => {
     if (!mobileView) {
