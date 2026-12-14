@@ -264,6 +264,7 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
   const [titulo,         setTitulo]         = useState(compra?.titulo          || "");
   const [demandaTipo,    setDemandaTipo]     = useState(compra?.demandaTipo     || "obra");
   const [demandaId,      setDemandaId]       = useState(compra?.demandaId       || "");
+  const [demandaBusca,   setDemandaBusca]    = useState("");
   const [urgencia,       setUrgencia]        = useState(compra?.urgencia        || "normal");
   const [obs,            setObs]             = useState(compra?.obs             || "");
   const [itens,          setItens]           = useState(compra?.itens           || []);
@@ -681,10 +682,20 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
                   {demandaTipo!=="geral" && (
                     <div className="form-group">
                       <label>Qual {demandaTipo==="obra"?"obra":"manutenção"}?</label>
-                      <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
-                        <option value="">Selecione...</option>
-                        {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
-                      </select>
+                      {demandaTipo==="manutencao" ? (
+                        <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                          <input placeholder="Buscar por OS ou agência..." value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
+                          <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
+                            <option value="">Selecione...</option>
+                            {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{d.numeroOT?`OS ${d.numeroOT} — `:""}{ d.agenciaNome||d.titulo}</option>)}
+                          </select>
+                        </div>
+                      ) : (
+                        <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
+                          <option value="">Selecione...</option>
+                          {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
+                        </select>
+                      )}
                     </div>
                   )}
                 </div>
@@ -726,10 +737,20 @@ function CompraModal({ compra, obras, manutencoes, fornecedores, onClose, addToa
               {demandaTipo!=="geral" && (
                 <div className="form-group">
                   <label>Qual {demandaTipo==="obra"?"obra":"manutenção"}?</label>
-                  <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
-                    <option value="">Selecione...</option>
-                    {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
-                  </select>
+                  {demandaTipo==="manutencao" ? (
+                    <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                      <input placeholder="Buscar por OS ou agência..." value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
+                      <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
+                        <option value="">Selecione...</option>
+                        {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{d.numeroOT?`OS ${d.numeroOT} — `:""}{ d.agenciaNome||d.titulo}</option>)}
+                      </select>
+                    </div>
+                  ) : (
+                    <select value={demandaId} onChange={e=>setDemandaId(e.target.value)}>
+                      <option value="">Selecione...</option>
+                      {demandas.map(d=><option key={d.id} value={d.id}>{d.nome||d.titulo}</option>)}
+                    </select>
+                  )}
                 </div>
               )}
               <div className="form-group">
