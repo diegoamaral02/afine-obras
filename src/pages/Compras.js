@@ -301,6 +301,43 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [mostrarCatalogo, setMostrarCatalogo] = useState(false);
 
   const demandas = demandaTipo === "obra" ? obras : demandaTipo === "emergencial" ? emergenciais : manutencoes;
+  const demandasFiltradas = demandas.filter(d => {
+    const q = demandaBusca.toLowerCase();
+    return !q || (d.numeroOT||"").toLowerCase().includes(q) || (d.agenciaNome||"").toLowerCase().includes(q) || (d.titulo||"").toLowerCase().includes(q) || (d.nome||"").toLowerCase().includes(q);
+  });
+  const demandaLabel = d => demandaTipo === "manutencao" ? (d.numeroOT ? `OS ${d.numeroOT} — ` : "") + (d.agenciaNome || d.titulo) : (d.nome || d.titulo);
+  const demandaSelecionada = demandas.find(d => d.id === demandaId);
+  const SearchDemanda = (
+    <div style={{display:"flex",flexDirection:"column",gap:4}}>
+      <input
+        placeholder={demandaTipo==="manutencao"?"Buscar por OS ou agência...":demandaTipo==="emergencial"?"Buscar por título...":"Buscar obra..."}
+        value={demandaBusca}
+        onChange={e=>setDemandaBusca(e.target.value)}
+        style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}
+      />
+      {demandaSelecionada && !demandaBusca && (
+        <div style={{fontSize:12,padding:"5px 8px",background:"rgba(26,107,138,.08)",borderRadius:5,color:"#1A6B8A",fontWeight:600}}>
+          ✓ {demandaLabel(demandaSelecionada)}
+        </div>
+      )}
+      <div style={{border:"1px solid var(--border)",borderRadius:6,maxHeight:160,overflowY:"auto",background:"#fff"}}>
+        {demandasFiltradas.length === 0
+          ? <div style={{padding:"8px 10px",fontSize:12,color:"#999"}}>Nenhum resultado</div>
+          : demandasFiltradas.map(d => (
+            <div
+              key={d.id}
+              onClick={()=>{setDemandaId(d.id);setDemandaBusca("");}}
+              style={{padding:"7px 10px",fontSize:12,cursor:"pointer",background:d.id===demandaId?"rgba(26,107,138,.12)":"transparent",borderBottom:"1px solid var(--border)",color:d.id===demandaId?"#1A6B8A":"inherit",fontWeight:d.id===demandaId?600:400}}
+              onMouseEnter={e=>e.currentTarget.style.background=d.id===demandaId?"rgba(26,107,138,.12)":"var(--bg-hover,#f5f5f5)"}
+              onMouseLeave={e=>e.currentTarget.style.background=d.id===demandaId?"rgba(26,107,138,.12)":"transparent"}
+            >
+              {demandaLabel(d)}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  );
   const fornSel  = fornecedores.find(f=>f.id===fornecedorId);
   const canAprovar = podeAprovar(userProfile, demandaTipo);
   // NF-e import
@@ -683,13 +720,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                   {demandaTipo!=="geral" && (
                     <div className="form-group">
                       <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
-                      <div style={{display:"flex",flexDirection:"column",gap:4}}>
-                        <input placeholder={`Buscar ${demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"por título...":"por OS ou agência..."}...`} value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
-                        <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
-                          <option value="">Selecione...</option>
-                          {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q)||(d.nome||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{demandaTipo==="manutencao"?(d.numeroOT?`OS ${d.numeroOT} — `:"")+( d.agenciaNome||d.titulo):d.nome||d.titulo}</option>)}
-                        </select>
-                      </div>
+                      {SearchDemanda}
                     </div>
                   )}
                 </div>
@@ -732,13 +763,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
               {demandaTipo!=="geral" && (
                 <div className="form-group">
                   <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
-                  <div style={{display:"flex",flexDirection:"column",gap:4}}>
-                    <input placeholder={`Buscar ${demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"por título...":"por OS ou agência..."}...`} value={demandaBusca} onChange={e=>setDemandaBusca(e.target.value)} style={{padding:"6px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13}}/>
-                    <select value={demandaId} onChange={e=>setDemandaId(e.target.value)} size={5} style={{borderRadius:6,fontSize:12}}>
-                      <option value="">Selecione...</option>
-                      {demandas.filter(d=>{const q=demandaBusca.toLowerCase();return !q||(d.numeroOT||"").toLowerCase().includes(q)||(d.agenciaNome||"").toLowerCase().includes(q)||(d.titulo||"").toLowerCase().includes(q)||(d.nome||"").toLowerCase().includes(q);}).map(d=><option key={d.id} value={d.id}>{demandaTipo==="manutencao"?(d.numeroOT?`OS ${d.numeroOT} — `:"")+( d.agenciaNome||d.titulo):d.nome||d.titulo}</option>)}
-                    </select>
-                  </div>
+                  {SearchDemanda}
                 </div>
               )}
               <div className="form-group">
