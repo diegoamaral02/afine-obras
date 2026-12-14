@@ -270,12 +270,31 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [dataEntrega,    setDataEntrega]     = useState(compra?.dataEntrega     || "");
   const [obs,            setObs]             = useState(compra?.obs             || "");
   const [itens,          setItens]           = useState(compra?.itens           || []);
-  // Cotação
-  const [fornecedorId,   setFornecedorId]    = useState(compra?.fornecedorId    || "");
-  const [fornecedorOutro, setFornecedorOutro] = useState(compra?.fornecedorNomeOutro || "");
-  const [valorCotado,    setValorCotado]     = useState(compra?.valorCotado     || "");
-  const [prazoEntrega,   setPrazoEntrega]    = useState(compra?.prazoEntrega    || "");
-  const [obsCotacao,     setObsCotacao]      = useState(compra?.obsCotacao      || "");
+  // Cotação — array de fornecedores cotados
+  function buildCotacoesIniciais() {
+    if (compra?.cotacoes?.length) return compra.cotacoes;
+    // migração: compra antiga com campo único
+    if (compra?.fornecedorId || compra?.fornecedorNome) {
+      return [{ fornecedorId: compra.fornecedorId||"", fornecedorNome: compra.fornecedorNome||"", valorCotado: compra.valorCotado||"", prazoEntrega: compra.prazoEntrega||"", obs: compra.obsCotacao||"" }];
+    }
+    return [{ fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"" }];
+  }
+  const [cotacoes, setCotacoes] = useState(buildCotacoesIniciais);
+  // manter campos legados sincronizados com primeira cotação (para etapas posteriores)
+  const fornecedorId   = cotacoes[0]?.fornecedorId   || "";
+  const valorCotado    = cotacoes[0]?.valorCotado    || "";
+  const prazoEntrega   = cotacoes[0]?.prazoEntrega   || "";
+  const obsCotacao     = cotacoes[0]?.obs            || "";
+  const fornecedorOutro = "";
+  function setCotacao(idx, field, val) {
+    setCotacoes(prev => prev.map((c,i) => i===idx ? {...c,[field]:val} : c));
+  }
+  function addCotacao() {
+    setCotacoes(prev => [...prev, { fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"" }]);
+  }
+  function removeCotacao(idx) {
+    setCotacoes(prev => prev.filter((_,i) => i!==idx));
+  }
   // Aprovação
   const [valorAprovado,  setValorAprovado]   = useState(compra?.valorAprovado   || "");
   const [formaPagamento, setFormaPagamento]  = useState(compra?.formaPagamento  || "");
@@ -429,11 +448,15 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
       titulo, demandaTipo, demandaId,
       demandaNome: demandas.find(d=>d.id===demandaId)?.nome||demandas.find(d=>d.id===demandaId)?.titulo||compra?.demandaNome||"",
       urgencia, dataEntrega: dataEntrega||null, obs, itens,
-      fornecedorId: fornecedorId==="outro" ? "" : fornecedorId,
-      fornecedorNome: fornecedorId==="outro" ? fornecedorOutro : (fornSel?.razaoSocial||compra?.fornecedorNome||fornecedorNomeNFe||""),
+      cotacoes: cotacoes.map(c => {
+        const fSel = fornecedores.find(f=>f.id===c.fornecedorId);
+        return { ...c, fornecedorNome: c.fornecedorId==="outro" ? c.fornecedorNome : (fSel?.razaoSocial||c.fornecedorNome||""), valorCotado: Number(c.valorCotado)||0 };
+      }),
+      // legados (primeira cotação) para exibição em etapas posteriores
+      fornecedorId: cotacoes[0]?.fornecedorId==="outro" ? "" : (cotacoes[0]?.fornecedorId||""),
+      fornecedorNome: (() => { const c=cotacoes[0]; if(!c) return ""; const fS=fornecedores.find(f=>f.id===c.fornecedorId); return c.fornecedorId==="outro" ? c.fornecedorNome : (fS?.razaoSocial||c.fornecedorNome||""); })(),
       fornecedorNomeNFe,
-      fornecedorNomeOutro: fornecedorId==="outro" ? fornecedorOutro : "",
-      valorCotado:Number(valorCotado)||compra?.valorCotado||0, prazoEntrega, obsCotacao,
+      valorCotado: Number(cotacoes[0]?.valorCotado)||0, prazoEntrega: cotacoes[0]?.prazoEntrega||"", obsCotacao: cotacoes[0]?.obs||"",
       valorAprovado:Number(valorAprovado)||compra?.valorAprovado||0, formaPagamento, obsAprovacao,
       numeroPedido, prazoOC, obsOC,
       tipoReceb, dataRecebimento, obsReceb,
@@ -509,8 +532,9 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     if (isNova && !itens.length) { addToast("Adicione pelo menos 1 item.","error"); return; }
     // Validação de campos obrigatórios por etapa
     if (etapaAtual === "COTAÇÃO" && novoStatus && novoStatus !== "COTAÇÃO" && novoStatus !== "EM REVISÃO" && novoStatus !== "RECUSADA") {
-      if (!fornecedorId) { addToast("Selecione o fornecedor antes de avançar.","error"); return; }
-      if (fornecedorId==="outro" && !fornecedorOutro.trim()) { addToast("Informe o nome do fornecedor.","error"); return; }
+      const cotValidas = cotacoes.filter(c=>c.fornecedorId||c.fornecedorNome);
+      if (!cotValidas.length) { addToast("Adicione ao menos um fornecedor antes de avançar.","error"); return; }
+      if (cotValidas.some(c=>c.fornecedorId==="outro"&&!c.fornecedorNome?.trim())) { addToast("Informe o nome do fornecedor para todos os campos 'Outro'.","error"); return; }
       if (!valorCotado)  { addToast("Informe o valor cotado antes de avançar.","error"); return; }
     }
     if (etapaAtual === "AGUARD. NF" && novoStatus === "NF VINCULADA") {
@@ -871,32 +895,44 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="COTAÇÃO" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
-            <div style={{fontSize:11,fontWeight:700,color:"#185FA5",textTransform:"uppercase",letterSpacing:".06em"}}>Dados da cotação</div>
-            <div className="form-grid">
-              <div className="form-group span-2">
-                <label className="required">Fornecedor</label>
-                <select value={fornecedorId} onChange={e=>setFornecedorId(e.target.value)}>
-                  <option value="">Selecione...</option>
-                  {fornecedores.filter(f=>f.status!=="BLOQUEADO").map(f=><option key={f.id} value={f.id}>{f.razaoSocial}</option>)}
-                  <option value="outro">+ Outro (não cadastrado)</option>
-                </select>
-              </div>
-              {fornecedorId==="outro"&&(
-                <div className="form-group">
-                  <label className="required">Nome do fornecedor</label>
-                  <input value={fornecedorOutro} onChange={e=>setFornecedorOutro(e.target.value)} placeholder="Ex: Leroy Merlin"/>
+            <div style={{fontSize:11,fontWeight:700,color:"#185FA5",textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Dados da cotação</div>
+            {cotacoes.map((cot, idx) => (
+              <div key={idx} style={{border:"1px solid var(--borda)",borderRadius:8,padding:"12px 12px 8px",marginBottom:10,position:"relative"}}>
+                <div style={{fontSize:11,fontWeight:700,color:"#185FA5",marginBottom:8}}>Fornecedor {idx+1}</div>
+                {cotacoes.length>1&&(
+                  <button type="button" onClick={()=>removeCotacao(idx)} style={{position:"absolute",top:8,right:8,background:"none",border:"none",cursor:"pointer",color:"var(--vermelho)",fontSize:14}}>✕</button>
+                )}
+                <div className="form-grid">
+                  <div className="form-group span-2">
+                    <label className="required">Fornecedor</label>
+                    <select value={cot.fornecedorId} onChange={e=>setCotacao(idx,"fornecedorId",e.target.value)}>
+                      <option value="">Selecione...</option>
+                      {fornecedores.filter(f=>f.status!=="BLOQUEADO").map(f=><option key={f.id} value={f.id}>{f.razaoSocial}</option>)}
+                      <option value="outro">+ Outro (não cadastrado)</option>
+                    </select>
+                  </div>
+                  {cot.fornecedorId==="outro"&&(
+                    <div className="form-group span-2">
+                      <label className="required">Nome do fornecedor</label>
+                      <input value={cot.fornecedorNome} onChange={e=>setCotacao(idx,"fornecedorNome",e.target.value)} placeholder="Ex: Leroy Merlin"/>
+                    </div>
+                  )}
+                  <div className="form-group">
+                    <label>Valor cotado (R$)</label>
+                    <input type="number" value={cot.valorCotado} onChange={e=>setCotacao(idx,"valorCotado",e.target.value)} placeholder="0,00"/>
+                  </div>
+                  <div className="form-group">
+                    <label>Prazo de entrega</label>
+                    <input type="date" value={cot.prazoEntrega} onChange={e=>setCotacao(idx,"prazoEntrega",e.target.value)}/>
+                  </div>
+                  <div className="form-group span-2">
+                    <label>Observações</label>
+                    <textarea value={cot.obs} onChange={e=>setCotacao(idx,"obs",e.target.value)} rows={2} placeholder="Condições negociadas, validade..."/>
+                  </div>
                 </div>
-              )}
-              <div className="form-group">
-                <label className="required">Valor cotado (R$)</label>
-                <input type="number" value={valorCotado} onChange={e=>setValorCotado(e.target.value)} placeholder="0,00"/>
               </div>
-              <div className="form-group">
-                <label>Prazo de entrega</label>
-                <input type="date" value={prazoEntrega} onChange={e=>setPrazoEntrega(e.target.value)}/>
-              </div>
-            </div>
-            <div className="form-group"><label>Observações</label><textarea value={obsCotacao} onChange={e=>setObsCotacao(e.target.value)} rows={2} placeholder="Condições negociadas, validade..."/></div>
+            ))}
+            <button type="button" className="btn btn-sm" onClick={addCotacao} style={{marginBottom:8}}>+ Adicionar outro fornecedor</button>
           </>
         )}
 
@@ -904,7 +940,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="APROVADA" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
-            <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega}/>
+            <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega} cotacoes={compra.cotacoes}/>
             {!canAprovar && (
               <div className="alert alert-warning" style={{fontSize:12}}>
                 🔒 {demandaTipo==="obra"?"Apenas ADM pode gerar OC para obras.":"Você não tem permissão para gerar a OC."}
@@ -940,7 +976,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="ORDEM DE COMPRA" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
-            <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega}/>
+            <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega} cotacoes={compra.cotacoes}/>
             {compra.valorAprovado&&<div style={{background:"var(--verde-lt)",borderRadius:8,padding:10,fontSize:12}}>✅ Aprovado: <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>{compra.formaPagamento&&<> · {compra.formaPagamento}</>}</div>}
             <div style={{fontSize:11,fontWeight:700,color:"#7B4F00",textTransform:"uppercase",letterSpacing:".06em"}}>Ordem de Compra</div>
             <div className="form-grid">
@@ -1075,13 +1111,20 @@ function ResumoItens({ itens, demandaNome }) {
   );
 }
 
-function ResumoCotacao({ valorCotado, fornecedorNome, prazoEntrega }) {
-  if (!valorCotado&&!fornecedorNome) return null;
+function ResumoCotacao({ valorCotado, fornecedorNome, prazoEntrega, cotacoes }) {
+  const lista = cotacoes?.length ? cotacoes : (fornecedorNome||valorCotado ? [{ fornecedorNome, valorCotado, prazoEntrega }] : []);
+  if (!lista.length) return null;
   return (
-    <div style={{background:"rgba(24,95,165,.06)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:10,fontSize:12,display:"flex",gap:16,flexWrap:"wrap"}}>
-      {fornecedorNome&&<span>🤝 <strong>{fornecedorNome}</strong></span>}
-      {valorCotado&&<span>💬 Cotado: <strong>R$ {Number(valorCotado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
-      {prazoEntrega&&<span>📅 {fmtDate(prazoEntrega)}</span>}
+    <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:8}}>
+      {lista.map((c,i)=>(
+        <div key={i} style={{background:"rgba(24,95,165,.06)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:10,fontSize:12,display:"flex",gap:16,flexWrap:"wrap"}}>
+          {lista.length>1&&<span style={{fontWeight:700,color:"#185FA5",fontSize:11}}>Forn. {i+1}</span>}
+          {c.fornecedorNome&&<span>🤝 <strong>{c.fornecedorNome}</strong></span>}
+          {c.valorCotado&&<span>💬 Cotado: <strong>R$ {Number(c.valorCotado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
+          {c.prazoEntrega&&<span>📅 {fmtDate(c.prazoEntrega)}</span>}
+          {c.obs&&<span style={{color:"#7A7A7A",fontStyle:"italic"}}>{c.obs}</span>}
+        </div>
+      ))}
     </div>
   );
 }
