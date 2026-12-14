@@ -115,30 +115,76 @@ async function obterGeo() {
   });
 }
 
-function FotoThumb({ src, size = 40 }) {
+function FotoThumb({ src, size = 40, geo = null, tipo = null, hora = null }) {
   const [ampliada, setAmpliada] = useState(false);
+  const label = tipo === "ENTRADA" ? "🟢 Entrada"
+              : tipo === "SAIDA"   ? "🔴 Saída"
+              : tipo === "almoco"  ? "🍽️ Almoço"
+              : tipo === "retorno" ? "↗ Retorno"
+              : null;
   return (
     <>
-      <img
-        src={src} alt="Foto do ponto"
-        onClick={() => setAmpliada(true)}
-        style={{ width: size, height: size, objectFit: "cover", borderRadius: 8, cursor: "pointer", border: "1.5px solid var(--border)", display: "block" }}
-      />
+      {/* Miniatura */}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+        <img
+          src={src} alt="Foto do ponto"
+          onClick={() => setAmpliada(true)}
+          style={{ width: size, height: size, objectFit: "cover", borderRadius: 8, cursor: "pointer", border: "1.5px solid var(--border)", display: "block" }}
+        />
+        {geo && (
+          <a
+            href={`https://maps.google.com/?q=${geo.lat},${geo.lng}`}
+            target="_blank" rel="noopener noreferrer"
+            style={{ fontSize: 10, color: "var(--afine-yellow-dk)", whiteSpace: "nowrap" }}
+            onClick={e => e.stopPropagation()}
+          >
+            📍 {geo.precisao}m
+          </a>
+        )}
+      </div>
+
+      {/* Modal ampliado com geo */}
       {ampliada && (
         <div
           onClick={() => setAmpliada(false)}
           style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,.85)",
-            zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center",
+            position: "fixed", inset: 0, background: "rgba(0,0,0,.88)",
+            zIndex: 9999, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", padding: 16,
           }}
         >
+          {/* Info no topo */}
+          {(label || hora || geo) && (
+            <div style={{
+              background: "rgba(255,255,255,.12)", borderRadius: 10,
+              padding: "10px 20px", marginBottom: 12,
+              display: "flex", gap: 20, alignItems: "center",
+              color: "#fff", fontSize: 13, fontWeight: 600,
+            }} onClick={e => e.stopPropagation()}>
+              {label && <span>{label}</span>}
+              {hora && <span>⏰ {hora}</span>}
+              {geo && (
+                <a
+                  href={`https://maps.google.com/?q=${geo.lat},${geo.lng}`}
+                  target="_blank" rel="noopener noreferrer"
+                  style={{ color: "#F5C800", fontWeight: 700 }}
+                >
+                  📍 Ver no mapa ({geo.precisao}m)
+                </a>
+              )}
+            </div>
+          )}
+
           <img src={src} alt="Foto ampliada"
-            style={{ maxWidth: "92vw", maxHeight: "88vh", borderRadius: 12, boxShadow: "0 8px 32px rgba(0,0,0,.5)" }} />
+            style={{ maxWidth: "92vw", maxHeight: "78vh", borderRadius: 12, boxShadow: "0 8px 32px rgba(0,0,0,.5)" }}
+            onClick={e => e.stopPropagation()}
+          />
+
           <button onClick={() => setAmpliada(false)} style={{
-            position: "fixed", top: 20, right: 20, background: "rgba(255,255,255,.18)",
-            border: "none", color: "#fff", fontSize: 28, cursor: "pointer",
-            borderRadius: "50%", width: 44, height: 44,
-          }}>✕</button>
+            marginTop: 16, background: "rgba(255,255,255,.18)",
+            border: "none", color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer",
+            borderRadius: 8, padding: "10px 28px",
+          }}>✕ Fechar</button>
         </div>
       )}
     </>
@@ -707,7 +753,11 @@ function HistoricoProprioUsuario({ userId }) {
                     {/* Foto */}
                     <div style={{ flexShrink: 0 }}>
                       {p.foto
-                        ? <FotoThumb src={p.foto} size={64} />
+                        ? <FotoThumb src={p.foto} size={64}
+                            geo={p.geo}
+                            tipo={p.subTipo === "almoco" ? "almoco" : p.subTipo === "retorno_almoco" ? "retorno" : p.tipo}
+                            hora={fmtHora(p.timestamp)}
+                          />
                         : (
                           <div style={{
                             width: 64, height: 64, borderRadius: 8,
@@ -1276,11 +1326,16 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                       <td className="col-hide-lg"><GeoLink geo={l.geoEntrada} /></td>
                       <td className="col-hide-lg"><GeoLink geo={l.geoSaida} /></td>
                       <td style={{ textAlign: "center" }}>
-                        <div style={{ display: "flex", gap: 4, justifyContent: "center", flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
                           {(l.todosOsPontos || []).filter(p => p.foto).length === 0
                             ? <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>
                             : (l.todosOsPontos || []).filter(p => p.foto).map(p => (
-                              <FotoThumb key={p.id} src={p.foto} size={36} />
+                              <FotoThumb
+                                key={p.id} src={p.foto} size={36}
+                                geo={p.geo}
+                                tipo={p.subTipo === "almoco" ? "almoco" : p.subTipo === "retorno_almoco" ? "retorno" : p.tipo}
+                                hora={fmtHora(p.timestamp)}
+                              />
                             ))
                           }
                         </div>
