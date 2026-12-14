@@ -115,6 +115,36 @@ async function obterGeo() {
   });
 }
 
+function FotoThumb({ src }) {
+  const [ampliada, setAmpliada] = useState(false);
+  return (
+    <>
+      <img
+        src={src} alt="Foto do ponto"
+        onClick={() => setAmpliada(true)}
+        style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 6, cursor: "pointer", border: "1.5px solid var(--border)" }}
+      />
+      {ampliada && (
+        <div
+          onClick={() => setAmpliada(false)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,.85)",
+            zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center",
+          }}
+        >
+          <img src={src} alt="Foto ampliada"
+            style={{ maxWidth: "92vw", maxHeight: "88vh", borderRadius: 12, boxShadow: "0 8px 32px rgba(0,0,0,.5)" }} />
+          <button onClick={() => setAmpliada(false)} style={{
+            position: "fixed", top: 20, right: 20, background: "rgba(255,255,255,.18)",
+            border: "none", color: "#fff", fontSize: 28, cursor: "pointer",
+            borderRadius: "50%", width: 44, height: 44,
+          }}>✕</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 function GeoLink({ geo }) {
   if (!geo) return <span style={{ color: "var(--afine-gray)" }}>—</span>;
   return (
@@ -131,12 +161,144 @@ function GeoLink({ geo }) {
 
 // ─── Bloco de registro de ponto (usado por campo E gestor) ───────────────────
 
+// ─── Modal de câmera para foto do ponto ─────────────────────────────────────
+
+function ModalCamera({ onConfirmar, onCancelar }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [streamAtivo, setStreamAtivo] = useState(false);
+  const [fotoCapturada, setFotoCapturada] = useState(null);
+  const [erroCamera, setErroCamera] = useState(null);
+  const streamRef = useRef(null);
+
+  useEffect(() => {
+    iniciarCamera();
+    return () => pararCamera();
+  }, []);
+
+  async function iniciarCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+        setStreamAtivo(true);
+      }
+    } catch (err) {
+      setErroCamera("Câmera não disponível: " + (err.message || err.name));
+    }
+  }
+
+  function pararCamera() {
+    streamRef.current?.getTracks().forEach(t => t.stop());
+    streamRef.current = null;
+  }
+
+  function capturarFoto() {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+    setFotoCapturada(dataUrl);
+    pararCamera();
+  }
+
+  function retirarFoto() {
+    setFotoCapturada(null);
+    iniciarCamera();
+  }
+
+  function confirmar() {
+    onConfirmar(fotoCapturada);
+  }
+
+  return (
+    <div style={{
+      position: "fixed", inset: 0, background: "rgba(0,0,0,.85)",
+      zIndex: 9999, display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div style={{
+        background: "#fff", borderRadius: 16, overflow: "hidden",
+        width: "100%", maxWidth: 480, boxShadow: "0 8px 32px rgba(0,0,0,.4)",
+      }}>
+        <div style={{
+          background: "var(--afine-black)", color: "#fff",
+          padding: "14px 20px", fontWeight: 700, fontSize: 15,
+          display: "flex", alignItems: "center", gap: 10,
+        }}>
+          📷 Foto para registro de ponto
+          <button onClick={onCancelar} style={{
+            marginLeft: "auto", background: "none", border: "none",
+            color: "#fff", fontSize: 20, cursor: "pointer", lineHeight: 1,
+          }}>✕</button>
+        </div>
+
+        <div style={{ background: "#000", position: "relative", minHeight: 280 }}>
+          {erroCamera ? (
+            <div style={{ padding: 32, textAlign: "center", color: "#fff" }}>
+              <div style={{ fontSize: 40, marginBottom: 12 }}>📵</div>
+              <div style={{ fontSize: 13 }}>{erroCamera}</div>
+              <button
+                onClick={() => onConfirmar(null)}
+                style={{ marginTop: 20, padding: "10px 24px", borderRadius: 8,
+                  background: "var(--afine-yellow)", border: "none", fontWeight: 700, cursor: "pointer" }}
+              >
+                Continuar sem foto
+              </button>
+            </div>
+          ) : fotoCapturada ? (
+            <img src={fotoCapturada} alt="Foto capturada"
+              style={{ width: "100%", display: "block" }} />
+          ) : (
+            <video ref={videoRef} autoPlay playsInline muted
+              style={{ width: "100%", display: "block" }} />
+          )}
+          <canvas ref={canvasRef} style={{ display: "none" }} />
+        </div>
+
+        <div style={{ padding: "16px 20px", display: "flex", gap: 10 }}>
+          {!fotoCapturada && !erroCamera && (
+            <>
+              <button onClick={onCancelar} className="btn"
+                style={{ flex: 1 }}>Cancelar</button>
+              <button onClick={capturarFoto} className="btn btn-primary"
+                style={{ flex: 2, fontWeight: 700 }} disabled={!streamAtivo}>
+                📷 Tirar foto
+              </button>
+            </>
+          )}
+          {fotoCapturada && (
+            <>
+              <button onClick={retirarFoto} className="btn" style={{ flex: 1 }}>
+                🔄 Refazer
+              </button>
+              <button onClick={confirmar} className="btn btn-success"
+                style={{ flex: 2, fontWeight: 700 }}>
+                ✓ Confirmar
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenciais, pontosHoje, addToast, indicesPendentes }) {
   const [vinculoTipo, setVinculoTipo] = useState("escritorio");
   const [vinculoId, setVinculoId] = useState("");
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [horaAtual, setHoraAtual] = useState(new Date());
+  const [modalCamera, setModalCamera] = useState(null); // "principal" | "almoco" | null
 
   // Relógio em tempo real
   useEffect(() => {
@@ -193,6 +355,11 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
       addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
     }
+    setModalCamera("principal");
+  }
+
+  async function executarRegistrar(foto) {
+    setModalCamera(null);
     setSalvando(true);
     try {
       const geo = await obterGeo();
@@ -225,6 +392,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
         vinculoNome,
         geo: geo || null,
         obs: obs.trim(),
+        foto: foto || null,
       };
       await addComAuditoria("pontos", payload, currentUser.uid, userProfile?.nome);
       addToast(`${proximoTipo === "ENTRADA" ? "Entrada" : "Saída"} registrada!`);
@@ -237,6 +405,11 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   async function handleAlmoco() {
     if (!parAberto) { addToast("Bata a entrada antes de registrar almoço.", "error"); return; }
+    setModalCamera("almoco");
+  }
+
+  async function executarAlmoco(foto) {
+    setModalCamera(null);
     setSalvando(true);
     try {
       const geo = await obterGeo();
@@ -251,6 +424,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
         vinculoNome: parAberto.entrada.vinculoNome,
         geo: geo || null,
         obs: "Saída para almoço",
+        foto: foto || null,
       };
       await addComAuditoria("pontos", payload, currentUser.uid, userProfile?.nome);
       addToast("Saída para almoço registrada!");
@@ -265,6 +439,14 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto" }}>
+      {/* Modal câmera */}
+      {modalCamera && (
+        <ModalCamera
+          onConfirmar={modalCamera === "almoco" ? executarAlmoco : executarRegistrar}
+          onCancelar={() => setModalCamera(null)}
+        />
+      )}
+
       {/* Card principal */}
       <div className="card" style={{ textAlign: "center", padding: "32px 28px", marginBottom: 20 }}>
         {/* Relógio */}
@@ -464,6 +646,7 @@ function HistoricoProprioUsuario({ userId }) {
                     <th>Hora</th>
                     <th>Vínculo</th>
                     <th>Geo</th>
+                    <th>Foto</th>
                     <th>Obs</th>
                   </tr>
                 </thead>
@@ -480,6 +663,11 @@ function HistoricoProprioUsuario({ userId }) {
                       <td style={{ fontWeight: 600 }}>{fmtHora(p.timestamp)}</td>
                       <td>{p.vinculoNome || "—"}</td>
                       <td><GeoLink geo={p.geo} /></td>
+                      <td style={{ textAlign: "center" }}>
+                        {p.foto
+                          ? <FotoThumb src={p.foto} />
+                          : <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>}
+                      </td>
                       <td style={{ color: "var(--afine-gray)", fontStyle: p.obs ? "normal" : "italic" }}>
                         {p.obs || "—"}
                       </td>
@@ -998,6 +1186,7 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                   <th>Total</th>
                   <th className="col-hide-lg">Geo E</th>
                   <th className="col-hide-lg">Geo S</th>
+                  <th className="col-hide-lg">Foto</th>
                   {podeCorrigir && <th style={{ width: 40 }}></th>}
                 </tr>
               </thead>
@@ -1022,6 +1211,11 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                       </td>
                       <td className="col-hide-lg"><GeoLink geo={l.geoEntrada} /></td>
                       <td className="col-hide-lg"><GeoLink geo={l.geoSaida} /></td>
+                      <td className="col-hide-lg" style={{ textAlign: "center" }}>
+                        {l.entradaDoc?.foto
+                          ? <FotoThumb src={l.entradaDoc.foto} />
+                          : <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>}
+                      </td>
                       {podeCorrigir && (
                         <td>
                           <button
