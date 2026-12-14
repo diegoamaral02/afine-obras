@@ -895,6 +895,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="COTAÇÃO" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
+            <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             <div style={{fontSize:11,fontWeight:700,color:"#185FA5",textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Dados da cotação</div>
             {cotacoes.map((cot, idx) => (
               <div key={idx} style={{border:"1px solid var(--borda)",borderRadius:8,padding:"12px 12px 8px",marginBottom:10,position:"relative"}}>
@@ -940,6 +941,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="APROVADA" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
+            <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega} cotacoes={compra.cotacoes}/>
             {!canAprovar && (
               <div className="alert alert-warning" style={{fontSize:12}}>
@@ -976,6 +978,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="ORDEM DE COMPRA" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
+            <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega} cotacoes={compra.cotacoes}/>
             {compra.valorAprovado&&<div style={{background:"var(--verde-lt)",borderRadius:8,padding:10,fontSize:12}}>✅ Aprovado: <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>{compra.formaPagamento&&<> · {compra.formaPagamento}</>}</div>}
             <div style={{fontSize:11,fontWeight:700,color:"#7B4F00",textTransform:"uppercase",letterSpacing:".06em"}}>Ordem de Compra</div>
@@ -991,6 +994,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="RECEBIDO" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
+            <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             {compra.numeroPedido&&<div style={{background:"var(--cinza-lt)",borderRadius:8,padding:10,fontSize:12}}>📋 {compra.numeroPedido}{compra.fornecedorNome&&<> · {compra.fornecedorNome}</>}{compra.prazoOC&&<> · Prazo: {fmtDate(compra.prazoOC)}</>}</div>}
             <div style={{fontSize:11,fontWeight:700,color:"#2D6A1F",textTransform:"uppercase",letterSpacing:".06em"}}>Conferência do recebimento</div>
             <div className="form-group">
@@ -1022,6 +1026,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         {!isNova && etapaAtual==="AGUARD. NF" && (
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
+            <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,background:"var(--cinza-lt)",borderRadius:8,padding:10,fontSize:12}}>
               {compra.fornecedorNome&&<span>🤝 <strong>{compra.fornecedorNome}</strong></span>}
               {compra.valorAprovado&&<span>✅ <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
@@ -1093,6 +1098,24 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 }
 
 // ── Sub-componentes ───────────────────────────────────────────────────────────
+function InfoDataNecessaria({ dataEntrega }) {
+  if (!dataEntrega) return null;
+  const hoje = new Date().toISOString().split("T")[0];
+  const atrasado = dataEntrega < hoje;
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:8,padding:"7px 12px",borderRadius:7,marginBottom:8,
+      background: atrasado ? "var(--vermelho-lt,#fff0f0)" : "rgba(24,95,165,.07)",
+      border: `1px solid ${atrasado ? "var(--vermelho)" : "rgba(24,95,165,.25)"}`,
+      fontSize:12,fontWeight:600}}>
+      <span style={{fontSize:15}}>📅</span>
+      <span style={{color:"#555"}}>Data necessária do material:</span>
+      <span style={{color: atrasado ? "var(--vermelho)" : "#185FA5"}}>
+        {fmtDate(dataEntrega)}{atrasado ? " ⚠️ Prazo vencido" : ""}
+      </span>
+    </div>
+  );
+}
+
 function ResumoItens({ itens, demandaNome }) {
   if (!itens?.length) return null;
   return (
