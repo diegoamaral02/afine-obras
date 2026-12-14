@@ -1462,7 +1462,7 @@ export default function Manutencao({ obraAtual }) {
             {/* ── Cards responsivos (visíveis em telas < 960px) ── */}
             <div className="rdo-cards-grid">
               {filtered.map(m => (
-                <div key={m.id} className="rdo-card-item" style={{borderLeft:`4px solid ${m.prioridade==="urgente"?"var(--vermelho)":m.prioridade==="alta"?"#F5A623":statusBadge(m.status)==="badge-green"?"var(--verde)":"#ccc"}`}}>
+                <div key={m.id} className="rdo-card-item" onClick={()=>setResumo(m)} style={{borderLeft:`4px solid ${m.prioridade==="urgente"?"var(--vermelho)":m.prioridade==="alta"?"#F5A623":statusBadge(m.status)==="badge-green"?"var(--verde)":"#ccc"}`,cursor:"pointer"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div className="card-title">{m.titulo}</div>
