@@ -1250,7 +1250,7 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                   <th>Total</th>
                   <th className="col-hide-lg">Geo E</th>
                   <th className="col-hide-lg">Geo S</th>
-                  <th className="col-hide-lg">Foto</th>
+                  <th>Fotos</th>
                   {podeCorrigir && <th style={{ width: 40 }}></th>}
                 </tr>
               </thead>
@@ -1275,10 +1275,15 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                       </td>
                       <td className="col-hide-lg"><GeoLink geo={l.geoEntrada} /></td>
                       <td className="col-hide-lg"><GeoLink geo={l.geoSaida} /></td>
-                      <td className="col-hide-lg" style={{ textAlign: "center" }}>
-                        {l.entradaDoc?.foto
-                          ? <FotoThumb src={l.entradaDoc.foto} />
-                          : <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>}
+                      <td style={{ textAlign: "center" }}>
+                        <div style={{ display: "flex", gap: 4, justifyContent: "center", flexWrap: "wrap" }}>
+                          {(l.todosOsPontos || []).filter(p => p.foto).length === 0
+                            ? <span style={{ color: "var(--afine-gray)", fontSize: 11 }}>—</span>
+                            : (l.todosOsPontos || []).filter(p => p.foto).map(p => (
+                              <FotoThumb key={p.id} src={p.foto} size={36} />
+                            ))
+                          }
+                        </div>
                       </td>
                       {podeCorrigir && (
                         <td>
