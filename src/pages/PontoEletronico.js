@@ -391,8 +391,10 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
   const [vinculoId, setVinculoId] = useState("");
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [buscandoGeo, setBuscandoGeo] = useState(false);
   const [horaAtual, setHoraAtual] = useState(new Date());
   const [modalCamera, setModalCamera] = useState(null); // "principal" | "almoco" | null
+  const geoCapturadaRef = useRef(null);
 
   // Relógio em tempo real
   useEffect(() => {
@@ -449,8 +451,14 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
       addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
     }
-    // Solicita permissão de geo antecipadamente (iOS exige interação do usuário)
-    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {});
+    setBuscandoGeo(true);
+    const geo = await obterGeo();
+    setBuscandoGeo(false);
+    if (!geo) {
+      addToast("Não foi possível obter sua localização. Ative o GPS e tente novamente.", "error");
+      return;
+    }
+    geoCapturadaRef.current = geo;
     setModalCamera("principal");
   }
 
@@ -458,7 +466,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     setModalCamera(null);
     setSalvando(true);
     try {
-      const geo = await obterGeo();
+      const geo = geoCapturadaRef.current;
       let vinculoNome = "Escritório";
       if (vinculoTipo === "obra") {
         const o = obras.find(x => x.id === vinculoId);
@@ -501,7 +509,14 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
 
   async function handleAlmoco() {
     if (!parAberto) { addToast("Bata a entrada antes de registrar almoço.", "error"); return; }
-    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {});
+    setBuscandoGeo(true);
+    const geo = await obterGeo();
+    setBuscandoGeo(false);
+    if (!geo) {
+      addToast("Não foi possível obter sua localização. Ative o GPS e tente novamente.", "error");
+      return;
+    }
+    geoCapturadaRef.current = geo;
     setModalCamera("almoco");
   }
 
@@ -509,7 +524,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     setModalCamera(null);
     setSalvando(true);
     try {
-      const geo = await obterGeo();
+      const geo = geoCapturadaRef.current;
       const payload = {
         usuarioId: currentUser.uid,
         usuarioNome: userProfile?.nome || currentUser.email,
@@ -631,10 +646,12 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
             letterSpacing: "-.01em",
           }}
           onClick={handleRegistrar}
-          disabled={salvando || !podeRegistrar || indicesPendentes}
+          disabled={salvando || buscandoGeo || !podeRegistrar || indicesPendentes}
         >
-          {salvando
+          {buscandoGeo
             ? "📡 Obtendo localização..."
+            : salvando
+            ? "⏳ Salvando..."
             : isEntrada && emAlmoco
             ? "🍽️ Retornar do Almoço"
             : isEntrada
@@ -646,7 +663,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
         {!isEntrada && (
           <button
             onClick={handleAlmoco}
-            disabled={salvando}
+            disabled={salvando || buscandoGeo}
             style={{
               width: "100%", marginTop: 10, padding: "13px 20px",
               fontSize: 14, fontWeight: 700, borderRadius: "var(--r-lg)",
