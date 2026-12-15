@@ -17,7 +17,7 @@ function FornecedorModal({ forn, onClose, addToast }) {
     contato: forn?.contato||"", email: forn?.email||"",
     tel: forn?.tel||"", cep: forn?.cep||"",
     logradouro: forn?.logradouro||"", numero: forn?.numero||"",
-    cidade: forn?.cidade||"", uf: forn?.uf||"",
+    bairro: forn?.bairro||"", cidade: forn?.cidade||"", uf: forn?.uf||"",
     prazoEntrega: forn?.prazoEntrega||"", formaPagamento: forn?.formaPagamento||"",
     obs: forn?.obs||"", status: forn?.status||"ATIVO",
   });
@@ -30,7 +30,7 @@ function FornecedorModal({ forn, onClose, addToast }) {
     if (v.replace(/\D/g,"").length===8) {
       setBuscandoCEP(true);
       const d = await buscarCEP(v);
-      if (d) { set("logradouro",d.logradouro); set("cidade",d.cidade); set("uf",d.uf); }
+      if (d) { set("logradouro",d.logradouro); set("bairro",d.bairro||""); set("cidade",d.cidade); set("uf",d.uf); }
       setBuscandoCEP(false);
     }
   }
@@ -90,6 +90,7 @@ function FornecedorModal({ forn, onClose, addToast }) {
           </div>
           <div className="form-group"><label>Número</label><input value={form.numero} onChange={e=>set("numero",e.target.value)}/></div>
           <div className="form-group span-2"><label>Logradouro</label><input value={form.logradouro} onChange={e=>set("logradouro",e.target.value)}/></div>
+          <div className="form-group"><label>Bairro</label><input value={form.bairro} onChange={e=>set("bairro",e.target.value)} placeholder="Ex: Centro"/></div>
           <div className="form-group"><label>Cidade</label><input value={form.cidade} onChange={e=>set("cidade",e.target.value)}/></div>
           <div className="form-group"><label>UF</label><input value={form.uf} onChange={e=>set("uf",e.target.value)} maxLength={2}/></div>
         </div>
@@ -165,9 +166,22 @@ export default function Fornecedores() {
           <table>
             <thead><tr><th>Razão social</th><th>Categoria</th><th>Contato</th><th>Telefone</th><th>Prazo entrega</th><th>Pagamento</th><th>Status</th>{canEdit&&<th></th>}</tr></thead>
             <tbody>
-              {filtered.map(f=>(
+              {filtered.map(f=>{
+                const enderecoMaps = [f.logradouro, f.numero, f.bairro, f.cidade, f.uf].filter(Boolean).join(", ");
+                const mapsUrl = enderecoMaps ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoMaps)}` : null;
+                return (
                 <tr key={f.id}>
-                  <td><div style={{fontWeight:600}}>{f.razaoSocial}</div><div style={{fontSize:11,color:"#7A7A7A"}}>{f.nomeFantasia||f.cnpj}</div></td>
+                  <td>
+                    <div style={{fontWeight:600}}>{f.razaoSocial}</div>
+                    <div style={{fontSize:11,color:"#7A7A7A"}}>{f.nomeFantasia||f.cnpj}</div>
+                    {f.bairro && <div style={{fontSize:11,color:"#7A7A7A"}}>📍 {f.bairro}{f.cidade?`, ${f.cidade}`:""}</div>}
+                    {mapsUrl && (
+                      <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
+                        style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600,display:"inline-flex",alignItems:"center",gap:3,marginTop:2}}>
+                        🗺️ Abrir no Maps
+                      </a>
+                    )}
+                  </td>
                   <td><span className="badge badge-gray" style={{fontSize:10}}>{f.categoria||"–"}</span></td>
                   <td style={{fontSize:12}}>{f.contato||"–"}</td>
                   <td style={{fontSize:12}}>{f.tel||"–"}</td>
@@ -179,7 +193,7 @@ export default function Fornecedores() {
                     {canDelete&&<button className="btn btn-sm btn-icon" style={{color:"var(--vermelho)"}} onClick={()=>setExcluindo({id:f.id,nome:f.razaoSocial||f.nomeFantasia||"este fornecedor"})}>🗑</button>}
                   </td>}
                 </tr>
-              ))}
+              )})}
             </tbody>
           </table>
         </div>
