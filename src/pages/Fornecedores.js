@@ -36,7 +36,7 @@ function FornecedorModal({ forn, onClose, addToast }) {
   }
 
   async function save() {
-    if (!form.razaoSocial) { alert("Informe a razão social."); return; }
+    if (!form.razaoSocial && !form.nomeFantasia) { alert("Informe ao menos a razão social ou nome fantasia."); return; }
     setSaving(true);
     const agora = new Date().toISOString();
     const payload = { ...form, updatedAt: agora };
@@ -56,7 +56,7 @@ function FornecedorModal({ forn, onClose, addToast }) {
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
         <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Dados da empresa</div>
         <div className="form-grid">
-          <div className="form-group span-2"><label className="required">Razão social</label><input value={form.razaoSocial} onChange={e=>set("razaoSocial",e.target.value)}/></div>
+          <div className="form-group span-2"><label>Razão social</label><input value={form.razaoSocial} onChange={e=>set("razaoSocial",e.target.value)}/></div>
           <div className="form-group"><label>Nome fantasia</label><input value={form.nomeFantasia} onChange={e=>set("nomeFantasia",e.target.value)}/></div>
           <div className="form-group"><label>CNPJ</label><input value={form.cnpj} onChange={e=>set("cnpj",formatarCNPJ(e.target.value))} placeholder="00.000.000/0000-00"/></div>
           <div className="form-group"><label>Categoria</label>
@@ -174,7 +174,7 @@ export default function Fornecedores() {
                   <td>
                     <div style={{fontWeight:600}}>{f.razaoSocial}</div>
                     <div style={{fontSize:11,color:"#7A7A7A"}}>{f.nomeFantasia||f.cnpj}</div>
-                    {f.bairro && <div style={{fontSize:11,color:"#7A7A7A"}}>📍 {f.bairro}{f.cidade?`, ${f.cidade}`:""}</div>}
+                    {(f.bairro||f.cidade) && <div style={{fontSize:11,color:"#7A7A7A"}}>📍 {[f.bairro,f.cidade].filter(Boolean).join(", ")}</div>}
                     {mapsUrl && (
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                         style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600,display:"inline-flex",alignItems:"center",gap:3,marginTop:2}}>
