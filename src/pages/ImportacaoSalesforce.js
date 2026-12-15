@@ -1,6 +1,6 @@
 // src/pages/ImportacaoSalesforce.js
 import React, { useState, useRef, useEffect } from "react";
-import { collection, writeBatch, doc, Timestamp, getDocs, query, where, updateDoc, setDoc } from "firebase/firestore";
+import { collection, writeBatch, doc, Timestamp, getDocs, getDoc, query, where, updateDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
@@ -463,8 +463,11 @@ export default function ImportacaoSalesforce() {
       setEtapa("resultado");
 
       // ── 3. Geocodificação em background (pós-importação) ─────────────────────
-      // Filtra apenas registros com endereço suficiente para geocodificar
-      const paraGeocodificar = validos.filter(d => d.logradouro || d.cidade);
+      // Filtra: com endereço, não concluídas
+      const STATUS_CONCLUIDO = ["CONCLUÍDA","CONCLUÍDO","CANCELADA","CANCELADO"];
+      const paraGeocodificar = validos.filter(d =>
+        (d.logradouro || d.cidade) && !STATUS_CONCLUIDO.includes(d.status)
+      );
       if (paraGeocodificar.length > 0) {
         setGeo({ total: paraGeocodificar.length, feito: 0, erros: 0 });
         (async () => {
@@ -473,6 +476,9 @@ export default function ImportacaoSalesforce() {
             const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
             const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
             try {
+              // Pula se já geocodificado anteriormente
+              const snap = await getDoc(ref);
+              if (snap.exists() && snap.data().lat) { feito++; setGeo({ total: paraGeocodificar.length, feito, erros }); continue; }
               const coords = await geocodificar(dados.logradouro, dados.numero, dados.bairro, dados.cidade, dados.uf);
               if (coords) await updateDoc(ref, { lat: coords.lat, lng: coords.lng });
               else erros++;
