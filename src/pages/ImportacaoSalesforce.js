@@ -485,7 +485,7 @@ export default function ImportacaoSalesforce() {
             } catch { erros++; }
             feito++;
             setGeo({ total: paraGeocodificar.length, feito, erros });
-            await new Promise(r => setTimeout(r, 350)); // respeita rate limit Nominatim
+            await new Promise(r => setTimeout(r, 400)); // respeita rate limit Nominatim
           }
         })();
       }

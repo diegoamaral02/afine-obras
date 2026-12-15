@@ -39,19 +39,35 @@ export function formatarCNPJ(value) {
 }
 
 // Geocodifica endereço → { lat, lng } usando Nominatim (OpenStreetMap, gratuito)
+// Tenta do mais preciso ao menos preciso até obter resultado
 export async function geocodificar(logradouro, numero, bairro, cidade, uf) {
-  const partes = [logradouro, numero, bairro, cidade, uf].filter(Boolean);
-  if (partes.length < 2) return null;
-  const q = partes.join(", ") + ", Brasil";
-  try {
-    const r = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
-      { signal: AbortSignal.timeout(6000), headers: { "Accept-Language": "pt-BR" } }
-    );
-    if (!r.ok) return null;
-    const d = await r.json();
-    if (d[0]) return { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon) };
-  } catch {}
+  if (!logradouro && !bairro && !cidade) return null;
+
+  async function tentar(q) {
+    try {
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(q)}`,
+        { signal: AbortSignal.timeout(6000), headers: { "Accept-Language": "pt-BR" } }
+      );
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d[0] ? { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon) } : null;
+    } catch { return null; }
+  }
+
+  // Fallback progressivo: endereço completo → sem número → bairro+cidade → só cidade
+  const tentativas = [
+    [logradouro, numero, bairro, cidade, uf],
+    [logradouro, bairro, cidade, uf],
+    [bairro, cidade, uf],
+    [cidade, uf],
+    [cidade],
+  ].map(p => p.filter(Boolean).join(", ")).filter(q => q.length > 1);
+
+  for (const q of [...new Set(tentativas)]) {
+    const coords = await tentar(q);
+    if (coords) return coords;
+  }
   return null;
 }
 
