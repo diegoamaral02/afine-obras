@@ -252,6 +252,101 @@ const ETAPAS = [
 
 const ETAPAS_BARRA = ETAPAS.filter(e=>!["RECUSADA","EM REVISÃO"].includes(e.id));
 
+// ── Modal busca de fornecedor ─────────────────────────────────────────────────
+function ModalBuscaFornecedor({ fornecedores, demandaSelecionada, onSelect, onClose }) {
+  const [busca,      setBusca]      = useState("");
+  const [catFiltro,  setCatFiltro]  = useState("");
+  const [bairroFiltro, setBairroFiltro] = useState("");
+
+  const obraBairro = demandaSelecionada?.bairro || "";
+  const obraCidade = demandaSelecionada?.cidade || "";
+
+  const categorias = useMemo(()=>[...new Set(fornecedores.map(f=>f.categoria).filter(Boolean))].sort(),[fornecedores]);
+  const bairros    = useMemo(()=>[...new Set(fornecedores.map(f=>f.bairro).filter(Boolean))].sort(),[fornecedores]);
+
+  const filtrados = useMemo(()=>{
+    const q = busca.toLowerCase();
+    return fornecedores.filter(f=>{
+      if (f.status==="BLOQUEADO") return false;
+      const mBusca = !q || (f.razaoSocial||"").toLowerCase().includes(q) || (f.nomeFantasia||"").toLowerCase().includes(q) || (f.bairro||"").toLowerCase().includes(q) || (f.cidade||"").toLowerCase().includes(q);
+      const mCat   = !catFiltro    || f.categoria===catFiltro;
+      const mBairro = !bairroFiltro || f.bairro===bairroFiltro;
+      return mBusca && mCat && mBairro;
+    });
+  },[fornecedores, busca, catFiltro, bairroFiltro]);
+
+  // Ordena: mesma cidade/bairro que a obra primeiro
+  const ordenados = useMemo(()=>[...filtrados].sort((a,b)=>{
+    const score = f => (obraBairro && f.bairro===obraBairro ? 2 : 0) + (obraCidade && f.cidade===obraCidade ? 1 : 0);
+    return score(b)-score(a);
+  }),[filtrados, obraBairro, obraCidade]);
+
+  const endObra = demandaSelecionada ? [demandaSelecionada.logradouro, demandaSelecionada.numero, demandaSelecionada.bairro, demandaSelecionada.cidade].filter(Boolean).join(", ") : "";
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:9999,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{background:"var(--bg,#fff)",borderRadius:12,width:"100%",maxWidth:520,maxHeight:"85vh",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 8px 32px rgba(0,0,0,.2)"}}>
+        <div style={{padding:"14px 16px 10px",borderBottom:"1px solid var(--borda)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div>
+            <div style={{fontWeight:700,fontSize:14}}>Selecionar fornecedor</div>
+            {endObra && <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>📍 Obra: {endObra}</div>}
+          </div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#7A7A7A"}}>✕</button>
+        </div>
+        <div style={{padding:"10px 16px",display:"flex",flexDirection:"column",gap:8,borderBottom:"1px solid var(--borda)"}}>
+          <input
+            autoFocus
+            placeholder="Buscar por nome, bairro ou cidade..."
+            value={busca}
+            onChange={e=>setBusca(e.target.value)}
+            style={{padding:"8px 10px",border:"1px solid var(--border)",borderRadius:6,fontSize:13,width:"100%"}}
+          />
+          <div style={{display:"flex",gap:8}}>
+            <select value={catFiltro} onChange={e=>setCatFiltro(e.target.value)} style={{flex:1,padding:"6px 8px",border:"1px solid var(--border)",borderRadius:6,fontSize:12}}>
+              <option value="">Todas as categorias</option>
+              {categorias.map(c=><option key={c}>{c}</option>)}
+            </select>
+            <select value={bairroFiltro} onChange={e=>setBairroFiltro(e.target.value)} style={{flex:1,padding:"6px 8px",border:"1px solid var(--border)",borderRadius:6,fontSize:12}}>
+              <option value="">Todos os bairros</option>
+              {bairros.map(b=><option key={b}>{b}</option>)}
+            </select>
+          </div>
+        </div>
+        <div style={{overflowY:"auto",flex:1,padding:"4px 0"}}>
+          {ordenados.length===0 && <div style={{padding:"16px",fontSize:13,color:"#999",textAlign:"center"}}>Nenhum fornecedor encontrado</div>}
+          {ordenados.map(f=>{
+            const proximo = obraBairro && f.bairro===obraBairro ? "mesmo bairro" : obraCidade && f.cidade===obraCidade ? "mesma cidade" : null;
+            const endForn = [f.bairro, f.cidade].filter(Boolean).join(", ");
+            const mapsUrl = [f.logradouro, f.numero, f.bairro, f.cidade, f.uf].filter(Boolean).join(", ");
+            return (
+              <div key={f.id}
+                onClick={()=>{onSelect(f);onClose();}}
+                style={{padding:"10px 16px",cursor:"pointer",borderBottom:"1px solid var(--borda)",display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}
+                onMouseEnter={e=>e.currentTarget.style.background="var(--bg-hover,#f5f5f5)"}
+                onMouseLeave={e=>e.currentTarget.style.background=""}
+              >
+                <div>
+                  <div style={{fontWeight:600,fontSize:13}}>{f.razaoSocial||f.nomeFantasia}</div>
+                  {f.categoria&&<span style={{fontSize:10,background:"var(--bg-hover,#f0f0f0)",borderRadius:4,padding:"1px 5px",marginRight:4}}>{f.categoria}</span>}
+                  {endForn&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>📍 {endForn}
+                    {mapsUrl&&<a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsUrl)}`} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{marginLeft:6,color:"var(--afine-yellow-dk)",fontSize:10,fontWeight:600}}>Maps</a>}
+                  </div>}
+                </div>
+                {proximo&&<span style={{fontSize:10,color:"#2D6A1F",fontWeight:700,background:"rgba(45,106,31,.1)",borderRadius:4,padding:"2px 6px",whiteSpace:"nowrap",marginLeft:8}}>✅ {proximo}</span>}
+              </div>
+            );
+          })}
+          <div style={{padding:"10px 16px",borderTop:"1px solid var(--borda)"}}>
+            <div onClick={()=>{onSelect({id:"outro",razaoSocial:""});onClose();}}
+              style={{cursor:"pointer",fontSize:13,color:"#185FA5",fontWeight:600,padding:"6px 0"}}
+            >+ Outro (não cadastrado)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Modal principal ───────────────────────────────────────────────────────────
 function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, onClose, addToast }) {
   const { userProfile, currentUser } = useAuth();
@@ -280,6 +375,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     return [{ fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"" }];
   }
   const [cotacoes, setCotacoes] = useState(buildCotacoesIniciais);
+  const [modalFornIdx, setModalFornIdx] = useState(null); // índice do fornecedor sendo selecionado (ou null)
   // manter campos legados sincronizados com primeira cotação (para etapas posteriores)
   const fornecedorId   = cotacoes[0]?.fornecedorId   || "";
   const valorCotado    = cotacoes[0]?.valorCotado    || "";
@@ -330,6 +426,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   });
   const demandaLabel = d => demandaTipo === "manutencao" ? (d.numeroOT ? `OS ${d.numeroOT} — ` : "") + (d.agenciaNome || d.titulo) : (d.nome || d.titulo);
   const demandaSelecionada = demandas.find(d => d.id === demandaId);
+  const endDemanda = demandaSelecionada ? [demandaSelecionada.logradouro, demandaSelecionada.numero, demandaSelecionada.bairro, demandaSelecionada.cidade, demandaSelecionada.uf].filter(Boolean).join(", ") : "";
+  const mapsDemanda = endDemanda ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endDemanda)}` : null;
   const SearchDemanda = (
     <div style={{display:"flex",flexDirection:"column",gap:4}}>
       <input
@@ -805,6 +903,12 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 <div className="form-group">
                   <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
                   {SearchDemanda}
+                  {endDemanda && (
+                    <div style={{marginTop:4,fontSize:11,color:"#7A7A7A",display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                      📍 {endDemanda}
+                      {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{color:"var(--afine-yellow-dk)",fontWeight:600,fontSize:11}}>🗺️ Ver no Maps</a>}
+                    </div>
+                  )}
                 </div>
               )}
               <div className="form-group">
@@ -906,11 +1010,18 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 <div className="form-grid">
                   <div className="form-group span-2">
                     <label className="required">Fornecedor</label>
-                    <select value={cot.fornecedorId} onChange={e=>setCotacao(idx,"fornecedorId",e.target.value)}>
-                      <option value="">Selecione...</option>
-                      {fornecedores.filter(f=>f.status!=="BLOQUEADO").map(f=><option key={f.id} value={f.id}>{f.razaoSocial}</option>)}
-                      <option value="outro">+ Outro (não cadastrado)</option>
-                    </select>
+                    <button type="button"
+                      onClick={()=>setModalFornIdx(idx)}
+                      style={{
+                        width:"100%",padding:"8px 12px",border:"1px solid var(--border)",borderRadius:6,
+                        background:"var(--bg,#fff)",cursor:"pointer",fontSize:13,textAlign:"left",
+                        display:"flex",justifyContent:"space-between",alignItems:"center",
+                        color: cot.fornecedorId ? "inherit" : "#999",
+                      }}
+                    >
+                      <span>{cot.fornecedorId==="outro" ? (cot.fornecedorNome||"Outro (não cadastrado)") : (cot.fornecedorId ? (fornecedores.find(f=>f.id===cot.fornecedorId)?.razaoSocial||"Fornecedor selecionado") : "🔍 Selecionar fornecedor...")}</span>
+                      <span style={{fontSize:11,color:"#185FA5",fontWeight:600}}>Buscar</span>
+                    </button>
                   </div>
                   {cot.fornecedorId==="outro"&&(
                     <div className="form-group span-2">
@@ -935,6 +1046,21 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             ))}
             <button type="button" className="btn btn-sm" onClick={addCotacao} style={{marginBottom:8}}>+ Adicionar outro fornecedor</button>
           </>
+        )}
+
+        {/* Modal busca de fornecedor */}
+        {modalFornIdx !== null && (
+          <ModalBuscaFornecedor
+            fornecedores={fornecedores}
+            demandaSelecionada={demandaSelecionada}
+            onSelect={f=>{
+              setCotacao(modalFornIdx,"fornecedorId",f.id);
+              if (f.id==="outro") setCotacao(modalFornIdx,"fornecedorNome","");
+              else setCotacao(modalFornIdx,"fornecedorNome",f.razaoSocial||f.nomeFantasia||"");
+              setModalFornIdx(null);
+            }}
+            onClose={()=>setModalFornIdx(null)}
+          />
         )}
 
         {/* ── APROVADA ─────────────────────────────────── */}
