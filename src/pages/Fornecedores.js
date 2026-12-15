@@ -140,11 +140,18 @@ export default function Fornecedores() {
     setExcluindo(null);
   }
 
-  const filtered = forns.filter(f=>!search||
-    f.razaoSocial?.toLowerCase().includes(search.toLowerCase())||
-    f.nomeFantasia?.toLowerCase().includes(search.toLowerCase())||
-    f.categoria?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = forns.filter(f=>{
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (
+      f.razaoSocial?.toLowerCase().includes(s)||
+      f.nomeFantasia?.toLowerCase().includes(s)||
+      f.cnpj?.toLowerCase().includes(s)||
+      f.categoria?.toLowerCase().includes(s)||
+      f.bairro?.toLowerCase().includes(s)||
+      f.cidade?.toLowerCase().includes(s)
+    );
+  });
 
   const statusBadge = {ATIVO:"badge-green",INATIVO:"badge-gray",BLOQUEADO:"badge-red"};
 
@@ -158,7 +165,7 @@ export default function Fornecedores() {
         </div>
         {canEdit&&<button className="btn btn-primary" onClick={()=>setModal({forn:null})}>+ Novo fornecedor</button>}
       </div>
-      <div className="search-bar">🔍<input placeholder="Buscar por nome, CNPJ ou categoria..." value={search} onChange={e=>setSearch(e.target.value)}/></div>
+      <div className="search-bar">🔍<input placeholder="Buscar por nome, CNPJ, categoria, bairro ou cidade..." value={search} onChange={e=>setSearch(e.target.value)}/></div>
       {loading&&<div className="spinner"/>}
       {!loading&&filtered.length===0&&<div className="empty-state"><div className="empty-icon">🏢</div><p>Nenhum fornecedor cadastrado</p></div>}
       {!loading&&filtered.length>0&&(
