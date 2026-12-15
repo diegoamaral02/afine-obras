@@ -4,6 +4,7 @@ import { collection, writeBatch, doc, Timestamp, getDocs, query, where, updateDo
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
+import { geocodificar } from "../utils/cep";
 
 function podeImportar(userProfile) {
   const dep = getDepartamentoEfetivo(userProfile);
@@ -304,6 +305,7 @@ export default function ImportacaoSalesforce() {
   const [preview, setPreview]   = useState([]);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
+  const [geo, setGeo]           = useState(null); // { total, feito, erros } — progresso geocodificação
   const [clientes, setClientes] = useState([]);
   const [clienteSel, setClienteSel] = useState(""); // id do cliente selecionado
   const [novoClienteNome, setNovoClienteNome] = useState("");
@@ -459,6 +461,28 @@ export default function ImportacaoSalesforce() {
 
       setResultado({ criadas: validos.length, atualizadas: 0, total: validos.length, agencias: novasAgencias.length });
       setEtapa("resultado");
+
+      // ── 3. Geocodificação em background (pós-importação) ─────────────────────
+      // Filtra apenas registros com endereço suficiente para geocodificar
+      const paraGeocodificar = validos.filter(d => d.logradouro || d.cidade);
+      if (paraGeocodificar.length > 0) {
+        setGeo({ total: paraGeocodificar.length, feito: 0, erros: 0 });
+        (async () => {
+          let feito = 0, erros = 0;
+          for (const dados of paraGeocodificar) {
+            const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
+            const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
+            try {
+              const coords = await geocodificar(dados.logradouro, dados.numero, dados.bairro, dados.cidade, dados.uf);
+              if (coords) await updateDoc(ref, { lat: coords.lat, lng: coords.lng });
+              else erros++;
+            } catch { erros++; }
+            feito++;
+            setGeo({ total: paraGeocodificar.length, feito, erros });
+            await new Promise(r => setTimeout(r, 350)); // respeita rate limit Nominatim
+          }
+        })();
+      }
     } catch (err) {
       setErro("Erro ao importar: " + err.message);
       setEtapa("preview");
@@ -704,6 +728,22 @@ export default function ImportacaoSalesforce() {
       {/* ── Resultado ── */}
       {etapa === "resultado" && resultado && (
         <div>
+          {/* Barra de progresso de geocodificação */}
+          {geo && (
+            <div style={{ marginBottom: 20, background: geo.feito < geo.total ? "#fffbea" : "#ecfdf5", border: `1px solid ${geo.feito < geo.total ? "#f0e090" : "#a7f3d0"}`, borderRadius: 8, padding: "12px 16px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontWeight: 700, fontSize: 13, color: geo.feito < geo.total ? "#7A5400" : "#2D6A1F" }}>
+                  {geo.feito < geo.total ? "📍 Geocodificando endereços em background..." : "✅ Geocodificação concluída"}
+                </span>
+                <span style={{ fontSize: 12, color: "#7A7A7A" }}>{geo.feito} / {geo.total}</span>
+              </div>
+              <div style={{ background: "#e5e7eb", borderRadius: 4, height: 8, overflow: "hidden" }}>
+                <div style={{ height: "100%", borderRadius: 4, background: geo.feito < geo.total ? "#C9A200" : "#2D6A1F", width: `${(geo.feito / geo.total) * 100}%`, transition: "width .4s" }}/>
+              </div>
+              {geo.erros > 0 && <div style={{ fontSize: 11, color: "#7A7A7A", marginTop: 4 }}>{geo.erros} endereço(s) não localizado(s) no mapa</div>}
+              {geo.feito < geo.total && <div style={{ fontSize: 11, color: "#7A5400", marginTop: 4 }}>Sugestões de demandas próximas disponíveis ao término</div>}
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
             <div className="metric" style={{ background: "#ecfdf5" }}>
               <div className="metric-label">Demandas criadas</div>
