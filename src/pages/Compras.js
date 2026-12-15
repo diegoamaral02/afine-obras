@@ -301,11 +301,19 @@ function abrirMapaFornecedores(fornecedores, endObraRef) {
 <div id="map"></div>
 <script>
 const FORNS = ${fornJson};
+const OBRA_END = ${JSON.stringify(endObraRef||"")};
 const map = L.map('map').setView([-23.55, -46.63], 11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 const markers = [];
 const geocoded = [];
 let pending = 0;
+
+// Pin vermelho para a obra
+const redIcon = L.icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+  iconSize:[25,41],iconAnchor:[12,41],popupAnchor:[1,-34],shadowSize:[41,41]
+});
 
 async function geocode(end) {
   try {
@@ -317,6 +325,16 @@ async function geocode(end) {
 }
 
 async function init() {
+  // Geocodifica e plota pin vermelho da obra
+  if (OBRA_END) {
+    const obraCoords = await geocode(OBRA_END);
+    if (obraCoords) {
+      const m = L.marker(obraCoords, {icon: redIcon, zIndexOffset: 1000}).addTo(map);
+      m.bindPopup('<strong style="color:#B83232">📍 Local da obra</strong><br>'+OBRA_END+'<br><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(OBRA_END)+'" target="_blank">🗺️ Abrir no Maps</a>');
+      m.openPopup();
+    }
+  }
+
   pending = FORNS.length;
   document.getElementById('status').textContent = 'Geocodificando 0 / '+pending+'...';
   let done = 0;
@@ -328,7 +346,7 @@ async function init() {
     if (coords) {
       const m = L.marker(coords).addTo(map);
       const mapsUrl = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f.end);
-      m.bindPopup('<strong>'+f.nome+'</strong><br>'+(f.categoria?'<em>'+f.categoria+'</em><br>':'')+(f.loc||f.bairro||'')+'<br><a href="'+mapsUrl+'" target="_blank">🗺️ Abrir no Maps</a>'+(f.tel?'<br>📞 '+f.tel:''));
+      m.bindPopup('<strong>'+f.nome+'</strong><br>'+(f.categoria?'<em>'+f.categoria+'</em><br>':'')+(f.bairro||'')+'<br><a href="'+mapsUrl+'" target="_blank">🗺️ Abrir no Maps</a>'+(f.tel?'<br>📞 '+f.tel:''));
       markers.push({f,m});
     }
     await new Promise(r=>setTimeout(r,300)); // respeita rate limit Nominatim
@@ -337,7 +355,7 @@ async function init() {
   renderLista();
   if (markers.length>0) {
     const group = L.featureGroup(markers.map(x=>x.m));
-    map.fitBounds(group.getBounds().pad(0.1));
+    map.fitBounds(group.getBounds().pad(0.2));
   }
 }
 
