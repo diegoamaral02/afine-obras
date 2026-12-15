@@ -252,6 +252,122 @@ const ETAPAS = [
 
 const ETAPAS_BARRA = ETAPAS.filter(e=>!["RECUSADA","EM REVISÃO"].includes(e.id));
 
+// ── Mapa de fornecedores (abre nova aba com Leaflet + OpenStreetMap) ──────────
+function abrirMapaFornecedores(fornecedores, endObraRef) {
+  const fAtivos = fornecedores.filter(f=>f.status!=="BLOQUEADO" && (f.logradouro||f.cidade));
+  const fornJson = JSON.stringify(fAtivos.map(f=>({
+    id: f.id,
+    nome: f.razaoSocial||f.nomeFantasia||"Fornecedor",
+    categoria: f.categoria||"",
+    tel: f.tel||"",
+    bairro: f.bairro||"",
+    cidade: f.cidade||"",
+    end: [f.logradouro,f.numero,f.bairro,f.cidade,f.uf].filter(Boolean).join(", "),
+  })));
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fornecedores — Afine</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:sans-serif;display:flex;height:100vh}
+  #sidebar{width:300px;min-width:220px;overflow-y:auto;background:#fff;border-right:1px solid #e0e0e0;display:flex;flex-direction:column}
+  #sidebar h2{padding:12px 14px;font-size:14px;border-bottom:1px solid #eee;background:#1A6B8A;color:#fff}
+  #obra-ref{padding:8px 12px;font-size:11px;background:#fffbea;border-bottom:1px solid #f0e090;color:#7A5400}
+  #search{padding:8px 12px;border-bottom:1px solid #eee}
+  #search input{width:100%;padding:6px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px}
+  #lista{flex:1;overflow-y:auto}
+  .item{padding:9px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer;font-size:12px}
+  .item:hover{background:#f5f5f5}
+  .item strong{display:block;font-size:13px;margin-bottom:2px}
+  .item .cat{display:inline-block;font-size:10px;background:#f0f0f0;border-radius:3px;padding:1px 5px;margin-right:4px}
+  .item .loc{color:#7A7A7A;font-size:11px;margin-top:2px}
+  .item a{color:#C9A200;font-size:10px;font-weight:700;text-decoration:none}
+  #map{flex:1;height:100%}
+  #status{padding:6px 12px;font-size:11px;color:#7A7A7A;background:#f9f9f9;border-top:1px solid #eee;text-align:center}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h2>📌 Fornecedores (${fAtivos.length})</h2>
+  <div id="obra-ref">📍 Obra: ${endObraRef||"–"}</div>
+  <div id="search"><input id="q" placeholder="Filtrar por nome ou bairro..." oninput="filtrar()"></div>
+  <div id="lista"></div>
+  <div id="status">Geocodificando endereços...</div>
+</div>
+<div id="map"></div>
+<script>
+const FORNS = ${fornJson};
+const map = L.map('map').setView([-23.55, -46.63], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const markers = [];
+const geocoded = [];
+let pending = 0;
+
+async function geocode(end) {
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(end+', Brasil'));
+    const d = await r.json();
+    if (d[0]) return [parseFloat(d[0].lat), parseFloat(d[0].lon)];
+  } catch(e){}
+  return null;
+}
+
+async function init() {
+  pending = FORNS.length;
+  document.getElementById('status').textContent = 'Geocodificando 0 / '+pending+'...';
+  let done = 0;
+  for (const f of FORNS) {
+    const coords = f.end ? await geocode(f.end) : null;
+    done++;
+    document.getElementById('status').textContent = 'Geocodificando '+done+' / '+pending+'...';
+    geocoded.push({...f, coords});
+    if (coords) {
+      const m = L.marker(coords).addTo(map);
+      const mapsUrl = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f.end);
+      m.bindPopup('<strong>'+f.nome+'</strong><br>'+(f.categoria?'<em>'+f.categoria+'</em><br>':'')+(f.loc||f.bairro||'')+'<br><a href="'+mapsUrl+'" target="_blank">🗺️ Abrir no Maps</a>'+(f.tel?'<br>📞 '+f.tel:''));
+      markers.push({f,m});
+    }
+    await new Promise(r=>setTimeout(r,300)); // respeita rate limit Nominatim
+  }
+  document.getElementById('status').textContent = done+' fornecedores / '+markers.length+' no mapa';
+  renderLista();
+  if (markers.length>0) {
+    const group = L.featureGroup(markers.map(x=>x.m));
+    map.fitBounds(group.getBounds().pad(0.1));
+  }
+}
+
+function renderLista(q) {
+  const lista = document.getElementById('lista');
+  const filtro = (q||document.getElementById('q').value).toLowerCase();
+  lista.innerHTML = geocoded.filter(f=>!filtro||(f.nome+f.bairro+f.categoria).toLowerCase().includes(filtro)).map(f=>{
+    const mapsUrl = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f.end||f.cidade);
+    return '<div class="item" onclick="focar(\\'' + f.id + '\\')"><strong>'+f.nome+'</strong>'+(f.categoria?'<span class="cat">'+f.categoria+'</span>':'')+
+    (f.bairro||f.cidade?'<div class="loc">📍 '+(f.bairro?f.bairro+', ':'')+f.cidade+'</div>':'')+(f.end?'<a href="'+mapsUrl+'" target="_blank" onclick="event.stopPropagation()">🗺️ Maps</a>':'')+'</div>';
+  }).join('');
+}
+
+function filtrar() { renderLista(); }
+
+function focar(id) {
+  const item = markers.find(x=>x.f.id===id);
+  if (item) { map.setView(item.m.getLatLng(), 15); item.m.openPopup(); }
+}
+
+init();
+</script>
+</body>
+</html>`;
+  const w = window.open("","_blank");
+  if (!w) { alert("Permita pop-ups para abrir o mapa."); return; }
+  w.document.write(html);
+  w.document.close();
+}
+
 // ── Modal busca de fornecedor ─────────────────────────────────────────────────
 function ModalBuscaFornecedor({ fornecedores, demandaSelecionada, onSelect, onClose }) {
   const [busca,      setBusca]      = useState("");
@@ -1000,6 +1116,15 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
             <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
+            {endDemanda && (
+              <div style={{background:"rgba(26,107,138,.06)",border:"1px solid rgba(26,107,138,.2)",borderRadius:8,padding:"8px 12px",fontSize:12,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6,marginBottom:4}}>
+                <div>📍 <strong>Local da {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}:</strong> {endDemanda}</div>
+                <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                  {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}>🗺️ Ver no Maps</a>}
+                  <button type="button" onClick={()=>abrirMapaFornecedores(fornecedores,endDemanda)} style={{background:"none",border:"1px solid #185FA5",borderRadius:4,cursor:"pointer",fontSize:11,color:"#185FA5",fontWeight:600,padding:"2px 8px"}}>📌 Fornecedores no mapa</button>
+                </div>
+              </div>
+            )}
             <div style={{fontSize:11,fontWeight:700,color:"#185FA5",textTransform:"uppercase",letterSpacing:".06em",marginBottom:8}}>Dados da cotação</div>
             {cotacoes.map((cot, idx) => (
               <div key={idx} style={{border:"1px solid var(--borda)",borderRadius:8,padding:"12px 12px 8px",marginBottom:10,position:"relative"}}>
