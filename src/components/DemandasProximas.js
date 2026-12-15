@@ -39,7 +39,14 @@ export default function DemandasProximas({ lat, lng, demandaId, demandaTipo }) {
       .slice(0, 15);
   }, [obras, manutencoes, emergenciais, lat, lng, demandaId]);
 
-  if (!lat || !lng) return null;
+  if (!lat || !lng) return (
+    <div style={{border:"1px solid var(--borda)",borderRadius:8,overflow:"hidden",marginTop:8}}>
+      <div style={{padding:"8px 12px",background:"var(--bg-hover,#f9f9f9)",display:"flex",alignItems:"center",gap:8}}>
+        <span style={{fontWeight:700,fontSize:12,color:"#7A7A7A"}}>📍 Demandas próximas</span>
+        <span style={{fontSize:11,color:"#aaa"}}>— Abra e salve este registro para ativar</span>
+      </div>
+    </div>
+  );
 
   const titulo = d => d.nome || d.titulo || (d.numeroOT ? `OS ${d.numeroOT}` : d.processo) || "Sem título";
   const local  = d => d.bairro || d.endBairro || d.cidade || d.endCidade || "";

@@ -951,7 +951,7 @@ export default function Emergencial() {
             </div>
 
             {/* Demandas próximas */}
-            {isGestor && resumo?.lat && resumo?.lng && (
+            {isGestor && (
               <div style={{padding:"0 20px 12px"}}>
                 <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="emergencial"/>
               </div>
