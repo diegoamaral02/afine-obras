@@ -6,7 +6,9 @@ import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, isNivelIntermediario, isCampo as isCampoHelper } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { fmtDate } from "../utils/helpers";
+import { geocodificar } from "../utils/cep";
 import Modal from "../components/Modal";
+import DemandasProximas from "../components/DemandasProximas";
 import { useToast } from "../hooks/useToast";
 import PhotoUploader from "../components/PhotoUploader";
 import CustosDemanda from "../components/CustosDemanda";
@@ -182,6 +184,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     if (!form.processo.trim()) { alert("Informe o número do processo."); return; }
     if (!form.sintoma) { alert("Informe o sintoma."); return; }
     setSaving(true);
+    const geo = await geocodificar(form.endereco, form.endNumero, null, form.endCidade, form.endUf);
     const payload = {
       ...form,
       fotos,
@@ -190,6 +193,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       gastos: form.gastos ? Number(String(form.gastos).replace(/[^0-9,]/g,"").replace(",",".")) : null,
       valorOrc: form.valorOrc ? Number(String(form.valorOrc).replace(/[^0-9,]/g,"").replace(",",".")) : null,
       updatedAt: new Date().toISOString(),
+      ...(geo ? { lat: geo.lat, lng: geo.lng } : {}),
     };
     try {
       if (isEdicao) {
@@ -946,6 +950,12 @@ export default function Emergencial() {
               )}
             </div>
 
+            {/* Demandas próximas */}
+            {isGestor && resumo?.lat && resumo?.lng && (
+              <div style={{padding:"0 20px 12px"}}>
+                <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="emergencial"/>
+              </div>
+            )}
             {/* Footer */}
             <div style={{ padding: "12px 20px", borderTop: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa", borderRadius: "0 0 10px 10px" }}>
               <div style={{ display: "flex", gap: 6 }}>

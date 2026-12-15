@@ -38,6 +38,23 @@ export function formatarCNPJ(value) {
     .slice(0,18);
 }
 
+// Geocodifica endereço → { lat, lng } usando Nominatim (OpenStreetMap, gratuito)
+export async function geocodificar(logradouro, numero, bairro, cidade, uf) {
+  const partes = [logradouro, numero, bairro, cidade, uf].filter(Boolean);
+  if (partes.length < 2) return null;
+  const q = partes.join(", ") + ", Brasil";
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
+      { signal: AbortSignal.timeout(6000), headers: { "Accept-Language": "pt-BR" } }
+    );
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d[0]) return { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon) };
+  } catch {}
+  return null;
+}
+
 export function formatarTelefone(value) {
   const n = value.replace(/\D/g,"").slice(0,11); // máx 11 dígitos (DDD + 9 dígitos)
   if (n.length <= 10) {

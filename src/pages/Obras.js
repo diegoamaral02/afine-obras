@@ -12,12 +12,13 @@ import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { exportarObraParaPDF, exportarOSParaPDF, exportarTermoRecebimentoParaPDF, exportarTermoChavesBradescoParaPDF, exportarTermoChavesParaPDF } from "../utils/exportPDF";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
-import { buscarCEP } from "../utils/cep";
+import { buscarCEP, geocodificar } from "../utils/cep";
 import { OcorrenciasAba } from "./OcorrenciasCanteiro";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import { useIsMobile } from "../hooks/useIsMobile";
 import Modal from "../components/Modal";
+import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
 import OSDigital from "../components/OSDigital";
 import TermoRecebimento from "../components/TermoRecebimento";
@@ -421,7 +422,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     }
     setSaving(true);
     const agora = new Date().toISOString();
-    const payload = { ...form, status: statusFinal, progresso: Number(form.progresso)||0, fotos, checklist, checklistDescaract, osDigital: osDigital||null, updatedAt: agora };
+    const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
+    const payload = { ...form, status: statusFinal, progresso: Number(form.progresso)||0, fotos, checklist, checklistDescaract, osDigital: osDigital||null, updatedAt: agora, ...(geo ? { lat: geo.lat, lng: geo.lng } : {}) };
 
     const resultado = await salvarComFallbackOffline(
       obra?.id ? "obra:update" : "obra:create",
@@ -1956,6 +1958,12 @@ export default function Obras({ onObraSelect }) {
                 </div>
               )}
             </div>
+            {/* Demandas próximas */}
+            {isGestor && resumo?.lat && resumo?.lng && (
+              <div style={{padding:"0 20px 12px"}}>
+                <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="obra"/>
+              </div>
+            )}
             {/* Footer */}
             <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <div style={{display:"flex",gap:6}}>

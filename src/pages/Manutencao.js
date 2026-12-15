@@ -1,5 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
-import { buscarCEP } from "../utils/cep";
+import { buscarCEP, geocodificar } from "../utils/cep";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, updateDoc } from "firebase/firestore";
@@ -7,6 +7,7 @@ import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
 import OSDigital from "../components/OSDigital";
 import AssinaturaDigital from "../components/AssinaturaDigital";
@@ -298,12 +299,13 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     setSaving(true);
     const agora=new Date().toISOString();
     const dataConclusao=form.status==="CONCLUÍDA"&&!form.dataConclusao?agora.split("T")[0]:form.dataConclusao;
+    const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
     const payload={
       ...form, dataConclusao, checklist, fotos, osDigital:osDigital||null,
       obraId:obraId||null, updatedAt:agora,
       impostoPercent: impostoPercent||"",
-      // Rastreio: quem criou / atualizou
       ultimoAtor: nomeUser, ultimoAtorId: uid,
+      ...(geo ? { lat: geo.lat, lng: geo.lng } : {}),
     };
     // Se for nova manutenção, grava quem criou
     if(!manut?.id){
@@ -1793,6 +1795,12 @@ export default function Manutencao({ obraAtual }) {
               )}
             </div>
 
+            {/* Demandas próximas */}
+            {isGestor && resumo?.lat && resumo?.lng && (
+              <div style={{padding:"0 20px 12px"}}>
+                <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="manutencao"/>
+              </div>
+            )}
             {/* Footer */}
             <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <div style={{display:"flex",gap:6}}>
