@@ -39,7 +39,15 @@ export function formatarCNPJ(value) {
 }
 
 export function formatarTelefone(value) {
-  const n = value.replace(/\D/g,"");
-  if (n.length <= 10) return n.replace(/(\d{2})(\d{4})(\d)/,"($1) $2-$3").slice(0,13);
-  return n.replace(/(\d{2})(\d{5})(\d)/,"($1) $2-$3").slice(0,15);
+  const n = value.replace(/\D/g,"").slice(0,11); // máx 11 dígitos (DDD + 9 dígitos)
+  if (n.length <= 10) {
+    // Fixo: (XX) XXXX-XXXX
+    return n.replace(/^(\d{0,2})(\d{0,4})(\d{0,4})$/, (_, a, b, c) =>
+      a ? (b ? `(${a}) ${b}${c ? "-"+c : ""}` : `(${a}`) : a
+    );
+  }
+  // Celular: (XX) XXXXX-XXXX
+  return n.replace(/^(\d{2})(\d{5})(\d{0,4})$/, (_, a, b, c) =>
+    c ? `(${a}) ${b}-${c}` : `(${a}) ${b}`
+  );
 }
