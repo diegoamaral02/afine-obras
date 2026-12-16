@@ -733,15 +733,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const valorCotado    = cotacoes[0]?.valorCotado    || "";
   const prazoEntrega   = cotacoes[0]?.prazoEntrega   || "";
   const obsCotacao     = cotacoes[0]?.obs            || "";
-  // mantém estado legacy necessário para outros places
   const [modalFornIdx, setModalFornIdx] = useState(null);
   const [detalharItensIdx, setDetalharItensIdx] = useState(null);
-  // manter campos legados sincronizados com primeira cotação (para etapas posteriores)
-  const fornecedorId   = cotacoes[0]?.fornecedorId   || "";
-  const valorCotado    = cotacoes[0]?.valorCotado    || "";
-  const prazoEntrega   = cotacoes[0]?.prazoEntrega   || "";
-  const obsCotacao     = cotacoes[0]?.obs            || "";
-  const fornecedorOutro = "";
   function setCotacao(idx, field, val) {
     setCotacoes(prev => prev.map((c,i) => i===idx ? {...c,[field]:val} : c));
   }
