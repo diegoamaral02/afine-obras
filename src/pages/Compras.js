@@ -515,13 +515,18 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   const totalMin = totsPos.length?Math.min(...totsPos):0;
   const idxMin = totalMin>0?totais.indexOf(totalMin):-1;
   let totalDist=0, distOK=false;
+  const fornUsadosDist = new Set();
   if (temPorItem && itensIdx.length>0) {
     distOK=true;
     itensIdx.forEach((_,pos)=>{
-      const mins=cotsV.map(c=>parseFloat(c.itensValores?.[pos]?.valorUnit||0)).filter(u=>u>0);
-      if (!mins.length) { distOK=false; return; }
-      totalDist+=Math.min(...mins)*parseFloat(todosItens[itensIdx[pos]]?.qtd||1);
+      const vals=cotsV.map((c,ci)=>({u:parseFloat(c.itensValores?.[pos]?.valorUnit||0),ci})).filter(x=>x.u>0);
+      if (!vals.length) { distOK=false; return; }
+      const best=vals.reduce((a,b)=>a.u<=b.u?a:b);
+      totalDist+=best.u*parseFloat(todosItens[itensIdx[pos]]?.qtd||1);
+      fornUsadosDist.add(best.ci);
     });
+    // adiciona frete de cada fornecedor utilizado na distribuição
+    if (distOK) fornUsadosDist.forEach(ci=>{ totalDist+=parseFloat(cotsV[ci]?.frete||0); });
   }
 
   return ReactDOM.createPortal(
@@ -680,7 +685,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
                 <div style={{flex:"1 1 140px",textAlign:"center"}}>
                   <div style={{fontSize:11,color:"#7A7A7A"}}>🏪🏪 Distribuída</div>
                   <div style={{fontSize:15,fontWeight:700,color:totalDist<totalMin?"#2D6A1F":"#333"}}>{fmtBRL(totalDist)}</div>
-                  <div style={{fontSize:10,color:"#7A7A7A"}}>Melhor por item</div>
+                  <div style={{fontSize:10,color:"#7A7A7A"}}>Melhor por item{fornUsadosDist.size>0&&[...fornUsadosDist].some(ci=>parseFloat(cotsV[ci]?.frete||0)>0)?` + ${fornUsadosDist.size} frete(s)`:""}</div>
                 </div>
                 {totalDist<totalMin?(
                   <div style={{flex:"1 1 120px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:8,padding:"8px",textAlign:"center"}}>
