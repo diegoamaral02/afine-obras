@@ -500,16 +500,19 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [obs,            setObs]             = useState(compra?.obs             || "");
   const [itens,          setItens]           = useState(compra?.itens           || []);
   // Cotação — array de fornecedores cotados
+  const itensRef = compra?.itens || [];
   function buildCotacoesIniciais() {
-    if (compra?.cotacoes?.length) return compra.cotacoes;
+    const base = { fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"", itensValores:[] };
+    if (compra?.cotacoes?.length) return compra.cotacoes.map(c => ({ ...base, ...c, itensValores: c.itensValores || [] }));
     // migração: compra antiga com campo único
     if (compra?.fornecedorId || compra?.fornecedorNome) {
-      return [{ fornecedorId: compra.fornecedorId||"", fornecedorNome: compra.fornecedorNome||"", valorCotado: compra.valorCotado||"", prazoEntrega: compra.prazoEntrega||"", obs: compra.obsCotacao||"" }];
+      return [{ ...base, fornecedorId: compra.fornecedorId||"", fornecedorNome: compra.fornecedorNome||"", valorCotado: compra.valorCotado||"", prazoEntrega: compra.prazoEntrega||"", obs: compra.obsCotacao||"" }];
     }
-    return [{ fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"" }];
+    return [{ ...base }];
   }
   const [cotacoes, setCotacoes] = useState(buildCotacoesIniciais);
-  const [modalFornIdx, setModalFornIdx] = useState(null); // índice do fornecedor sendo selecionado (ou null)
+  const [modalFornIdx, setModalFornIdx] = useState(null);
+  const [detalharItensIdx, setDetalharItensIdx] = useState(null); // qual cotação está expandida por item
   // manter campos legados sincronizados com primeira cotação (para etapas posteriores)
   const fornecedorId   = cotacoes[0]?.fornecedorId   || "";
   const valorCotado    = cotacoes[0]?.valorCotado    || "";
@@ -519,8 +522,24 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   function setCotacao(idx, field, val) {
     setCotacoes(prev => prev.map((c,i) => i===idx ? {...c,[field]:val} : c));
   }
+  function setCotacaoItemValor(cotIdx, itemIdx, valorUnit) {
+    setCotacoes(prev => prev.map((c,i) => {
+      if (i !== cotIdx) return c;
+      const iv = [...(c.itensValores || [])];
+      iv[itemIdx] = { ...iv[itemIdx], valorUnit };
+      // recalcula valorCotado como soma dos itens se todos preenchidos
+      const itensPedido = itensRef;
+      const soma = iv.reduce((acc, v, j) => {
+        const unit = parseFloat(v?.valorUnit || 0);
+        const qtd = parseFloat(itensPedido[j]?.qtd || 1);
+        return acc + unit * qtd;
+      }, 0);
+      const todosPreenchidos = iv.length >= itensPedido.length && iv.every(v => v?.valorUnit);
+      return { ...c, itensValores: iv, valorCotado: todosPreenchidos ? soma.toFixed(2) : c.valorCotado };
+    }));
+  }
   function addCotacao() {
-    setCotacoes(prev => [...prev, { fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"" }]);
+    setCotacoes(prev => [...prev, { fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"", itensValores:[] }]);
   }
   function removeCotacao(idx) {
     setCotacoes(prev => prev.filter((_,i) => i!==idx));
@@ -1185,9 +1204,203 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                     <textarea value={cot.obs} onChange={e=>setCotacao(idx,"obs",e.target.value)} rows={2} placeholder="Condições negociadas, validade..."/>
                   </div>
                 </div>
+                {/* Detalhar preço por item */}
+                {compra?.itens?.length > 0 && (
+                  <div style={{marginTop:4}}>
+                    <button type="button" onClick={()=>setDetalharItensIdx(detalharItensIdx===idx?null:idx)}
+                      style={{background:"none",border:"none",cursor:"pointer",fontSize:11,color:"#185FA5",fontWeight:600,padding:"2px 0"}}>
+                      {detalharItensIdx===idx?"▼":"▶"} Detalhar preço por item
+                    </button>
+                    {detalharItensIdx===idx && (
+                      <table style={{width:"100%",borderCollapse:"collapse",marginTop:6,fontSize:12}}>
+                        <thead>
+                          <tr style={{background:"#f5f8ff"}}>
+                            <th style={{padding:"4px 8px",textAlign:"left",fontWeight:600,color:"#185FA5",border:"1px solid #e0e8f0"}}>Item</th>
+                            <th style={{padding:"4px 8px",textAlign:"center",fontWeight:600,color:"#185FA5",border:"1px solid #e0e8f0",width:60}}>Qtd</th>
+                            <th style={{padding:"4px 8px",textAlign:"center",fontWeight:600,color:"#185FA5",border:"1px solid #e0e8f0",width:100}}>Preço unit. (R$)</th>
+                            <th style={{padding:"4px 8px",textAlign:"right",fontWeight:600,color:"#185FA5",border:"1px solid #e0e8f0",width:100}}>Subtotal</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {compra.itens.map((item,j)=>{
+                            const unit = parseFloat(cot.itensValores?.[j]?.valorUnit||0);
+                            const qtd = parseFloat(item.qtd||1);
+                            return (
+                              <tr key={j} style={{background:j%2?"#fafafa":"#fff"}}>
+                                <td style={{padding:"4px 8px",border:"1px solid #e0e8f0"}}>{item.nome||item.descricao||`Item ${j+1}`} <span style={{color:"#999",fontSize:10}}>{item.un}</span></td>
+                                <td style={{padding:"4px 8px",border:"1px solid #e0e8f0",textAlign:"center"}}>{qtd}</td>
+                                <td style={{padding:"4px 8px",border:"1px solid #e0e8f0"}}>
+                                  <input type="number" value={cot.itensValores?.[j]?.valorUnit||""} onChange={e=>setCotacaoItemValor(idx,j,e.target.value)}
+                                    placeholder="0,00" style={{width:"100%",border:"1px solid #ddd",borderRadius:4,padding:"2px 6px",fontSize:12,textAlign:"right"}}/>
+                                </td>
+                                <td style={{padding:"4px 8px",border:"1px solid #e0e8f0",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>
+                                  {unit>0 ? `R$ ${(unit*qtd).toLocaleString("pt-BR",{minimumFractionDigits:2})}` : "—"}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
             <button type="button" className="btn btn-sm" onClick={addCotacao} style={{marginBottom:8}}>+ Adicionar outro fornecedor</button>
+
+            {/* ── QUADRO DE CONCORRÊNCIA ─────────────── */}
+            {(() => {
+              const cotsValidas = cotacoes.filter(c=>c.fornecedorId||c.fornecedorNome);
+              const itensPedido = compra?.itens||[];
+              const fmtBRL = v => `R$ ${parseFloat(v).toLocaleString("pt-BR",{minimumFractionDigits:2})}`;
+              const nomeForn = c => c.fornecedorNome || (fornecedores.find(f=>f.id===c.fornecedorId)?.nomeFantasia) || (fornecedores.find(f=>f.id===c.fornecedorId)?.razaoSocial) || "Fornecedor";
+
+              // Verifica se alguma cotação tem preço por item
+              const temPorItem = cotsValidas.some(c=>c.itensValores?.length>0 && c.itensValores.some(v=>v?.valorUnit));
+
+              // Calcula totais
+              const totais = cotsValidas.map(c=>parseFloat(c.valorCotado)||0);
+              const totalMin = Math.min(...totais.filter(v=>v>0));
+              const idxMinTotal = totais.indexOf(totalMin);
+
+              // Calcula compra distribuída (melhor preço por item)
+              let totalDistribuido = 0;
+              let recomendacaoDistribuida = [];
+              if (temPorItem && itensPedido.length>0) {
+                itensPedido.forEach((item,j)=>{
+                  const qtd = parseFloat(item.qtd||1);
+                  let melhorUnit = Infinity, melhorForn = -1;
+                  cotsValidas.forEach((c,ci)=>{
+                    const u = parseFloat(c.itensValores?.[j]?.valorUnit||0);
+                    if (u>0 && u<melhorUnit) { melhorUnit=u; melhorForn=ci; }
+                  });
+                  if (melhorForn>=0) { totalDistribuido += melhorUnit*qtd; recomendacaoDistribuida.push(melhorForn); }
+                  else recomendacaoDistribuida.push(-1);
+                });
+              }
+
+              if (cotsValidas.length === 0) return null;
+
+              return (
+                <div style={{marginTop:16,border:"2px solid #185FA5",borderRadius:10,overflow:"hidden"}}>
+                  <div style={{background:"#185FA5",padding:"8px 14px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    <span style={{color:"#fff",fontWeight:700,fontSize:13}}>📊 Quadro de Concorrência</span>
+                    {cotsValidas.length<3 && (
+                      <span style={{background:"#C9A200",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}>
+                        ⚠️ {cotsValidas.length}/3 cotações — recomendado mínimo 3
+                      </span>
+                    )}
+                    {cotsValidas.length>=3 && (
+                      <span style={{background:"#2D6A1F",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}>
+                        ✅ {cotsValidas.length} cotações
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Tabela de comparação por item */}
+                  {temPorItem && itensPedido.length>0 && (
+                    <div style={{overflowX:"auto"}}>
+                      <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+                        <thead>
+                          <tr style={{background:"#f0f4ff"}}>
+                            <th style={{padding:"6px 10px",textAlign:"left",border:"1px solid #d0d8f0",fontWeight:700,color:"#185FA5"}}>Item</th>
+                            {cotsValidas.map((c,ci)=>(
+                              <th key={ci} style={{padding:"6px 10px",textAlign:"center",border:"1px solid #d0d8f0",fontWeight:700,color:"#185FA5",minWidth:110}}>
+                                {nomeForn(c)}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {itensPedido.map((item,j)=>{
+                            const qtd = parseFloat(item.qtd||1);
+                            const unitsValidas = cotsValidas.map(c=>parseFloat(c.itensValores?.[j]?.valorUnit||0));
+                            const minUnit = Math.min(...unitsValidas.filter(u=>u>0));
+                            return (
+                              <tr key={j} style={{background:j%2?"#fafafa":"#fff"}}>
+                                <td style={{padding:"5px 10px",border:"1px solid #e5e9f8"}}>{item.nome||item.descricao||`Item ${j+1}`} <span style={{color:"#999",fontSize:10}}>({qtd} {item.un})</span></td>
+                                {cotsValidas.map((c,ci)=>{
+                                  const u = parseFloat(c.itensValores?.[j]?.valorUnit||0);
+                                  const isMelhor = u>0 && u===minUnit;
+                                  return (
+                                    <td key={ci} style={{padding:"5px 10px",border:"1px solid #e5e9f8",textAlign:"center",background:isMelhor?"#ecfdf5":"",fontWeight:isMelhor?700:"normal",color:isMelhor?"#2D6A1F":"inherit"}}>
+                                      {u>0 ? <>R$ {u.toLocaleString("pt-BR",{minimumFractionDigits:2})}<br/><span style={{fontSize:10,color:isMelhor?"#2D6A1F":"#999"}}>sub: R$ {(u*qtd).toLocaleString("pt-BR",{minimumFractionDigits:2})}</span></> : <span style={{color:"#ccc"}}>—</span>}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            );
+                          })}
+                          {/* Linha de totais */}
+                          <tr style={{background:"#f0f4ff",fontWeight:700}}>
+                            <td style={{padding:"6px 10px",border:"1px solid #d0d8f0",color:"#185FA5"}}>Total</td>
+                            {cotsValidas.map((c,ci)=>{
+                              const val = parseFloat(c.valorCotado)||0;
+                              const isMelhor = val>0 && val===totalMin;
+                              return (
+                                <td key={ci} style={{padding:"6px 10px",border:"1px solid #d0d8f0",textAlign:"center",background:isMelhor?"#ecfdf5":"",color:isMelhor?"#2D6A1F":"#185FA5"}}>
+                                  {val>0?fmtBRL(val):"—"}{isMelhor&&<span style={{fontSize:10,display:"block"}}>✅ mais barato</span>}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Resumo sem detalhe por item */}
+                  {!temPorItem && cotsValidas.length>0 && (
+                    <div style={{display:"flex",gap:8,padding:12,flexWrap:"wrap"}}>
+                      {cotsValidas.map((c,ci)=>{
+                        const val = parseFloat(c.valorCotado)||0;
+                        const isMelhor = val>0 && val===totalMin;
+                        return (
+                          <div key={ci} style={{flex:"1 1 120px",border:`2px solid ${isMelhor?"#2D6A1F":"#e0e0e0"}`,borderRadius:8,padding:"8px 12px",background:isMelhor?"#ecfdf5":"#fafafa",textAlign:"center"}}>
+                            <div style={{fontSize:11,fontWeight:700,color:"#185FA5",marginBottom:4,wordBreak:"break-word"}}>{nomeForn(c)}</div>
+                            <div style={{fontSize:16,fontWeight:700,color:isMelhor?"#2D6A1F":"#333"}}>{val>0?fmtBRL(val):"Sem valor"}</div>
+                            {isMelhor&&<div style={{fontSize:10,color:"#2D6A1F",marginTop:2}}>✅ Mais barato</div>}
+                            {c.prazoEntrega&&<div style={{fontSize:10,color:"#7A7A7A",marginTop:2}}>Prazo: {new Date(c.prazoEntrega+"T12:00").toLocaleDateString("pt-BR")}</div>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Análise centralizada vs distribuída */}
+                  {temPorItem && totalDistribuido>0 && totalMin>0 && (
+                    <div style={{padding:"10px 14px",borderTop:"1px solid #d0d8f0",background:"#f8faff"}}>
+                      <div style={{fontWeight:700,fontSize:12,color:"#185FA5",marginBottom:8}}>💡 Análise de compra</div>
+                      <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                        <div style={{flex:"1 1 180px",background:"#fff",border:"1px solid #d0d8f0",borderRadius:8,padding:"8px 12px"}}>
+                          <div style={{fontSize:11,color:"#7A7A7A",marginBottom:2}}>🏪 Compra centralizada</div>
+                          <div style={{fontSize:16,fontWeight:700,color:"#185FA5"}}>{fmtBRL(totalMin)}</div>
+                          <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>Tudo com {nomeForn(cotsValidas[idxMinTotal])}</div>
+                        </div>
+                        <div style={{flex:"1 1 180px",background:"#fff",border:`1px solid ${totalDistribuido<totalMin?"#2D6A1F":"#d0d8f0"}`,borderRadius:8,padding:"8px 12px"}}>
+                          <div style={{fontSize:11,color:"#7A7A7A",marginBottom:2}}>🏪🏪 Compra distribuída</div>
+                          <div style={{fontSize:16,fontWeight:700,color:totalDistribuido<totalMin?"#2D6A1F":"#333"}}>{fmtBRL(totalDistribuido)}</div>
+                          <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>Melhor preço por item</div>
+                        </div>
+                        {totalDistribuido<totalMin?(
+                          <div style={{flex:"1 1 160px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:8,padding:"8px 12px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
+                            <div style={{fontSize:12,fontWeight:700,color:"#2D6A1F"}}>
+                              💰 Economia de {fmtBRL(totalMin-totalDistribuido)}
+                            </div>
+                            <div style={{fontSize:11,color:"#2D6A1F",marginTop:2}}>comprando distribuído</div>
+                          </div>
+                        ):(
+                          <div style={{flex:"1 1 160px",background:"#f0f4ff",border:"1px solid #c3d0f0",borderRadius:8,padding:"8px 12px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
+                            <div style={{fontSize:12,fontWeight:700,color:"#185FA5"}}>✅ Centralizar é mais vantajoso</div>
+                            <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>Simplicidade + melhor total</div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </>
         )}
 
