@@ -1260,8 +1260,9 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 
               // Calcula totais
               const totais = cotsValidas.map(c=>parseFloat(c.valorCotado)||0);
-              const totalMin = Math.min(...totais.filter(v=>v>0));
-              const idxMinTotal = totais.indexOf(totalMin);
+              const totaisPositivos = totais.filter(v=>v>0);
+              const totalMin = totaisPositivos.length > 0 ? Math.min(...totaisPositivos) : 0;
+              const idxMinTotal = totalMin > 0 ? totais.indexOf(totalMin) : -1;
 
               // Calcula compra distribuída (melhor preço por item)
               let totalDistribuido = 0;
@@ -1368,7 +1369,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                   )}
 
                   {/* Análise centralizada vs distribuída */}
-                  {temPorItem && totalDistribuido>0 && totalMin>0 && (
+                  {temPorItem && totalDistribuido>0 && totalMin>0 && idxMinTotal>=0 && (
                     <div style={{padding:"10px 14px",borderTop:"1px solid #d0d8f0",background:"#f8faff"}}>
                       <div style={{fontWeight:700,fontSize:12,color:"#185FA5",marginBottom:8}}>💡 Análise de compra</div>
                       <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
