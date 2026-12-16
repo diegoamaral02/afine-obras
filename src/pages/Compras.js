@@ -524,8 +524,8 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   }
 
   return (
-    <div ref={overlayRef} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:2000,overflowY:"auto"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
-      <div style={{background:"#fff",borderRadius:12,width:"min(800px,96vw)",margin:"30px auto 60px",padding:"20px 24px",position:"relative",boxShadow:"0 8px 40px rgba(0,0,0,.18)"}}>
+    <div ref={overlayRef} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:2000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"30px 8px 60px"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div style={{background:"#fff",borderRadius:12,width:"min(800px,96vw)",maxHeight:"calc(100vh - 90px)",overflowY:"auto",padding:"20px 24px",position:"relative",boxShadow:"0 8px 40px rgba(0,0,0,.18)"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div style={{fontWeight:700,fontSize:15,color:"#185FA5"}}>✏️ {grupo.nome || `Grupo ${grupoIdx+1}`}</div>
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#999"}}>✕</button>
