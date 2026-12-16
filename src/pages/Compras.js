@@ -735,31 +735,6 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const obsCotacao     = cotacoes[0]?.obs            || "";
   const [modalFornIdx, setModalFornIdx] = useState(null);
   const [detalharItensIdx, setDetalharItensIdx] = useState(null);
-  function setCotacao(idx, field, val) {
-    setCotacoes(prev => prev.map((c,i) => i===idx ? {...c,[field]:val} : c));
-  }
-  function setCotacaoItemValor(cotIdx, itemIdx, valorUnit) {
-    setCotacoes(prev => prev.map((c,i) => {
-      if (i !== cotIdx) return c;
-      const iv = [...(c.itensValores || [])];
-      iv[itemIdx] = { ...iv[itemIdx], valorUnit };
-      // recalcula valorCotado como soma dos itens se todos preenchidos
-      const itensPedido = itensRef;
-      const soma = iv.reduce((acc, v, j) => {
-        const unit = parseFloat(v?.valorUnit || 0);
-        const qtd = parseFloat(itensPedido[j]?.qtd || 1);
-        return acc + unit * qtd;
-      }, 0);
-      const todosPreenchidos = iv.length >= itensPedido.length && iv.every(v => v?.valorUnit);
-      return { ...c, itensValores: iv, valorCotado: todosPreenchidos ? soma.toFixed(2) : c.valorCotado };
-    }));
-  }
-  function addCotacao() {
-    setCotacoes(prev => [...prev, { fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"", itensValores:[] }]);
-  }
-  function removeCotacao(idx) {
-    setCotacoes(prev => prev.filter((_,i) => i!==idx));
-  }
   // Aprovação
   const [valorAprovado,  setValorAprovado]   = useState(compra?.valorAprovado   || "");
   const [formaPagamento, setFormaPagamento]  = useState(compra?.formaPagamento  || "");
