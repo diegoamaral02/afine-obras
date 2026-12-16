@@ -487,7 +487,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   const overlayRef = React.useRef(null);
   React.useEffect(() => { overlayRef.current?.scrollTo({ top:0 }); }, []);
   const [itensIdx, setItensIdx] = useState(grupo.itensIdx ?? todosItens.map((_,i)=>i));
-  const emptyC = () => ({ fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"", itensValores:[] });
+  const emptyC = () => ({ fornecedorId:"", fornecedorNome:"", valorCotado:"", frete:"", prazoEntrega:"", obs:"", itensValores:[] });
   const [cots, setCots] = useState(() => grupo.cotacoes?.length ? grupo.cotacoes.map(c=>({...emptyC(),...c})) : [emptyC()]);
   const [detalharIdx, setDetalharIdx] = useState(null);
   const [mfIdx, setMfIdx] = useState(null);
@@ -510,7 +510,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   // Quadro de concorrência do grupo
   const cotsV = cots.filter(c=>c.fornecedorId||c.fornecedorNome||parseFloat(c.valorCotado)>0||c.itensValores?.some(v=>parseFloat(v?.valorUnit)>0));
   const temPorItem = cotsV.some(c=>c.itensValores?.some(v=>v?.valorUnit));
-  const totais = cotsV.map(c=>parseFloat(c.valorCotado)||0);
+  const totais = cotsV.map(c=>(parseFloat(c.valorCotado)||0)+(parseFloat(c.frete)||0));
   const totsPos = totais.filter(v=>v>0);
   const totalMin = totsPos.length?Math.min(...totsPos):0;
   const idxMin = totalMin>0?totais.indexOf(totalMin):-1;
@@ -564,6 +564,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
               </div>
               {cot.fornecedorId==="outro"&&<div className="form-group span-2"><label className="required">Nome do fornecedor</label><input value={cot.fornecedorNome} onChange={e=>setCot(idx,"fornecedorNome",e.target.value)} placeholder="Ex: Leroy Merlin"/></div>}
               <div className="form-group"><label>Valor cotado (R$)</label><input type="number" value={cot.valorCotado} onChange={e=>setCot(idx,"valorCotado",e.target.value)} placeholder="0,00"/></div>
+              <div className="form-group"><label>Frete (R$)</label><input type="number" value={cot.frete||""} onChange={e=>setCot(idx,"frete",e.target.value)} placeholder="0,00 (se houver)"/></div>
               <div className="form-group"><label>Prazo de entrega</label><input type="date" value={cot.prazoEntrega} onChange={e=>setCot(idx,"prazoEntrega",e.target.value)}/></div>
               <div className="form-group span-2"><label>Observações</label><textarea value={cot.obs} onChange={e=>setCot(idx,"obs",e.target.value)} rows={2} placeholder="Condições negociadas, validade..."/></div>
             </div>
@@ -637,18 +638,33 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
                       );
                     })}
                     <tr style={{background:"#f0f4ff",fontWeight:700}}>
-                      <td style={{padding:"6px 10px",border:"1px solid #d0d8f0",color:"#185FA5"}}>Total</td>
-                      {cotsV.map((c,ci)=>{const v=parseFloat(c.valorCotado)||0;const best=v>0&&v===totalMin;return <td key={ci} style={{padding:"6px 10px",border:"1px solid #d0d8f0",textAlign:"center",background:best?"#ecfdf5":"",color:best?"#2D6A1F":"#185FA5"}}>{v>0?fmtBRL(v):"—"}{best&&<span style={{fontSize:10,display:"block"}}>✅ mais barato</span>}</td>;})}
+                      <td style={{padding:"6px 10px",border:"1px solid #d0d8f0",color:"#185FA5"}}>Total c/ frete</td>
+                      {cotsV.map((c,ci)=>{
+                        const v=parseFloat(c.valorCotado)||0;
+                        const fr=parseFloat(c.frete)||0;
+                        const tot=v+fr;
+                        const best=tot>0&&tot===totalMin;
+                        return <td key={ci} style={{padding:"6px 10px",border:"1px solid #d0d8f0",textAlign:"center",background:best?"#ecfdf5":"",color:best?"#2D6A1F":"#185FA5"}}>
+                          {tot>0?<>{fmtBRL(tot)}{fr>0&&<span style={{fontSize:10,display:"block",color:"#888"}}>prod: {fmtBRL(v)} + frete: {fmtBRL(fr)}</span>}</>:"—"}
+                          {best&&<span style={{fontSize:10,display:"block",color:"#2D6A1F"}}>✅ mais barato</span>}
+                        </td>;
+                      })}
                     </tr>
                   </tbody>
                 </table>
               </div>
             ):(
               <div style={{display:"flex",gap:8,padding:12,flexWrap:"wrap"}}>
-                {cotsV.map((c,ci)=>{const v=parseFloat(c.valorCotado)||0;const best=v>0&&v===totalMin;return(
+                {cotsV.map((c,ci)=>{
+                  const v=parseFloat(c.valorCotado)||0;
+                  const fr=parseFloat(c.frete)||0;
+                  const tot=v+fr;
+                  const best=tot>0&&tot===totalMin;
+                  return(
                   <div key={ci} style={{flex:"1 1 120px",border:`2px solid ${best?"#2D6A1F":"#e0e0e0"}`,borderRadius:8,padding:"8px 12px",background:best?"#ecfdf5":"#fafafa",textAlign:"center"}}>
                     <div style={{fontSize:11,fontWeight:700,color:"#185FA5",marginBottom:4,wordBreak:"break-word"}}>{nomeForn(c)}</div>
-                    <div style={{fontSize:16,fontWeight:700,color:best?"#2D6A1F":"#333"}}>{v>0?fmtBRL(v):"Sem valor"}</div>
+                    <div style={{fontSize:16,fontWeight:700,color:best?"#2D6A1F":"#333"}}>{tot>0?fmtBRL(tot):"Sem valor"}</div>
+                    {fr>0&&<div style={{fontSize:10,color:"#777",marginTop:1}}>prod: {fmtBRL(v)} + frete: {fmtBRL(fr)}</div>}
                     {best&&<div style={{fontSize:10,color:"#2D6A1F",marginTop:2}}>✅ Mais barato</div>}
                   </div>
                 );})}
