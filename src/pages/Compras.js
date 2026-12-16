@@ -1,5 +1,6 @@
 // src/pages/Compras.js — v5: permissões revisadas + recusa/revisão + rastreio por etapa + PDF + catálogo de itens
 import React, { useEffect, useState, useMemo, useRef } from "react";
+import ReactDOM from "react-dom";
 import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, query, limit, where } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
 import { db } from "../firebase";
@@ -523,8 +524,8 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
     });
   }
 
-  return (
-    <div ref={overlayRef} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:2000,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"30px 8px 60px"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+  return ReactDOM.createPortal(
+    <div ref={overlayRef} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:9999,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"30px 8px 60px"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
       <div style={{background:"#fff",borderRadius:12,width:"min(800px,96vw)",maxHeight:"calc(100vh - 90px)",overflowY:"auto",padding:"20px 24px",position:"relative",boxShadow:"0 8px 40px rgba(0,0,0,.18)"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div style={{fontWeight:700,fontSize:15,color:"#185FA5"}}>✏️ {grupo.nome || `Grupo ${grupoIdx+1}`}</div>
@@ -692,7 +693,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
         )}
       </div>
     </div>
-  );
+  , document.body);
 }
 
 // ── Modal principal ───────────────────────────────────────────────────────────
