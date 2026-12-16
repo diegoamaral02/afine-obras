@@ -508,7 +508,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   }
 
   // Quadro de concorrência do grupo
-  const cotsV = cots.filter(c=>c.fornecedorId||c.fornecedorNome);
+  const cotsV = cots.filter(c=>c.fornecedorId||c.fornecedorNome||parseFloat(c.valorCotado)>0||c.itensValores?.some(v=>parseFloat(v?.valorUnit)>0));
   const temPorItem = cotsV.some(c=>c.itensValores?.some(v=>v?.valorUnit));
   const totais = cotsV.map(c=>parseFloat(c.valorCotado)||0);
   const totsPos = totais.filter(v=>v>0);
