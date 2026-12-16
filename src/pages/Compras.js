@@ -514,19 +514,27 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   const totsPos = totais.filter(v=>v>0);
   const totalMin = totsPos.length?Math.min(...totsPos):0;
   const idxMin = totalMin>0?totais.indexOf(totalMin):-1;
-  let totalDist=0, distOK=false;
+  let totalDist=0, distOK=false, totalDistItens=0;
   const fornUsadosDist = new Set();
   if (temPorItem && itensIdx.length>0) {
-    distOK=true;
-    itensIdx.forEach((_,pos)=>{
-      const vals=cotsV.map((c,ci)=>({u:parseFloat(c.itensValores?.[pos]?.valorUnit||0),ci})).filter(x=>x.u>0);
-      if (!vals.length) { distOK=false; return; }
-      const best=vals.reduce((a,b)=>a.u<=b.u?a:b);
-      totalDist+=best.u*parseFloat(todosItens[itensIdx[pos]]?.qtd||1);
-      fornUsadosDist.add(best.ci);
+    // para cada item, achar o fornecedor com menor preço unitário
+    const mapa = itensIdx.map((_,pos)=>{
+      const vals = cotsV.map((c,ci)=>({u:parseFloat(c.itensValores?.[pos]?.valorUnit||0),ci})).filter(x=>x.u>0);
+      if (!vals.length) return null;
+      return vals.reduce((a,b)=>a.u<=b.u?a:b);
     });
-    // adiciona frete de cada fornecedor utilizado na distribuição
-    if (distOK) fornUsadosDist.forEach(ci=>{ totalDist+=parseFloat(cotsV[ci]?.frete||0); });
+    distOK = mapa.every(x=>x!==null);
+    if (distOK) {
+      mapa.forEach((best,pos)=>{
+        const custo = best.u * parseFloat(todosItens[itensIdx[pos]]?.qtd||1);
+        totalDistItens += custo;
+        fornUsadosDist.add(best.ci);
+      });
+      // soma frete de cada fornecedor único usado
+      let freteDist=0;
+      fornUsadosDist.forEach(ci=>{ freteDist+=parseFloat(cotsV[ci]?.frete||0); });
+      totalDist = totalDistItens + freteDist;
+    }
   }
 
   return ReactDOM.createPortal(
@@ -675,30 +683,35 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
                 );})}
               </div>
             )}
-            {temPorItem&&distOK&&totalDist>0&&totalMin>0&&idxMin>=0&&(
+            {temPorItem&&distOK&&totalDist>0&&totalMin>0&&idxMin>=0&&(()=>{
+              const freteDist=[...fornUsadosDist].reduce((s,ci)=>s+parseFloat(cotsV[ci]?.frete||0),0);
+              const economia=Math.abs(totalMin-totalDist);
+              const distMelhor=totalDist<totalMin;
+              return(
               <div style={{padding:"10px 14px",borderTop:"1px solid #d0d8f0",background:"#f8faff",display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
                 <div style={{flex:"1 1 140px",textAlign:"center"}}>
                   <div style={{fontSize:11,color:"#7A7A7A"}}>🏪 Centralizada</div>
-                  <div style={{fontSize:15,fontWeight:700,color:"#185FA5"}}>{fmtBRL(totalMin)}</div>
+                  <div style={{fontSize:15,fontWeight:700,color:!distMelhor?"#2D6A1F":"#185FA5"}}>{fmtBRL(totalMin)}</div>
                   <div style={{fontSize:10,color:"#7A7A7A"}}>{nomeForn(cotsV[idxMin])}</div>
+                  {!distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}>✅ mais vantajoso</div>}
                 </div>
-                <div style={{flex:"1 1 140px",textAlign:"center"}}>
-                  <div style={{fontSize:11,color:"#7A7A7A"}}>🏪🏪 Distribuída</div>
-                  <div style={{fontSize:15,fontWeight:700,color:totalDist<totalMin?"#2D6A1F":"#333"}}>{fmtBRL(totalDist)}</div>
-                  <div style={{fontSize:10,color:"#7A7A7A"}}>Melhor por item{fornUsadosDist.size>0&&[...fornUsadosDist].some(ci=>parseFloat(cotsV[ci]?.frete||0)>0)?` + ${fornUsadosDist.size} frete(s)`:""}</div>
+                <div style={{flex:"1 1 160px",textAlign:"center"}}>
+                  <div style={{fontSize:11,color:"#7A7A7A"}}>🏪🏪 Distribuída ({fornUsadosDist.size} forn.)</div>
+                  <div style={{fontSize:15,fontWeight:700,color:distMelhor?"#2D6A1F":"#333"}}>{fmtBRL(totalDist)}</div>
+                  <div style={{fontSize:10,color:"#7A7A7A"}}>itens: {fmtBRL(totalDistItens)}{freteDist>0&&` + frete: ${fmtBRL(freteDist)}`}</div>
+                  {distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}>✅ mais vantajoso</div>}
                 </div>
-                {totalDist<totalMin?(
-                  <div style={{flex:"1 1 120px",background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:8,padding:"8px",textAlign:"center"}}>
-                    <div style={{fontSize:12,fontWeight:700,color:"#2D6A1F"}}>💰 {fmtBRL(totalMin-totalDist)}</div>
-                    <div style={{fontSize:10,color:"#2D6A1F"}}>economia distribuindo</div>
+                <div style={{flex:"1 1 120px",background:distMelhor?"#ecfdf5":"#f0f4ff",border:`1px solid ${distMelhor?"#a7f3d0":"#c3d0f0"}`,borderRadius:8,padding:"8px",textAlign:"center"}}>
+                  <div style={{fontSize:12,fontWeight:700,color:distMelhor?"#2D6A1F":"#185FA5"}}>
+                    {distMelhor?`💰 ${fmtBRL(economia)}`:`💰 ${fmtBRL(economia)}`}
                   </div>
-                ):(
-                  <div style={{flex:"1 1 120px",background:"#f0f4ff",border:"1px solid #c3d0f0",borderRadius:8,padding:"8px",textAlign:"center"}}>
-                    <div style={{fontSize:12,fontWeight:700,color:"#185FA5"}}>✅ Centralizar vantajoso</div>
+                  <div style={{fontSize:10,color:distMelhor?"#2D6A1F":"#185FA5"}}>
+                    {distMelhor?"economia distribuindo":"economia centralizando"}
                   </div>
-                )}
+                </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         )}
 
