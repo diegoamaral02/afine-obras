@@ -483,6 +483,8 @@ function ModalBuscaFornecedor({ fornecedores, demandaSelecionada, onSelect, onCl
 
 // ── Modal de cotação por grupo de itens ──────────────────────────────────────
 function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaSelecionada, onSave, onClose }) {
+  const overlayRef = React.useRef(null);
+  React.useEffect(() => { overlayRef.current?.scrollTo({ top:0 }); }, []);
   const [itensIdx, setItensIdx] = useState(grupo.itensIdx ?? todosItens.map((_,i)=>i));
   const emptyC = () => ({ fornecedorId:"", fornecedorNome:"", valorCotado:"", prazoEntrega:"", obs:"", itensValores:[] });
   const [cots, setCots] = useState(() => grupo.cotacoes?.length ? grupo.cotacoes.map(c=>({...emptyC(),...c})) : [emptyC()]);
@@ -522,8 +524,8 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
   }
 
   return (
-    <div style={{border:"2px solid #185FA5",borderRadius:12,background:"#f8faff",padding:"20px 24px",marginTop:8,position:"relative"}}>
-      <div>
+    <div ref={overlayRef} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:2000,overflowY:"auto"}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div style={{background:"#fff",borderRadius:12,width:"min(800px,96vw)",margin:"30px auto 60px",padding:"20px 24px",position:"relative",boxShadow:"0 8px 40px rgba(0,0,0,.18)"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div style={{fontWeight:700,fontSize:15,color:"#185FA5"}}>✏️ {grupo.nome || `Grupo ${grupoIdx+1}`}</div>
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#999"}}>✕</button>
