@@ -1236,10 +1236,11 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                       <option value="obra">Obra</option>
                       <option value="manutencao">Manutenção</option>
                       <option value="emergencial">Emergencial</option>
+                      <option value="ferramentas">Ferramentas</option>
                       <option value="geral">Estoque geral</option>
                     </select>
                   </div>
-                  {demandaTipo!=="geral" && (
+                  {demandaTipo!=="geral"&&demandaTipo!=="ferramentas" && (
                     <div className="form-group">
                       <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
                       {SearchDemanda}
@@ -1279,10 +1280,11 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                   <option value="obra">Obra</option>
                   <option value="manutencao">Manutenção</option>
                   <option value="emergencial">Emergencial</option>
+                  <option value="ferramentas">Ferramentas</option>
                   <option value="geral">Estoque geral</option>
                 </select>
               </div>
-              {demandaTipo!=="geral" && (
+              {demandaTipo!=="geral"&&demandaTipo!=="ferramentas" && (
                 <div className="form-group">
                   <label>Qual {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}?</label>
                   {SearchDemanda}
