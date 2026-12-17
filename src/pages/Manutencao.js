@@ -91,11 +91,11 @@ function NovoDescritivo({ onAdicionar }) {
 function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onClose, addToast, todasManuts }) {
   const { userProfile, currentUser } = useAuth();
   const isCampo = isCampoHelper(userProfile);
-  const isExternoUser = (userProfile?.departamento==="empreiteiro"||userProfile?.departamento==="terceiro");
+  const isExternoUser = (userProfile?.departamento==="empreiteiro"||userProfile?.departamento==="terceiro"||userProfile?.departamento==="campo"||userProfile?.perfil==="campo");
   const uid     = currentUser?.uid;
   const nomeUser= userProfile?.nome || currentUser?.email || "–";
 
-  const [passo, setPasso] = useState(isCampo ? 3 : 1); // campo começa em Custos
+  const [passo, setPasso] = useState(isCampo ? 3 : 1); // campo começa em Materiais (Custos ocultado)
 
   const [form, setForm] = useState({
     titulo:       manut?.titulo       || "",
