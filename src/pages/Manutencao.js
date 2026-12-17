@@ -1256,12 +1256,12 @@ export default function Manutencao({ obraAtual }) {
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
   const atrasadas  = manuts.filter(m=>m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
 
-  // KPIs de Aprovação (somente EM ANDAMENTO)
-  const andamentoManuts = manuts.filter(m=>m.status==="EM ANDAMENTO");
-  const aprovados        = andamentoManuts.filter(m=>m.statusAprovacao==="Aprovado").length;
-  const aguardandoAprov  = andamentoManuts.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
-  const rejeitados       = andamentoManuts.filter(m=>m.statusAprovacao==="Rejeitado").length;
-  const semOrcamento     = andamentoManuts.filter(m=>!m.statusAprovacao).length;
+  // KPIs de Aprovação (todos os registros ativos, igual ao filtro)
+  const ativas = [...manutsAtivas];
+  const aprovados        = ativas.filter(m=>m.statusAprovacao==="Aprovado").length;
+  const aguardandoAprov  = ativas.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
+  const rejeitados       = ativas.filter(m=>m.statusAprovacao==="Rejeitado").length;
+  const semOrcamento     = ativas.filter(m=>!m.statusAprovacao).length;
 
   const porAgencia = useMemo(()=>{
     return manuts.reduce((acc,m)=>{
@@ -1346,7 +1346,7 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs de Aprovação — Em Andamento */}
       {!isCampo && (
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · Em Andamento ({emAndamento})</div>
+          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · Em aberto ({abertas + emAndamento})</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
             {[
               {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
