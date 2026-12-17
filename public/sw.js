@@ -1,5 +1,5 @@
-// public/sw.js — Service Worker v5: offline, background sync, push notifications
-const CACHE = "afine-v5";
+// public/sw.js — Service Worker v6: offline, background sync, push notifications
+const CACHE = "afine-v6";
 const STATIC = ["/", "/index.html", "/logo.png", "/manifest.json"];
 
 // ── Install: cache static assets ──────────────────────────────────────────────
@@ -32,6 +32,20 @@ self.addEventListener("fetch", e => {
     return;
   }
 
+  // JS e CSS: sempre network-first para garantir que deploys cheguem imediatamente
+  const isAppBundle = e.request.url.match(/\.(js|css)(\?|$)/);
+  if (isAppBundle) {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if (res && res.status === 200 && res.type === "basic") {
+          caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+        }
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then(cached => {
       const networkFetch = fetch(e.request).then(res => {
@@ -41,7 +55,7 @@ self.addEventListener("fetch", e => {
         }
         return res;
       });
-      // Cache first (fast), background revalidate for HTML
+      // Cache first (fast), background revalidate para outros assets
       return cached || networkFetch.catch(() => caches.match("/index.html"));
     })
   );
