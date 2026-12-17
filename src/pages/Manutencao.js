@@ -1256,6 +1256,13 @@ export default function Manutencao({ obraAtual }) {
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
   const atrasadas  = manuts.filter(m=>m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
 
+  // KPIs de Aprovação (somente EM ANDAMENTO)
+  const andamentoManuts = manuts.filter(m=>m.status==="EM ANDAMENTO");
+  const aprovados        = andamentoManuts.filter(m=>m.statusAprovacao==="Aprovado").length;
+  const aguardandoAprov  = andamentoManuts.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
+  const rejeitados       = andamentoManuts.filter(m=>m.statusAprovacao==="Rejeitado").length;
+  const semOrcamento     = andamentoManuts.filter(m=>!m.statusAprovacao).length;
+
   const porAgencia = useMemo(()=>{
     return manuts.reduce((acc,m)=>{
       const ag=m.agencia||"Sem agência"; if(!acc[ag])acc[ag]=[]; acc[ag].push(m); return acc;
@@ -1335,6 +1342,33 @@ export default function Manutencao({ obraAtual }) {
           </div>
         ))}
       </div>
+
+      {/* KPIs de Aprovação — Em Andamento */}
+      {!isCampo && (
+        <div style={{marginBottom:16}}>
+          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · Em Andamento ({emAndamento})</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
+            {[
+              {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
+              {val:"Aguardando Aprovação",label:"Aguard. Aprovação",  count:aguardandoAprov, color:"var(--afine-yellow-dk)",     cls:"yellow"},
+              {val:"Rejeitado",           label:"Rejeitado",          count:rejeitados,      color:"var(--vermelho)",            cls:"red"},
+              {val:"__sem_orcamento__",   label:"Sem orçamento",      count:semOrcamento,    color:"var(--cinza-med,#9E9E9E)",   cls:""},
+            ].map(k=>{
+              const ativo = filtros.processoAprovacao===k.val;
+              return (
+                <div key={k.val} className="metric"
+                  onClick={()=>setFiltros(f=>({...f,processoAprovacao:ativo?"":k.val}))}
+                  style={{borderLeft:`3px solid ${k.color}`,cursor:"pointer",transition:"box-shadow .15s",
+                    boxShadow:ativo?`0 0 0 2px ${k.color}`:"none",
+                    background:ativo?"var(--cinza-lt)":""}}>
+                  <div className="metric-label">{k.label}{ativo?" ✕":""}</div>
+                  <div className={`metric-value ${k.cls}`}>{k.count}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Sub-abas */}
       <div style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
