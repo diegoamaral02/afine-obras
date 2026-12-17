@@ -372,7 +372,6 @@ export default function CustosMaoDeObra({ obraId, demandaId, demandaTipo="obra",
       <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Composição de custos</div>
       <CardImposto orcamento={orcamento} impostoPercent={impostoPercent} onChange={onImpostoChange}/>
       <CardMaoDeObra demandaId={id} demandaTipo={tipo} equipeIds={equipeIds} funcionarios={funcionarios} onCustoChange={onCustoMaoDeObraChange} execucao={execucao}/>
-      <CardTerceiro demandaId={id}/>
       <div style={{height:1,background:"var(--border)",margin:"4px 0"}}/>
       <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Todos os lançamentos</div>
     </div>
