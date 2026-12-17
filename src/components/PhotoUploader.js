@@ -67,16 +67,12 @@ function Lightbox({ fotos, startIdx, onClose }) {
   }, [idx]);
 
   useEffect(() => {
-    const prevBody = document.body.style.overflow;
-    const prevHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
+    // PhotoUploader é position:fixed — não precisa setar overflow no body/html.
+    // Apenas bloqueia scroll do fundo enquanto aberto.
     const stopScroll = e => e.preventDefault();
     document.addEventListener("touchmove", stopScroll, { passive: false });
     document.addEventListener("wheel", stopScroll, { passive: false });
     return () => {
-      document.body.style.overflow = prevBody;
-      document.documentElement.style.overflow = prevHtml;
       document.removeEventListener("touchmove", stopScroll);
       document.removeEventListener("wheel", stopScroll);
     };

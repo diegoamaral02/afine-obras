@@ -1150,12 +1150,6 @@ export default function Manutencao({ obraAtual }) {
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
 
-  // Travar rolagem quando qualquer modal estiver aberto
-  useEffect(()=>{
-    const open = !!(resumo || modal);
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [resumo, modal]);
 
   const uid     = currentUser?.uid;
   const isCampo  = isCampoHelper(userProfile);
