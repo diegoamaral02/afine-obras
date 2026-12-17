@@ -4,31 +4,35 @@ import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 
-// Bloqueia pull-to-refresh em iOS e Android — só permite quando o scroll
-// está no topo de um container que pode rolar para baixo
+// ── Body Scroll Lock: previne pull-to-refresh no iOS Safari ──────────────────
+// Quando um modal (.modal-bg) está aberto, trava o scroll do body.
+// É a única técnica 100% confiável no iOS, onde overscroll-behavior não funciona.
 (function () {
-  let lastY = 0;
-  document.addEventListener("touchstart", e => {
-    lastY = e.touches[0].clientY;
-  }, { passive: true });
+  let scrollY = 0;
 
-  document.addEventListener("touchmove", e => {
-    const dy = e.touches[0].clientY - lastY;
-    if (dy <= 0) return; // puxada para cima — scroll normal, sem risco de PTR
+  function lockBody() {
+    scrollY = window.scrollY;
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = "100%";
+  }
 
-    // Verifica se existe algum container scrollável ancestral que ainda tem conteúdo acima
-    let el = e.target;
-    while (el && el !== document.documentElement) {
-      const style = window.getComputedStyle(el);
-      const ov = style.overflowY;
-      if ((ov === "scroll" || ov === "auto") && el.scrollTop > 0) {
-        return; // esse container pode rolar — deixa o gesto passar
-      }
-      el = el.parentElement;
-    }
-    // Nenhum container com conteúdo acima — bloqueia PTR
-    e.preventDefault();
-  }, { passive: false });
+  function unlockBody() {
+    document.body.style.overflow = "";
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.width = "";
+    window.scrollTo(0, scrollY);
+  }
+
+  let locked = false;
+  const observer = new MutationObserver(() => {
+    const hasModal = !!document.querySelector(".modal-bg");
+    if (hasModal && !locked) { locked = true;  lockBody(); }
+    if (!hasModal && locked) { locked = false; unlockBody(); }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 })();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
