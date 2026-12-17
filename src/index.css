@@ -5,10 +5,8 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
-  overscroll-behavior: none;       /* bloqueia pull-to-refresh no mobile */
+  overscroll-behavior: none;    /* bloqueia pull-to-refresh no Android/iOS 16+ */
   overscroll-behavior-y: none;
-  touch-action: pan-x pan-y;       /* permite scroll normal mas sem bounce de refresh */
-  height: 100%;
 }
 
 :root {
