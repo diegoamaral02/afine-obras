@@ -1145,7 +1145,7 @@ export default function Manutencao({ obraAtual }) {
   const [clienteExpandido, setClienteExpandido] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
-  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] });
+  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:"" });
   const [kpiFiltro,    setKpiFiltro]    = useState(""); // "abertas"|"concluidas"|"garantia"|"atrasadas"|"urgentes"|"semOT"
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
@@ -1236,6 +1236,10 @@ export default function Manutencao({ obraAtual }) {
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
+      const mAprov = !filtros.processoAprovacao ? true
+        : filtros.processoAprovacao==="__sem_orcamento__"
+          ? !m.statusAprovacao
+          : m.statusAprovacao===filtros.processoAprovacao;
       const mKpi = !kpiFiltro ? true
         : kpiFiltro==="abertas"    ? m.status==="ABERTA"
         : kpiFiltro==="andamento"  ? m.status==="EM ANDAMENTO"
@@ -1245,7 +1249,7 @@ export default function Manutencao({ obraAtual }) {
         : kpiFiltro==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
         : kpiFiltro==="semOT"      ? !!m.semOT
         : true;
-      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
+      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi && mAprov;
     });
   },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro]);
 
@@ -1291,6 +1295,12 @@ export default function Manutencao({ obraAtual }) {
     { tipo:"select", key:"clienteNome", label:"Cliente", opcoes: clientesNomes.map(c=>({value:c,label:c})) },
     { tipo:"select", key:"responsavelId", label:"Responsável", opcoes: responsaveisList.map(f=>({value:f.id,label:f.nome})) },
     { tipo:"multi", key:"status", label:"Status", largo:true, opcoes: STATUS_MANUT.map(s=>({value:s,label:s})) },
+    { tipo:"select", key:"processoAprovacao", label:"Processo de Aprovação", opcoes: [
+      { value:"Aprovado",              label:"Aprovado" },
+      { value:"Aguardando Aprovação",  label:"Aguardando Aprovação" },
+      { value:"Rejeitado",             label:"Rejeitado" },
+      { value:"__sem_orcamento__",     label:"Sem orçamento" },
+    ]},
   ];
 
   // Auto-selecionar primeira aba correta
@@ -1400,7 +1410,7 @@ export default function Manutencao({ obraAtual }) {
         <>
           <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
             <FiltroAvancado campos={camposFiltroManut} valores={filtros} onChange={setFiltros}
-              onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[] })}/>
+              onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:"" })}/>
             <BtnExcel onClick={()=>exportarExcel(filtered,"Manutencoes",excelCols)}/>
           </div>
           <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência ou OT..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
