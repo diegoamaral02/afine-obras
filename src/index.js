@@ -4,36 +4,8 @@ import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 
-// ── Body Scroll Lock: previne pull-to-refresh no iOS Safari ──────────────────
-// Quando um modal (.modal-bg) está aberto, trava o scroll do body.
-// É a única técnica 100% confiável no iOS, onde overscroll-behavior não funciona.
-(function () {
-  let scrollY = 0;
-
-  function lockBody() {
-    scrollY = window.scrollY;
-    document.body.style.overflow = "hidden";
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = "100%";
-  }
-
-  function unlockBody() {
-    document.body.style.overflow = "";
-    document.body.style.position = "";
-    document.body.style.top = "";
-    document.body.style.width = "";
-    window.scrollTo(0, scrollY);
-  }
-
-  let locked = false;
-  const observer = new MutationObserver(() => {
-    const hasModal = !!document.querySelector(".modal-bg");
-    if (hasModal && !locked) { locked = true;  lockBody(); }
-    if (!hasModal && locked) { locked = false; unlockBody(); }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-})();
+// Previne o PTR do browser nativo em Android/iOS via overscroll-behavior no CSS.
+// O PTR customizado do app é controlado pela função hasOverlay() em App.js.
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(

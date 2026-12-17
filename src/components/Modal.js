@@ -6,11 +6,8 @@ export default function Modal({ title, onClose, children, footer }) {
   useEffect(() => {
     const handler = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", handler);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", handler);
-      document.body.style.overflow = prev;
     };
   }, [onClose]);
 
