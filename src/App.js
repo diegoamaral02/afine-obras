@@ -35,8 +35,6 @@ import MateriaisGlobal from "./pages/Materiais";
 import Ferramentas    from "./pages/Ferramentas";
 import Gerenciamento   from "./pages/Gerenciamento";
 import SeedPage        from "./pages/SeedPage";
-import SLADashboard    from "./pages/SLADashboard";
-import SLAConfig       from "./pages/SLAConfig";
 import ChecklistTemplates from "./pages/ChecklistTemplates";
 import PontoEletronico from "./pages/PontoEletronico";
 import AuditLog       from "./pages/AuditLog";
@@ -83,7 +81,6 @@ const MENU = [
     { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"], hideDepts:["estoquista","fiscal"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
     { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras","estoquista","fiscal"], requiresAprovaCompras: true },
-    { to:"/sla",                  icon:"⏰", label:"SLA",              roles:["gestor","encarregado"], hideDepts:["compras","estoquista","financeiro"] },
     { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista"] },
     { to:"/analistas",            icon:"📇", label:"Analistas & Contatos - Gerenciamento", roles:["gestor","encarregado"], hideDepts:["compras","fiscal","estoquista","financeiro"] },
     { to:"/garantias",            icon:"🛡️", label:"Garantias",        roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista","fiscal"] },
@@ -532,8 +529,6 @@ function AppShell() {
             <Route path="/dre"                element={<Navigate to="/financeiro?tab=dre" replace/>}/>
             <Route path="/materiais"          element={<MateriaisGlobal/>}/>
             <Route path="/ferramentas"        element={<Ferramentas/>}/>
-            <Route path="/sla"               element={<SLADashboard/>}/>
-            <Route path="/sla/config"             element={<SLAConfig/>}/>
             <Route path="/checklist-templates"    element={<ChecklistTemplates/>}/>
             <Route path="/ponto"             element={<PontoEletronico/>}/>
             <Route path="/garantias"         element={<Garantias/>}/>
