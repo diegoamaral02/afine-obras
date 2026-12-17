@@ -299,8 +299,18 @@ function AppShell() {
     let pulling = false;
     let indicator = null;
 
+    function hasOverlay() {
+      // Bloqueia PTR quando qualquer overlay/modal está aberto
+      return !!(
+        document.querySelector(".modal-bg") ||
+        document.querySelector('[style*="position:fixed"][style*="inset:0"]') ||
+        document.querySelector('[style*="position: fixed"][style*="inset: 0"]') ||
+        document.body.style.position === "fixed"
+      );
+    }
+
     function onTouchStart(e) {
-      if (window.scrollY === 0) {
+      if (window.scrollY === 0 && !hasOverlay()) {
         startY = e.touches[0].clientY;
         pulling = true;
       }
@@ -309,7 +319,7 @@ function AppShell() {
     function onTouchMove(e) {
       if (!pulling) return;
       const dy = e.touches[0].clientY - startY;
-      if (dy > 0 && window.scrollY === 0) {
+      if (dy > 0 && window.scrollY === 0 && !hasOverlay()) {
         if (!indicator) {
           indicator = document.createElement("div");
           indicator.id = "ptr-indicator";
