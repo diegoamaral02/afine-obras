@@ -119,10 +119,7 @@ export default function BITendencias() {
       const emergenciais = snapEmerg.docs
         .map(d => ({ id: d.id, ...d.data(), dataAbertura: d.data().entrada }))
         .filter(e => typeof e.dataAbertura === "string" && e.dataAbertura >= isoUmAno);
-      const manutencoes = [
-        ...snapManuts.docs.map(d => ({ id: d.id, ...d.data() })),
-        ...emergenciais,
-      ];
+      const manutencoes = snapManuts.docs.map(d => ({ id: d.id, ...d.data() }));
       const despesas    = snapDespesas.docs.map(d => ({ id: d.id, ...d.data() }));
       const obras       = snapObras.docs.map(d => ({ id: d.id, ...d.data() }));
       const contratos   = snapContratos.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -314,7 +311,7 @@ export default function BITendencias() {
         ) : bi ? (
           <>
             <KPICard
-              label="Demandas este mês"
+              label="Manutenções este mês"
               valor={fmtNum(bi.kpis.manutAtual)}
               sub={`anterior: ${fmtNum(bi.kpis.manutAnterior)}`}
               delta={bi.kpis.deltaManut}
@@ -362,7 +359,7 @@ export default function BITendencias() {
         <div className="card">
           {loading ? <Skeleton h={240} /> : (
             <LineChart
-              titulo="Volume de demandas por mês (manutenção + emergencial)"
+              titulo="Manutenções por mês"
               dados={bi?.manutPorMes || []}
               corLinha="#B8910A"
               formatarY={fmtNum}
