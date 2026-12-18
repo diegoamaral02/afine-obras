@@ -108,14 +108,21 @@ export default function BITendencias() {
       const umAnoAtras = new Date();
       umAnoAtras.setFullYear(umAnoAtras.getFullYear() - 1);
       const isoUmAno = umAnoAtras.toISOString().split("T")[0];
-      const [snapManuts, snapDespesas, snapObras, snapContratos] = await Promise.all([
+      const [snapManuts, snapDespesas, snapObras, snapContratos, snapEmerg] = await Promise.all([
         getDocs(query(collection(db, "manutencoes"), where("dataAbertura", ">=", isoUmAno), limit(5000))),
         getDocs(query(collection(db, "despesas"),    where("data",      ">=", isoUmAno), limit(2000))),
         getDocs(query(collection(db, "obras"),       orderBy("updatedAt", "desc"),       limit(500))),
         getDocs(query(collection(db, "contratos"),   orderBy("updatedAt", "desc"),       limit(500))),
+        getDocs(query(collection(db, "emergenciais"), limit(2000))),
       ]);
 
-      const manutencoes = snapManuts.docs.map(d => ({ id: d.id, ...d.data() }));
+      const emergenciais = snapEmerg.docs
+        .map(d => ({ id: d.id, ...d.data(), dataAbertura: d.data().entrada }))
+        .filter(e => typeof e.dataAbertura === "string" && e.dataAbertura >= isoUmAno);
+      const manutencoes = [
+        ...snapManuts.docs.map(d => ({ id: d.id, ...d.data() })),
+        ...emergenciais,
+      ];
       const despesas    = snapDespesas.docs.map(d => ({ id: d.id, ...d.data() }));
       const obras       = snapObras.docs.map(d => ({ id: d.id, ...d.data() }));
       const contratos   = snapContratos.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -294,7 +301,7 @@ export default function BITendencias() {
         ) : bi ? (
           <>
             <KPICard
-              label="Manutenções este mês"
+              label="Demandas este mês"
               valor={fmtNum(bi.kpis.manutAtual)}
               sub={`anterior: ${fmtNum(bi.kpis.manutAnterior)}`}
               delta={bi.kpis.deltaManut}
@@ -334,7 +341,7 @@ export default function BITendencias() {
         <div className="card">
           {loading ? <Skeleton h={240} /> : (
             <LineChart
-              titulo="Volume de manutenções por mês"
+              titulo="Volume de demandas por mês (manutenção + emergencial)"
               dados={bi?.manutPorMes || []}
               corLinha="#B8910A"
               formatarY={fmtNum}
