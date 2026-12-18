@@ -29,7 +29,7 @@ function mesLabel(dateStr) {
 
 /** Chave numérica YYYYMM para ordenação */
 function mesKey(dateStr) {
-  if (!dateStr) return 0;
+  if (!dateStr || typeof dateStr !== "string") return 0;
   const d = new Date(dateStr.slice(0, 10) + "T12:00:00");
   if (isNaN(d)) return 0;
   return d.getFullYear() * 100 + d.getMonth() + 1;
@@ -109,7 +109,7 @@ export default function BITendencias() {
       umAnoAtras.setFullYear(umAnoAtras.getFullYear() - 1);
       const isoUmAno = umAnoAtras.toISOString().split("T")[0];
       const [snapManuts, snapDespesas, snapObras, snapContratos] = await Promise.all([
-        getDocs(query(collection(db, "manutencoes"), where("createdAt", ">=", isoUmAno), limit(2000))),
+        getDocs(query(collection(db, "manutencoes"), where("dataAbertura", ">=", isoUmAno), limit(5000))),
         getDocs(query(collection(db, "despesas"),    where("data",      ">=", isoUmAno), limit(2000))),
         getDocs(query(collection(db, "obras"),       orderBy("updatedAt", "desc"),       limit(500))),
         getDocs(query(collection(db, "contratos"),   orderBy("updatedAt", "desc"),       limit(500))),
@@ -140,7 +140,7 @@ export default function BITendencias() {
     // — Volume de manutenções por mês
     const manutMap = {};
     manutencoes.forEach(m => {
-      const k = mesKey(m.createdAt);
+      const k = mesKey(m.dataAbertura);
       manutMap[k] = (manutMap[k] || 0) + 1;
     });
     const manutPorMes = meses.map(m => ({ label: m.label, valor: manutMap[m.key] || 0 }));
