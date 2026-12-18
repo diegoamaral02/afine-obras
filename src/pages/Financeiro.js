@@ -27,8 +27,8 @@ const fmt     = v => `R$ ${Number(v||0).toLocaleString("pt-BR",{minimumFractionD
 const fmtK    = v => { const n=Number(v||0); return n>=1000000?`R$ ${(n/1000000).toFixed(1)}M`:n>=1000?`R$ ${(n/1000).toFixed(1)}k`:`R$ ${n.toFixed(0)}`; };
 const pctN    = (v,t) => t>0?Math.round(v/t*100):0;
 const daysDiff= v => v ? Math.floor((new Date()-new Date(v+"T12:00"))/86400000) : 0;
-const hoje    = () => new Date().toISOString().split("T")[0];
-const mesAtual= () => new Date().toISOString().slice(0,7);
+const hoje    = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const mesAtual= () => hoje().slice(0,7);
 
 // ── Modal de Lançamento ───────────────────────────────────────────────────────
 function LancamentoModal({ lanc, obras, onClose, addToast }) {
@@ -1037,7 +1037,7 @@ export default function Financeiro() {
 
   useEffect(()=>{
     // financeiro e compras: real-time (dados ativos editados/monitorados nesta página)
-    const u1=onSnapshot(query(collection(db,"financeiro"),orderBy("vencimento","asc"),limit(500)),
+    const u1=onSnapshot(query(collection(db,"financeiro"),orderBy("vencimento","desc"),limit(1000)),
       snap=>{setLancs(snap.docs.map(x=>({id:x.id,...x.data()})));setLoading(false);});
     const u3=onSnapshot(query(collection(db,"compras"),limit(1000)),snap=>setCompras(snap.docs.map(d=>({id:d.id,...d.data()}))));
     // despesas: leitura única — dado de referência para conciliação
