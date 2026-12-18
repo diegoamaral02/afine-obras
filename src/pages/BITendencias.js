@@ -221,6 +221,11 @@ export default function BITendencias() {
     const manutAtual = manutMap[keyAtual] || 0;
     const manutAnterior = manutMap[keyAnterior] || 0;
 
+    const hojeIso = now.toISOString().split("T")[0];
+    const naoFinal = m => !["CONCLUÍDA", "CANCELADA"].includes(m.status);
+    const manutAbertas = manutencoes.filter(m => naoFinal(m)).length;
+    const manutAtrasadas = manutencoes.filter(m => naoFinal(m) && m.dataPrevista && m.dataPrevista < hojeIso).length;
+
     const emergAtual = emergMap[keyAtual] || 0;
     const emergAnterior = emergMap[keyAnterior] || 0;
 
@@ -238,6 +243,7 @@ export default function BITendencias() {
       manutPorMes, emergPorMes, despPorMes, topObras, statusObras,
       topClientes, contratosAbertosMes,
       kpis: {
+        manutAbertas, manutAtrasadas,
         emergAtual, emergAnterior, deltaEmerg: deltaPct(emergAtual, emergAnterior),
         emergTotal: emergenciais.length,
         manutAtual, manutAnterior, deltaManut: deltaPct(manutAtual, manutAnterior),
@@ -307,7 +313,7 @@ export default function BITendencias() {
       {/* ── KPIs ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 24 }}>
         {loading ? (
-          [1,2,3,4,5].map(i => <Skeleton key={i} h={90} />)
+          [1,2,3,4,5,6,7].map(i => <Skeleton key={i} h={90} />)
         ) : bi ? (
           <>
             <KPICard
@@ -316,6 +322,19 @@ export default function BITendencias() {
               sub={`anterior: ${fmtNum(bi.kpis.manutAnterior)}`}
               delta={bi.kpis.deltaManut}
               icon="🔧"
+            />
+            <KPICard
+              label="Manutenções em aberto"
+              valor={fmtNum(bi.kpis.manutAbertas)}
+              sub="abertas + em andamento (12m)"
+              icon="🔧"
+            />
+            <KPICard
+              label="Manutenções atrasadas"
+              valor={fmtNum(bi.kpis.manutAtrasadas)}
+              sub="prazo vencido, não concluídas"
+              cor={bi.kpis.manutAtrasadas > 0 ? "#BD3838" : "#2A6B3F"}
+              icon="⏰"
             />
             <KPICard
               label="Emergenciais este mês"
