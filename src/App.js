@@ -78,7 +78,7 @@ const MENU = [
     { to:"/ponto",              icon:"⏱️", label:"Ponto Eletrônico",  roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
   ]},
   { id:"financeiro", label:"Financeiro & Gestão", roles:["gestor","encarregado","campo"], items:[
-    { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"], hideDepts:["estoquista","fiscal"] },
+    { to:"/financeiro",           icon:"💰", label:"Financeiro",       roles:["gestor","encarregado"], onlyDepts:["adm","gestao","gestor","financeiro"] },
     { to:"/despesas",             icon:"🧾", label:"Despesas",         roles:["gestor","encarregado","campo"], hideDepts:["empreiteiro","terceiro"] },
     { to:"/bi",                   icon:"📊", label:"BI & Tendências",  roles:["gestor","encarregado"], hideDepts:["compras","estoquista","fiscal"], requiresAprovaCompras: true },
     { to:"/checklist-templates",  icon:"📋", label:"Checklists",       roles:["gestor","encarregado"], hideDepts:["compras","financeiro","estoquista"] },
@@ -112,6 +112,7 @@ const AccordionGroup = memo(({ group, perfil, departamento, podeAprovar, badges,
   const visibleItems = group.items.filter(i =>
     i.roles.includes(perfil) &&
     !(i.hideDepts?.includes(departamento)) &&
+    (!i.onlyDepts || i.onlyDepts.includes(departamento)) &&
     (!i.requiresAprovaCompras || podeAprovar)
   );
   if (!visibleItems.length) return null;
