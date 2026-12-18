@@ -127,7 +127,7 @@ export default function BITendencias() {
       const obras       = snapObras.docs.map(d => ({ id: d.id, ...d.data() }));
       const contratos   = snapContratos.docs.map(d => ({ id: d.id, ...d.data() }));
 
-      setDados({ manutencoes, despesas, obras, contratos });
+      setDados({ manutencoes, emergenciais, despesas, obras, contratos });
     } catch (e) {
       console.error("BITendencias:", e);
       setErro("Erro ao carregar dados. Verifique a conexão e tente novamente.");
@@ -141,7 +141,7 @@ export default function BITendencias() {
   // ── Cálculos ──────────────────────────────────────────────────────────────
   const bi = useMemo(() => {
     if (!dados) return null;
-    const { manutencoes, despesas, obras, contratos } = dados;
+    const { manutencoes, emergenciais, despesas, obras, contratos } = dados;
     const meses = ultimosMeses(12);
 
     // — Volume de manutenções por mês
@@ -151,6 +151,14 @@ export default function BITendencias() {
       manutMap[k] = (manutMap[k] || 0) + 1;
     });
     const manutPorMes = meses.map(m => ({ label: m.label, valor: manutMap[m.key] || 0 }));
+
+    // — Emergenciais por mês
+    const emergMap = {};
+    emergenciais.forEach(e => {
+      const k = mesKey(e.dataAbertura);
+      emergMap[k] = (emergMap[k] || 0) + 1;
+    });
+    const emergPorMes = meses.map(m => ({ label: m.label, valor: emergMap[m.key] || 0 }));
 
     // — Despesas mensais
     const despMap = {};
@@ -216,6 +224,9 @@ export default function BITendencias() {
     const manutAtual = manutMap[keyAtual] || 0;
     const manutAnterior = manutMap[keyAnterior] || 0;
 
+    const emergAtual = emergMap[keyAtual] || 0;
+    const emergAnterior = emergMap[keyAnterior] || 0;
+
     const despAtual = despMap[keyAtual] || 0;
     const despAnterior = despMap[keyAnterior] || 0;
 
@@ -227,9 +238,11 @@ export default function BITendencias() {
     const ticketMedio = contratos.length > 0 ? totalContratado / contratos.length : 0;
 
     return {
-      manutPorMes, despPorMes, topObras, statusObras,
+      manutPorMes, emergPorMes, despPorMes, topObras, statusObras,
       topClientes, contratosAbertosMes,
       kpis: {
+        emergAtual, emergAnterior, deltaEmerg: deltaPct(emergAtual, emergAnterior),
+        emergTotal: emergenciais.length,
         manutAtual, manutAnterior, deltaManut: deltaPct(manutAtual, manutAnterior),
         despAtual, despAnterior, deltaDesp: deltaPct(despAtual, despAnterior),
         txConclusao, ticketMedio,
@@ -297,7 +310,7 @@ export default function BITendencias() {
       {/* ── KPIs ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 24 }}>
         {loading ? (
-          [1,2,3,4].map(i => <Skeleton key={i} h={90} />)
+          [1,2,3,4,5].map(i => <Skeleton key={i} h={90} />)
         ) : bi ? (
           <>
             <KPICard
@@ -306,6 +319,14 @@ export default function BITendencias() {
               sub={`anterior: ${fmtNum(bi.kpis.manutAnterior)}`}
               delta={bi.kpis.deltaManut}
               icon="🔧"
+            />
+            <KPICard
+              label="Emergenciais este mês"
+              valor={fmtNum(bi.kpis.emergAtual)}
+              sub={`anterior: ${fmtNum(bi.kpis.emergAnterior)} · 12m: ${fmtNum(bi.kpis.emergTotal)}`}
+              delta={bi.kpis.deltaEmerg}
+              cor="#BD3838"
+              icon="🚨"
             />
             <KPICard
               label="Despesas este mês"
@@ -344,6 +365,17 @@ export default function BITendencias() {
               titulo="Volume de demandas por mês (manutenção + emergencial)"
               dados={bi?.manutPorMes || []}
               corLinha="#B8910A"
+              formatarY={fmtNum}
+              altura={240}
+            />
+          )}
+        </div>
+        <div className="card">
+          {loading ? <Skeleton h={240} /> : (
+            <LineChart
+              titulo="Emergenciais por mês"
+              dados={bi?.emergPorMes || []}
+              corLinha="#BD3838"
               formatarY={fmtNum}
               altura={240}
             />
