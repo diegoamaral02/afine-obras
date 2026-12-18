@@ -272,6 +272,7 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .metric-value.blue   { color: var(--afine-black); }
 
 
+.kpi-row   { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
 .kpi-card  { background: var(--afine-white); border: 1px solid var(--border); border-left: 3px solid var(--afine-yellow); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-sm); }
 .kpi-label { font-size: 11px; color: var(--afine-gray); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; margin-bottom: 4px; }
 .kpi-value { font-size: 22px; font-weight: 700; color: var(--afine-black); }
