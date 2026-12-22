@@ -112,7 +112,7 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
       <div style={{ overflowX: "auto", marginBottom: 20 }}>
         <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ background: "var(--cinza-lt)" }}>
+            <tr>
               {["OT", "Agência", "Cotação", "Valor orçado", "Valor do serviço", "Aprovação preenchida"].map(h => (
                 <th key={h} style={{ padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--border)" }}>{h}</th>
               ))}
