@@ -821,3 +821,26 @@ textarea { resize: vertical; min-height: 80px; }
 .campo-recorte svg { width: auto; height: auto; max-width: 100%; max-height: 100%; margin: auto; overflow: visible; touch-action: none; }
 .campo-recorte polygon { fill: rgba(245,197,24,.15); stroke: #f5c518; stroke-width: .6%; }
 .campo-recorte circle { fill: rgba(255,255,255,.55); stroke: #f5c518; stroke-width: .8%; cursor: grab; }
+
+/* ══ Ponto ═══════════════════════════ */
+.ponto-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 14px; margin-bottom: 20px; }
+.ponto-relogio { text-align: center; font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ponto-relogio small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--cinza-med); }
+.ponto-etapas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ponto-etapas > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border: 2px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--cinza-med); }
+.ponto-etapas small { font-size: 11px; font-weight: 400; }
+.ponto-etapas > div.atual { border: 3px solid #1f4e8c; color: #1f4e8c; }
+.ponto-etapas > div.feita { border-color: #1e7a43; background: #eaf6ee; color: #14532d; }
+.ponto-lista { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+.ponto-item { flex-shrink: 0; width: 100%; text-align: left; padding: 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--afine-white); color: var(--afine-black); font: 700 15px inherit; font-family: inherit; cursor: pointer; }
+.ponto-item small { display: block; font-size: 12px; font-weight: 400; color: var(--cinza-med); }
+.ponto-item.on { border: 3px solid #1f4e8c; background: #e9f1fb; color: #1f4e8c; }
+.ponto-link { background: none; border: 0; color: var(--cinza-med); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 4px; }
+.ponto-bater { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 86px; border: 0; border-radius: 16px; color: #fff; font: 800 22px inherit; font-family: inherit; cursor: pointer; }
+.ponto-bater.verde { background: #1e7a43; }
+.ponto-bater.amarelo { background: #f5c518; color: #17171a; }
+.ponto-bater.vermelho { background: #b42318; }
+.ponto-bater:disabled { background: #e3e7ec; color: #6b7280; cursor: default; }
+.ponto-total { text-align: center; font-size: 14px; color: var(--cinza-med); }
+[data-theme="dark"] .ponto-etapas > div.feita { background: rgba(30,122,67,.25); color: #6dd991; }
+[data-theme="dark"] .ponto-item.on { background: rgba(31,78,140,.35); color: #fff; }

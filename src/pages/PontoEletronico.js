@@ -1,6 +1,7 @@
 // src/pages/PontoEletronico.js — Ponto Eletrônico de Campo
 import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useRef, useCallback } from "react";
+import IconeCampo from "../components/IconeCampo";
 import { useConfirm } from "../hooks/useConfirm";
 import {
   collection, onSnapshot, query,
@@ -16,9 +17,17 @@ import { prepararDadosPonto, gerarPontoPDFIndividual, gerarPontoPDFGeral, gerarP
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-function hojeStr() {
-  return new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+// "YYYY-MM-DD" no horário local
+function diaLocal(valor) {
+  return new Date(valor).toLocaleDateString("en-CA");
 }
+
+function hojeStr() {
+  return diaLocal(new Date());
+}
+
+const inicioDoDia = dia => new Date(dia + "T00:00:00").toISOString();
+const fimDoDia = dia => new Date(dia + "T23:59:59.999").toISOString();
 
 function fmtHora(iso) {
   if (!iso) return "—";
@@ -387,15 +396,25 @@ function ModalCamera({ onConfirmar, onCancelar }) {
   );
 }
 
+const LOCAIS = [
+  { v: "escritorio",  nome: "Escritório",  icone: "predio" },
+  { v: "obra",        nome: "Obra",        icone: "guindaste" },
+  { v: "manutencao",  nome: "Manutenção",  icone: "chave" },
+  { v: "emergencial", nome: "Emergencial", icone: "raio" },
+];
+const PERGUNTA = { obra: "Qual obra?", manutencao: "Qual manutenção?", emergencial: "Qual emergencial?" };
+
 function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenciais, pontosHoje, addToast, indicesPendentes }) {
-  const [vinculoTipo, setVinculoTipo] = useState("escritorio");
-  const [vinculoId, setVinculoId] = useState("");
+  const [escolha, setEscolha] = useState(null); // null = local sugerido automaticamente
+  const [trocando, setTrocando] = useState(false);
+  const [busca, setBusca] = useState("");
   const [obs, setObs] = useState("");
+  const [comObs, setComObs] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [buscandoGeo, setBuscandoGeo] = useState(false);
-  const [bloqueioGeo, setBloqueioGeo] = useState(null); // "principal" | "almoco" | null
+  const [bloqueioGeo, setBloqueioGeo] = useState(null); // "principal" | "almoco" | "saida" | null
   const [horaAtual, setHoraAtual] = useState(new Date());
-  const [modalCamera, setModalCamera] = useState(null); // "principal" | "almoco" | null
+  const [modalCamera, setModalCamera] = useState(null); // "principal" | "almoco" | "saida" | null
   const geoCapturadaRef = useRef(null);
 
   // Relógio em tempo real
@@ -404,49 +423,76 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     return () => clearInterval(t);
   }, []);
 
-  // Determina próximo tipo baseado no último ponto do dia
   const pontosOrdenados = [...pontosHoje].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const ultimoPonto = pontosOrdenados[pontosOrdenados.length - 1];
-  const proximoTipo = !ultimoPonto || ultimoPonto.tipo === "SAIDA" ? "ENTRADA" : "SAIDA";
+  const dentro = ultimoPonto?.tipo === "ENTRADA";
   const emAlmoco = ultimoPonto?.tipo === "SAIDA" && ultimoPonto?.subTipo === "almoco";
+  const saidaAlmoco = pontosOrdenados.find(p => p.subTipo === "almoco");
+  const totalHoje = msToHorasStr(totalMsFromPares(pararPontos(pontosOrdenados)));
 
-  // Verifica regra: só pode SAIDA se já bateu ENTRADA
-  const podeRegistrar =
-    proximoTipo === "ENTRADA" ||
-    (proximoTipo === "SAIDA" && ultimoPonto?.tipo === "ENTRADA");
+  // Próximo passo: Entrada → Almoço → Retorno → Saída
+  const passo = emAlmoco ? "retorno" : !dentro ? "entrada" : saidaAlmoco ? "saida" : "almoco";
+  const ACAO = {
+    entrada: { texto: "Bater entrada",    classe: "verde" },
+    almoco:  { texto: "Sair para almoço", classe: "amarelo" },
+    retorno: { texto: "Voltar do almoço", classe: "verde" },
+    saida:   { texto: "Bater saída",      classe: "vermelho" },
+  }[passo];
 
-  // Horas trabalhadas hoje
-  const pares = pararPontos(pontosOrdenados);
-  const totalHoje = msToHorasStr(totalMsFromPares(pares));
-  const parAberto = pares.find(p => !p.saida);
+  const retornoDoc = saidaAlmoco && pontosOrdenados.find(p => p.tipo === "ENTRADA" && p.timestamp > saidaAlmoco.timestamp);
+  const saidaDoc = !dentro && !emAlmoco ? ultimoPonto : null;
+  const ETAPAS = [
+    { id: "entrada", nome: "Entrada", doc: pontosOrdenados.find(p => p.tipo === "ENTRADA") },
+    { id: "almoco",  nome: "Almoço",  doc: saidaAlmoco },
+    { id: "retorno", nome: "Retorno", doc: retornoDoc },
+    { id: "saida",   nome: "Saída",   doc: saidaDoc },
+  ];
 
+  // Demandas: campo, terceiro e empreiteiro só veem as suas
   const ehCampo = isCampo(userProfile);
-  // Opções de vínculo — campo/empreiteiro/terceiro só vê demandas alocadas para si
   const uid = currentUser?.uid;
-  const opcoesVinculo = (() => {
-    if (vinculoTipo === "obra") {
-      const lista = ehCampo ? obras.filter(o => (o.equipeIds||[]).includes(uid)) : obras;
-      return lista.map(o => ({ id: o.id, nome: o.nome + (o.cliente ? ` — ${o.cliente}` : "") }));
+  const hoje = hojeStr();
+  const minha = d => [...(d.alocadoIds || []), ...(d.equipeIds || []), d.alocadoId].includes(uid);
+
+  function opcoes(tipo) {
+    const fonte = { obra: obras, manutencao: manutencoes, emergencial: emergenciais }[tipo] || [];
+    return fonte.filter(d => !ehCampo || minha(d)).map(d => {
+      let nome, data;
+      if (tipo === "obra") {
+        nome = d.nome + (d.cliente ? ` — ${d.cliente}` : "");
+      } else if (tipo === "manutencao") {
+        const ot = d.numeroOT || (d.semOT ? "S/OT" : "");
+        nome = [ot, d.agenciaNome || d.agencia || ""].filter(Boolean).join(" — ") || d.titulo || d.id;
+        data = d.dataPrevista;
+      } else {
+        nome = [d.processo, d.agencias?.[0]?.agenciaNome || ""].filter(Boolean).join(" — ") || d.sintoma || d.id;
+        data = d.previsaoConclusao;
+      }
+      return { id: d.id, nome, deHoje: data === hoje, minha: minha(d) };
+    }).sort((a, b) => (b.deHoje - a.deHoje) || (b.minha - a.minha) || a.nome.localeCompare(b.nome));
+  }
+
+  // Sugestão: repete o local da última batida; na chegada, o serviço previsto para hoje
+  function sugerir() {
+    if (ultimoPonto) {
+      const { vinculoTipo: tipo, vinculoId: id } = ultimoPonto;
+      return { tipo, id: tipo === "escritorio" ? "" : id };
     }
-    if (vinculoTipo === "manutencao") {
-      const lista = ehCampo ? manutencoes.filter(m => (m.alocadoIds||[]).includes(uid)) : manutencoes;
-      return lista.map(m => {
-        const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
-        const ag = m.agenciaNome || m.agencia || "";
-        const label = [ot, ag].filter(Boolean).join(" — ") || m.titulo || "";
-        return { id: m.id, nome: label };
-      });
+    for (const tipo of ["emergencial", "manutencao", "obra"]) {
+      const deHoje = opcoes(tipo).filter(o => o.deHoje && o.minha);
+      if (deHoje.length) return { tipo, id: deHoje.length === 1 ? deHoje[0].id : "" };
     }
-    if (vinculoTipo === "emergencial") {
-      const lista = ehCampo ? emergenciais.filter(e => (e.alocadoIds||[]).includes(uid)) : emergenciais;
-      return lista.map(e => {
-        const ag = e.agencias?.[0]?.agenciaNome || "";
-        const label = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || "";
-        return { id: e.id, nome: label };
-      });
-    }
-    return [];
-  })();
+    return ehCampo ? { tipo: "", id: "" } : { tipo: "escritorio", id: "" };
+  }
+
+  const { tipo: vinculoTipo, id: vinculoId } = escolha || sugerir();
+  const lista = opcoes(vinculoTipo);
+  const nomeLocal = vinculoTipo === "escritorio" ? "Escritório"
+    : lista.find(o => o.id === vinculoId)?.nome
+      || (ultimoPonto?.vinculoId === vinculoId ? ultimoPonto.vinculoNome : "");
+  const localPronto = vinculoTipo === "escritorio" || !!vinculoId;
+  const mostrarEscolha = trocando || !ultimoPonto || !localPronto;
+  const visiveis = lista.filter(o => o.nome.toLowerCase().includes(busca.toLowerCase()));
 
   async function tentarObterGeo(destino) {
     setBuscandoGeo(true);
@@ -461,92 +507,40 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
     setModalCamera(destino);
   }
 
-  async function handleRegistrar() {
-    if (!podeRegistrar) { addToast("Bata a entrada antes de registrar saída.", "error"); return; }
-    if ((vinculoTipo === "obra" || vinculoTipo === "manutencao" || vinculoTipo === "emergencial") && !vinculoId) {
-      addToast("Selecione a obra, manutenção ou emergencial.", "error"); return;
-    }
-    await tentarObterGeo("principal");
+  async function iniciar(destino) {
+    if (!localPronto) { addToast("Escolha onde você está.", "error"); return; }
+    await tentarObterGeo(destino);
   }
 
-  async function executarRegistrar(foto) {
+  async function registrar(destino, foto) {
     setModalCamera(null);
     setSalvando(true);
+    const acao = destino === "principal" ? passo : destino;
+    const tipo = acao === "entrada" || acao === "retorno" ? "ENTRADA" : "SAIDA";
     try {
-      const geo = geoCapturadaRef.current;
-      let vinculoNome = "Escritório";
-      if (vinculoTipo === "obra") {
-        const o = obras.find(x => x.id === vinculoId);
-        vinculoNome = o ? o.nome : vinculoId;
-      } else if (vinculoTipo === "manutencao") {
-        const m = manutencoes.find(x => x.id === vinculoId);
-        if (m) {
-          const ot = m.numeroOT || (m.semOT ? "S/OT" : "");
-          const ag = m.agenciaNome || m.agencia || "";
-          vinculoNome = [ot, ag].filter(Boolean).join(" — ") || m.titulo || vinculoId;
-        } else { vinculoNome = vinculoId; }
-      } else if (vinculoTipo === "emergencial") {
-        const e = emergenciais.find(x => x.id === vinculoId);
-        if (e) {
-          const ag = e.agencias?.[0]?.agenciaNome || "";
-          vinculoNome = [e.processo, ag].filter(Boolean).join(" — ") || e.sintoma || vinculoId;
-        } else { vinculoNome = vinculoId; }
-      }
       const payload = {
         usuarioId: currentUser.uid,
         usuarioNome: userProfile?.nome || currentUser.email,
-        tipo: proximoTipo,
-        subTipo: proximoTipo === "ENTRADA" && emAlmoco ? "retorno_almoco" : "normal",
+        tipo,
+        subTipo: acao === "almoco" ? "almoco" : acao === "retorno" ? "retorno_almoco" : "normal",
         timestamp: new Date().toISOString(),
         vinculoTipo,
         vinculoId: vinculoTipo === "escritorio" ? "escritorio" : vinculoId,
-        vinculoNome,
-        geo: geo || null,
-        obs: obs.trim(),
+        vinculoNome: nomeLocal || vinculoId,
+        geo: geoCapturadaRef.current || null,
+        obs: obs.trim() || (acao === "almoco" ? "Saída para almoço" : ""),
         foto: foto || null,
       };
       await addComAuditoria("pontos", payload, currentUser.uid, userProfile?.nome);
-      addToast(`${proximoTipo === "ENTRADA" ? "Entrada" : "Saída"} registrada!`);
-      setObs("");
+      addToast({ entrada: "Entrada registrada!", almoco: "Saída para almoço registrada!", retorno: "Retorno registrado!", saida: "Saída registrada!" }[acao]);
+      setObs(""); setComObs(false); setEscolha(null); setTrocando(false); setBusca("");
     } catch (err) {
       addToast("Erro ao registrar ponto: " + err.message, "error");
     }
     setSalvando(false);
   }
 
-  async function handleAlmoco() {
-    if (!parAberto) { addToast("Bata a entrada antes de registrar almoço.", "error"); return; }
-    await tentarObterGeo("almoco");
-  }
-
-  async function executarAlmoco(foto) {
-    setModalCamera(null);
-    setSalvando(true);
-    try {
-      const geo = geoCapturadaRef.current;
-      const payload = {
-        usuarioId: currentUser.uid,
-        usuarioNome: userProfile?.nome || currentUser.email,
-        tipo: "SAIDA",
-        subTipo: "almoco",
-        timestamp: new Date().toISOString(),
-        vinculoTipo: parAberto.entrada.vinculoTipo,
-        vinculoId: parAberto.entrada.vinculoId,
-        vinculoNome: parAberto.entrada.vinculoNome,
-        geo: geo || null,
-        obs: "Saída para almoço",
-        foto: foto || null,
-      };
-      await addComAuditoria("pontos", payload, currentUser.uid, userProfile?.nome);
-      addToast("Saída para almoço registrada!");
-      setObs("");
-    } catch (err) {
-      addToast("Erro ao registrar almoço: " + err.message, "error");
-    }
-    setSalvando(false);
-  }
-
-  const isEntrada = proximoTipo === "ENTRADA";
+  const ocupado = salvando || buscandoGeo || indicesPendentes;
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto" }}>
@@ -558,38 +552,19 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
         }}>
           <div style={{
             background: "#fff", borderRadius: 20, padding: "32px 24px",
-            maxWidth: 400, width: "100%", textAlign: "center",
+            maxWidth: 400, width: "100%", textAlign: "center", color: "#1a1a1a",
           }}>
-            <div style={{ fontSize: 56, marginBottom: 12 }}>📍</div>
-            <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8, color: "#1a1a1a" }}>
-              Localização necessária
-            </div>
+            <div style={{ color: "#b42318", marginBottom: 12 }}><IconeCampo nome="mapa" tam={56} /></div>
+            <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Ligue a localização</div>
             <div style={{ fontSize: 14, color: "#555", marginBottom: 24, lineHeight: 1.6 }}>
-              O GPS precisa estar ativado para registrar o ponto.<br /><br />
-              <strong>Como ativar no iPhone:</strong><br />
-              Ajustes → Privacidade → Serviços de Localização → ativar e permitir para o navegador<br /><br />
-              <strong>Como ativar no Android:</strong><br />
-              Configurações → Localização → ativar GPS
+              <strong>iPhone:</strong> Ajustes → Privacidade → Serviços de Localização<br />
+              <strong>Android:</strong> Configurações → Localização
             </div>
-            <button
-              onClick={() => tentarObterGeo(bloqueioGeo)}
-              disabled={buscandoGeo}
-              style={{
-                width: "100%", padding: "16px", borderRadius: 12,
-                background: buscandoGeo ? "#ccc" : "var(--afine-yellow)",
-                border: "none", fontSize: 16, fontWeight: 800, cursor: buscandoGeo ? "not-allowed" : "pointer",
-                marginBottom: 12,
-              }}
-            >
-              {buscandoGeo ? "📡 Buscando localização..." : "🔄 Tentar novamente"}
+            <button type="button" className="campo-btn azul" disabled={buscandoGeo} onClick={() => tentarObterGeo(bloqueioGeo)}>
+              {buscandoGeo ? "Buscando localização..." : "Tentar de novo"}
             </button>
-            <button
-              onClick={() => setBloqueioGeo(null)}
-              style={{
-                background: "none", border: "none", color: "#999",
-                fontSize: 13, cursor: "pointer", textDecoration: "underline",
-              }}
-            >
+            <button type="button" onClick={() => setBloqueioGeo(null)}
+              style={{ marginTop: 12, background: "none", border: "none", color: "#777", fontSize: 14, cursor: "pointer", textDecoration: "underline" }}>
               Cancelar
             </button>
           </div>
@@ -599,142 +574,91 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
       {/* Modal câmera */}
       {modalCamera && (
         <ModalCamera
-          onConfirmar={modalCamera === "almoco" ? executarAlmoco : executarRegistrar}
+          onConfirmar={foto => registrar(modalCamera, foto)}
           onCancelar={() => setModalCamera(null)}
         />
       )}
 
-      {/* Card principal */}
-      <div className="card" style={{ textAlign: "center", padding: "32px 28px", marginBottom: 20 }}>
-        {/* Relógio */}
-        <div style={{
-          fontSize: 52, fontWeight: 800, letterSpacing: "-0.03em",
-          color: "var(--afine-black)", lineHeight: 1, marginBottom: 4,
-          fontVariantNumeric: "tabular-nums"
-        }}>
-          {horaAtual.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-        </div>
-        <div style={{ fontSize: 13, color: "var(--afine-gray)", marginBottom: 24 }}>
-          {horaAtual.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
+      <div className="card ponto-card">
+        <div className="ponto-relogio">
+          {horaAtual.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+          <small>{horaAtual.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</small>
         </div>
 
-        {/* Status */}
-        <div style={{
-          background: emAlmoco ? "#FFF8E1" : parAberto ? "var(--verde-lt)" : "var(--n-100)",
-          border: `1px solid ${emAlmoco ? "#F5C800" : parAberto ? "rgba(42,107,63,.22)" : "var(--border)"}`,
-          borderRadius: "var(--r-lg)",
-          padding: "12px 20px",
-          marginBottom: 24,
-          color: emAlmoco ? "#B8860B" : parAberto ? "var(--verde)" : "var(--afine-gray)",
-          fontWeight: 600,
-          fontSize: 13,
-        }}>
-          {emAlmoco
-            ? `🍽️ Em almoço desde ${fmtHora(ultimoPonto.timestamp)}`
-            : parAberto
-            ? `Entrada batida às ${fmtHora(parAberto.entrada.timestamp)} — ${parAberto.entrada.vinculoNome}`
-            : "Aguardando entrada"}
-        </div>
-
-        {/* Seleção de vínculo */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 14, justifyContent: "center", flexWrap: "wrap" }}>
-          {[
-            { v: "escritorio", label: "🏢 Escritório" },
-            { v: "obra", label: "🏗️ Obra" },
-            { v: "manutencao", label: "🔧 Manutenção" },
-            { v: "emergencial", label: "⚡ Emergencial" },
-          ].map(({ v, label }) => (
-            <button
-              key={v}
-              className={`chip${vinculoTipo === v ? " active" : ""}`}
-              onClick={() => { setVinculoTipo(v); setVinculoId(""); }}
-            >
-              {label}
-            </button>
+        {/* O que já foi batido e o que vem agora */}
+        <div className="ponto-etapas">
+          {ETAPAS.map(e => (
+            <div key={e.id} className={e.doc ? "feita" : e.id === passo ? "atual" : ""}>
+              <IconeCampo nome={e.doc ? "certo" : e.id === "almoco" ? "comida" : e.id === "retorno" ? "volta" : e.id === "saida" ? "sair" : "play"} tam={24} />
+              {e.doc ? fmtHora(e.doc.timestamp) : e.nome}
+              {e.doc && <small>{e.nome}</small>}
+            </div>
           ))}
         </div>
 
-        {vinculoTipo !== "escritorio" && (
-          <div className="form-group" style={{ marginBottom: 14, textAlign: "left" }}>
-            <label>{vinculoTipo === "obra" ? "Obra" : vinculoTipo === "manutencao" ? "Manutenção" : "Emergencial"}</label>
-            <select value={vinculoId} onChange={e => setVinculoId(e.target.value)}>
-              <option value="">Selecione...</option>
-              {opcoesVinculo.map(o => (
-                <option key={o.id} value={o.id}>{o.nome}</option>
+        {/* Local */}
+        {mostrarEscolha ? (
+          <>
+            <div className="campo-tit">Onde você está?</div>
+            <div className="campo-duo">
+              {LOCAIS.map(l => (
+                <button type="button" key={l.v} className={`campo-op${vinculoTipo === l.v ? " on" : ""}`}
+                  onClick={() => {
+                    const o = opcoes(l.v);
+                    setEscolha({ tipo: l.v, id: o.length === 1 ? o[0].id : "" });
+                    if (ultimoPonto && (l.v === "escritorio" || o.length === 1)) setTrocando(false);
+                    setBusca("");
+                  }}>
+                  <IconeCampo nome={l.icone} tam={30} />{l.nome}
+                </button>
               ))}
-            </select>
-          </div>
-        )}
-
-        <div className="form-group" style={{ marginBottom: 20, textAlign: "left" }}>
-          <label>Observação (opcional)</label>
-          <input value={obs} onChange={e => setObs(e.target.value)} placeholder="Ex: chegada atrasada por trânsito" />
-        </div>
-
-        {/* Aviso temporário enquanto índice Firestore ainda está sendo criado */}
-        {indicesPendentes && (
-          <div style={{
-            background: "#FDF2D9", border: "1px solid #F5C800", borderRadius: "var(--r-lg)",
-            padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "#7A5400", fontWeight: 600,
-            display: "flex", alignItems: "center", gap: 8,
-          }}>
-            <span className="emo">⏳</span> Sistema sendo configurado — aguarde ~2 minutos e recarregue a página.
-          </div>
-        )}
-
-        {/* Botão principal */}
-        <button
-          className={`btn ${isEntrada ? "btn-success" : "btn-danger"}`}
-          style={{
-            width: "100%", padding: "18px 24px",
-            fontSize: 18, fontWeight: 800, borderRadius: "var(--r-lg)",
-            letterSpacing: "-.01em",
-          }}
-          onClick={handleRegistrar}
-          disabled={salvando || buscandoGeo || !podeRegistrar || indicesPendentes}
-        >
-          {buscandoGeo
-            ? "📡 Obtendo localização..."
-            : salvando
-            ? "⏳ Salvando..."
-            : isEntrada && emAlmoco
-            ? "🍽️ Retornar do Almoço"
-            : isEntrada
-            ? "🟢 Registrar Entrada"
-            : "🔴 Registrar Saída"}
-        </button>
-
-        {/* Botão almoço — aparece só quando há ENTRADA em aberto */}
-        {!isEntrada && (
-          <button
-            onClick={handleAlmoco}
-            disabled={salvando || buscandoGeo}
-            style={{
-              width: "100%", marginTop: 10, padding: "13px 20px",
-              fontSize: 14, fontWeight: 700, borderRadius: "var(--r-lg)",
-              background: "#FFF8E1", color: "#B8860B",
-              border: "1.5px solid #F5C800", cursor: salvando ? "not-allowed" : "pointer",
-              letterSpacing: "-.01em",
-            }}
-          >
-            <span className="emo">🍽️</span> Saída para Almoço
+            </div>
+            {PERGUNTA[vinculoTipo] && (
+              <>
+                <div className="campo-tit">{PERGUNTA[vinculoTipo]}</div>
+                {lista.length > 4 && (
+                  <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar agência ou OT" aria-label="Buscar" />
+                )}
+                <div className="ponto-lista">
+                  {visiveis.map(o => (
+                    <button type="button" key={o.id} className={`ponto-item${vinculoId === o.id ? " on" : ""}`}
+                      onClick={() => { setEscolha({ tipo: vinculoTipo, id: o.id }); setTrocando(false); }}>
+                      {o.nome}
+                      {(o.deHoje || o.minha) && <small>{o.deHoje ? "Hoje" : "Seu serviço"}</small>}
+                    </button>
+                  ))}
+                  {visiveis.length === 0 && <div className="campo-sub">Nenhum serviço para você aqui.</div>}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <button type="button" className="ponto-item on" onClick={() => setTrocando(true)}>
+            {LOCAIS.find(l => l.v === vinculoTipo)?.nome}{vinculoTipo !== "escritorio" && nomeLocal ? `: ${nomeLocal}` : ""}
+            <small>Toque para trocar o local</small>
           </button>
         )}
 
-        {/* KPI horas hoje */}
-        <div style={{
-          marginTop: 20, display: "flex", justifyContent: "center",
-          gap: 32, paddingTop: 20, borderTop: "1px solid var(--border)"
-        }}>
-          <div>
-            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--afine-gray)", fontWeight: 700 }}>Pontos hoje</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: "var(--afine-black)" }}>{pontosHoje.length}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: ".06em", color: "var(--afine-gray)", fontWeight: 700 }}>Horas hoje</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: "var(--verde)" }}>{totalHoje}</div>
-          </div>
-        </div>
+        {comObs
+          ? <input value={obs} autoFocus onChange={e => setObs(e.target.value)} placeholder="Observação" aria-label="Observação" />
+          : <button type="button" className="ponto-link" onClick={() => setComObs(true)}>Adicionar observação</button>}
+
+        {indicesPendentes && (
+          <div className="campo-aviso">Sistema sendo configurado. Aguarde 2 minutos e recarregue.</div>
+        )}
+
+        <button type="button" className={`ponto-bater ${ACAO.classe}`} disabled={ocupado || !localPronto} onClick={() => iniciar("principal")}>
+          <IconeCampo nome="camera" tam={32} />
+          {buscandoGeo ? "Buscando localização..." : salvando ? "Salvando..." : ACAO.texto}
+        </button>
+
+        {passo === "almoco" && (
+          <button type="button" className="campo-btn" disabled={ocupado || !localPronto} onClick={() => iniciar("saida")}>
+            <IconeCampo nome="sair" /> Encerrar o dia agora
+          </button>
+        )}
+
+        <div className="ponto-total">Trabalhadas hoje: <b>{totalHoje}</b></div>
       </div>
 
       {/* Histórico 7 dias */}
@@ -797,7 +721,7 @@ function HistoricoProprioUsuario({ userId }) {
   // Agrupa por data
   const porDia = {};
   for (const p of [...pontos].reverse()) {
-    const dia = p.timestamp.slice(0, 10);
+    const dia = diaLocal(p.timestamp);
     if (!porDia[dia]) porDia[dia] = [];
     porDia[dia].push(p);
   }
@@ -1136,7 +1060,7 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
   const [filtroObra, setFiltroObra] = useState("");
   const [filtroDe, setFiltroDe] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() - 30);
-    return d.toISOString().slice(0, 10);
+    return diaLocal(d);
   });
   const [filtroAte, setFiltroAte] = useState(hojeStr());
   const [carregando, setCarregando] = useState(true);
@@ -1156,8 +1080,8 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
     setCarregando(true);
     const q = query(
       collection(db, "pontos"),
-      where("timestamp", ">=", filtroDe + "T00:00:00.000Z"),
-      where("timestamp", "<=", filtroAte + "T23:59:59.999Z"),
+      where("timestamp", ">=", inicioDoDia(filtroDe)),
+      where("timestamp", "<=", fimDoDia(filtroAte)),
       orderBy("timestamp", "asc")
     );
     const unsub = onSnapshot(q, snap => {
@@ -1211,7 +1135,7 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
   const linhas = [];
   const grupoChave = {};
   for (const p of pontosFiltrados) {
-    const dia = p.timestamp.slice(0, 10);
+    const dia = diaLocal(p.timestamp);
     const chave = `${p.usuarioId}__${dia}`;
     if (!grupoChave[chave]) grupoChave[chave] = { usuarioId: p.usuarioId, usuarioNome: p.usuarioNome, dia, pontos: [] };
     grupoChave[chave].pontos.push(p);
@@ -1509,8 +1433,8 @@ export default function PontoEletronico() {
     const q = query(
       collection(db, "pontos"),
       where("usuarioId", "==", currentUser.uid),
-      where("timestamp", ">=", hoje + "T00:00:00.000Z"),
-      where("timestamp", "<=", hoje + "T23:59:59.999Z"),
+      where("timestamp", ">=", inicioDoDia(hoje)),
+      where("timestamp", "<=", fimDoDia(hoje)),
       orderBy("timestamp", "asc")
     );
     const unsub = onSnapshot(q,

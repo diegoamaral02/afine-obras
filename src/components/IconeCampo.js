@@ -25,6 +25,9 @@ const TRACOS = {
   pix: "M12 3l9 9-9 9-9-9z",
   painel: "M4 17a9 9 0 1 1 16 0zM12 14l4-4",
   nota: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  predio: "M5 21V3h14v18M3 21h18M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-5h4v5",
+  guindaste: "M7 21V3M4 21h6M7 4h13l-13 5M18 4v8M16 12h4v3h-4z",
+  raio: "M13 2L4 14h7l-1 8 9-12h-7z",
   sair: "M10 4H4v16h6M9 12h12M17 8l4 4-4 4",
 };
 
