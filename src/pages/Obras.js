@@ -2024,7 +2024,7 @@ export default function Obras({ onObraSelect }) {
                 {id:"acompanhamento",  icon:"📐", label:"Acompanhamento"},
                 {id:"diario",          icon:"📓", label:"Diário de obra"},
               ].map(a=>(
-                <button key={a.id} onClick={()=>setAbaDrawer(a.id)}
+                <button className={abaDrawer===a.id?"sel-on":""} key={a.id} onClick={()=>setAbaDrawer(a.id)}
                   style={{flex:1, padding:"6px 4px", border:"none", cursor:"pointer", borderRadius:6,
                     background:abaDrawer===a.id?"rgba(245,200,0,.2)":"rgba(255,255,255,.06)",
                     color:abaDrawer===a.id?"#F5C800":"rgba(255,255,255,.5)",

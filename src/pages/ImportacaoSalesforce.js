@@ -609,7 +609,7 @@ export default function ImportacaoSalesforce() {
           const ativo = etapa === key || (etapa === "importando" && key === "preview");
           const feito = meuIdx < idx;
           return (
-            <div key={key} style={{
+            <div className={ativo?"sel-on":""} key={key} style={{
               flex: 1, padding: "10px 0", textAlign: "center", fontSize: 12, fontWeight: ativo ? 700 : 400,
               background: ativo ? "var(--afine-yellow)" : feito ? "#d1fae5" : "var(--cinza-lt)",
               color: ativo ? "var(--afine-black)" : feito ? "#065f46" : "var(--cinza-med)",

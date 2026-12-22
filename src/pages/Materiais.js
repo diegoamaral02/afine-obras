@@ -504,7 +504,7 @@ function TransferenciaModal({ origem, material, obras, manutencoes, onClose, add
           <label className="required">Destino</label>
           <div style={{display:"flex", gap:8}}>
             {TIPOS.map(t => (
-              <button key={t.id} type="button"
+              <button className={tipoDestino === t.id?"sel-on":""} key={t.id} type="button"
                 onClick={() => { setTipoDestino(t.id); setDestinoId(""); }}
                 style={{
                   flex:1, padding:"9px 6px", borderRadius:8, fontSize:12.5, fontWeight:600,

@@ -341,11 +341,11 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
         {isNovo && (
           <>
             <div style={{display:"flex",gap:8}}>
-              <button type="button" onClick={()=>setModoSenha("criar")} className="btn"
+              <button type="button" onClick={()=>setModoSenha("criar")} className={"btn"+(modoSenha==="criar"?" sel-on":"")}
                 style={{flex:1,justifyContent:"center",background:modoSenha==="criar"?"#1A1A1A":"",color:modoSenha==="criar"?"#F5C800":"",borderColor:modoSenha==="criar"?"#1A1A1A":""}}>
                 <span className="emo">🔑</span> Definir senha agora
               </button>
-              <button type="button" onClick={()=>setModoSenha("link")} className="btn"
+              <button type="button" onClick={()=>setModoSenha("link")} className={"btn"+(modoSenha==="link"?" sel-on":"")}
                 style={{flex:1,justifyContent:"center",background:modoSenha==="link"?"#1A1A1A":"",color:modoSenha==="link"?"#F5C800":"",borderColor:modoSenha==="link"?"#1A1A1A":""}}>
                 <span className="emo">📧</span> Enviar link por e-mail
               </button>

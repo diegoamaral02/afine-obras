@@ -487,14 +487,14 @@ export default function Calendario() {
         </div>
         <div style={{display:"flex",gap:8}}>
           {mostraToggleSoMinha && (
-            <button className="btn btn-sm" onClick={()=>setSoMinha(v=>!v)}
+            <button className={"btn btn-sm"+(soMinha?" sel-on":"")} onClick={()=>setSoMinha(v=>!v)}
               style={{background:soMinha?"#1A1A1A":"",color:soMinha?"var(--afine-yellow)":""}}>
               {soMinha?"✓ ":""}Só minha agenda
             </button>
           )}
           <div style={{display:"flex",border:"1px solid var(--border)",borderRadius:6,overflow:"hidden"}}>
-            <button className="btn btn-sm" style={{borderRadius:0,border:"none",background:vista==="mes"?"#1A1A1A":"",color:vista==="mes"?"#F5C800":""}} onClick={()=>setVista("mes")}>Mês</button>
-            <button className="btn btn-sm" style={{borderRadius:0,border:"none",background:vista==="semana"?"#1A1A1A":"",color:vista==="semana"?"#F5C800":""}} onClick={()=>setVista("semana")}>Semana</button>
+            <button className={"btn btn-sm"+(vista==="mes"?" sel-on":"")} style={{borderRadius:0,border:"none",background:vista==="mes"?"#1A1A1A":"",color:vista==="mes"?"#F5C800":""}} onClick={()=>setVista("mes")}>Mês</button>
+            <button className={"btn btn-sm"+(vista==="semana"?" sel-on":"")} style={{borderRadius:0,border:"none",background:vista==="semana"?"#1A1A1A":"",color:vista==="semana"?"#F5C800":""}} onClick={()=>setVista("semana")}>Semana</button>
           </div>
           {!souCampo && <button className="btn btn-primary" onClick={()=>setModalCriar({dia:hojeISO})}>+ Agendar</button>}
         </div>

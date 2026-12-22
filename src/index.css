@@ -708,3 +708,7 @@ textarea { resize: vertical; min-height: 80px; }
   .etapas > div.atual { color: var(--acao) !important; border-bottom-color: var(--acao); font-weight: 700 !important; }
   [data-theme="dark"] .etapas > div.atual { color: #8fb8ee !important; }
 }
+
+@media (min-width: 769px) {
+  .sel-on { background: var(--acao) !important; border-color: var(--acao) !important; color: #fff !important; }
+}
