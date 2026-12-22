@@ -1,4 +1,4 @@
-// Ícones de linha do menu no computador (no celular seguem os emojis)
+// Ícones de linha do menu
 const TRACOS = {
   "/": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   "/painel-manutencao": "M4 20V10M10 20V4M16 20v-7M2 20h20",
