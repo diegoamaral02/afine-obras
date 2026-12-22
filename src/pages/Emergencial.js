@@ -1003,7 +1003,7 @@ export default function Emergencial() {
             {/* Demandas próximas */}
             {isGestor && (
               <div style={{padding:"0 20px 12px"}}>
-                <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="emergencial"/>
+                <DemandasProximas demanda={resumo}/>
               </div>
             )}
             {/* Footer */}

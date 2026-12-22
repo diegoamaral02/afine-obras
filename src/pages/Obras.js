@@ -1965,7 +1965,7 @@ export default function Obras({ onObraSelect }) {
             {/* Demandas próximas */}
             {isGestor && (
               <div style={{padding:"0 20px 12px"}}>
-                <DemandasProximas lat={resumo.lat} lng={resumo.lng} demandaId={resumo.id} demandaTipo="obra"/>
+                <DemandasProximas demanda={resumo}/>
               </div>
             )}
             {/* Footer */}
