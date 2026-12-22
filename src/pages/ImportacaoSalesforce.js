@@ -5,7 +5,7 @@ import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
 import { geocodificar } from "../utils/cep";
-import { compararImportacao, STATUS_FINAIS } from "../utils/compararImportacao";
+import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
 
 const CHAVE_PREF = "afine-import-sf";
 const GRUPOS = [
@@ -196,6 +196,7 @@ function normalizarLinha(row, mapa) {
     responsavelNome: "",
     criadoPorSalesforce: get("criadoPorSalesforce") || get("responsavelNome"),
     statusAprovacao: get("statusAprovacao"),
+    valorOrcamento: valorNumero(get("valorOrcamento")),
     cpcAtendido: get("cpcAtendido"),
     cpaAtendido: get("cpaAtendido"),
     // SLA: limpa HTML que o Salesforce injeta ("<img .../> 18/05/2026" → "18/05/2026")
@@ -229,6 +230,7 @@ const CAMPOS = [
   { key: "slaAtendimento",      label: "SLA de Atendimento",           obrigatorio: false },
   { key: "slaConclusao",        label: "SLA de Conclusão",             obrigatorio: false },
   { key: "statusAprovacao",     label: "Status do Processo de Aprovação", obrigatorio: false },
+  { key: "valorOrcamento",      label: "Valor orçado",                 obrigatorio: false },
   { key: "criadoPorSalesforce", label: "Criado por: Nome completo",    obrigatorio: false },
   { key: "cpcAtendido",         label: "CPC Atendido",                 obrigatorio: false },
   { key: "cpaAtendido",         label: "CPA Atendido",                 obrigatorio: false },
@@ -261,6 +263,7 @@ const SUGESTOES = {
   slaAtendimento:        ["sla de atendimento", "sla atendimento", "sla_atendimento"],
   slaConclusao:          ["sla de conclusão", "sla de conclusao", "sla conclusao", "sla_conclusao"],
   statusAprovacao:       ["status do processo de aprovação", "status do processo de aprovacao", "approval status"],
+  valorOrcamento:        ["total geral", "valor orçado", "valor do orçamento", "preço total"],
   criadoPorSalesforce:   ["criado por: nome completo", "criado por", "created by", "owner name"],
   cpcAtendido:           ["cpc atendido", "# cpc atendido", "cpc"],
   cpaAtendido:           ["cpa atendido", "# cpa atendido", "cpa"],
@@ -361,9 +364,10 @@ export default function ImportacaoSalesforce() {
         try { pref = JSON.parse(localStorage.getItem(CHAVE_PREF)); } catch {}
         const mapaSalvo = pref?.mapa?.salesforceId && Object.values(pref.mapa).every(c => !c || hs.includes(c));
         if (mapaSalvo && pref.clienteSel) {
-          setMapa(pref.mapa);
+          const salvo = { ...pref.mapa, valorOrcamento: pref.mapa.valorOrcamento || sugerirMapa(hs).valorOrcamento };
+          setMapa(salvo);
           setClienteSel(pref.clienteSel);
-          analisar(rs, pref.mapa);
+          analisar(rs, salvo);
         } else {
           setMapa(sugerirMapa(hs));
           setEtapa("mapeamento");

@@ -14,6 +14,16 @@ export function idDocumento(salesforceId) {
   return "sf_" + salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
 }
 
+// Aceita "R$ 1.234,56", "1,234.56" e "1234.56"; zero ou vazio viram ""
+export function valorNumero(v) {
+  let t = String(v || "").replace(/[^\d.,-]/g, "");
+  if (t.lastIndexOf(",") > t.lastIndexOf(".")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  else t = t.replace(/,/g, "");
+  const n = Number(t);
+  return n > 0 ? n : "";
+}
+
 const vazio = v => v === undefined || v === null || v === "" || v === "(sem título)";
 
 export function compararImportacao(linhas, existentes) {
@@ -45,6 +55,10 @@ export function compararImportacao(linhas, existentes) {
     });
     if (prioridadeLida && prioridadeLida !== atual.prioridade) mudancas.prioridade = prioridadeLida;
     if (!atual.dataAbertura && dados.dataCriacao) mudancas.dataAbertura = dados.dataCriacao;
+
+    if (!vazio(dados.valorOrcamento) && dados.valorOrcamento !== Number(atual.valorOrcamento)) {
+      mudancas.valorOrcamento = dados.valorOrcamento;
+    }
 
     const mudouStatus = !!statusLido && statusLido !== atual.status;
     if (mudouStatus) mudancas.status = statusLido;
