@@ -419,10 +419,9 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       }>
 
       {/* Stepper */}
-      <div style={{display:"flex",gap:3,marginBottom:16}}>
+      <div className="etapas" style={{display:"flex",gap:3,marginBottom:16}}>
         {PASSOS.map((label,i)=>(
-          <div key={i} onClick={()=>setPasso(PASSO_BASE+i)}
-            style={{flex:1,padding:"5px 4px",textAlign:"center",fontSize:10,fontWeight:500,borderRadius:6,cursor:"pointer",
+          <div key={i} onClick={()=>setPasso(PASSO_BASE+i)} className={passoVisual===i+1?"atual":passoVisual>i+1?"feita":""} style={{flex:1,padding:"5px 4px",textAlign:"center",fontSize:10,fontWeight:500,borderRadius:6,cursor:"pointer",
               background:passoVisual===i+1?"#1A1A1A":passoVisual>i+1?"var(--verde-lt)":"var(--cinza-lt)",
               color:passoVisual===i+1?"#F5C800":passoVisual>i+1?"var(--verde)":"#7A7A7A"}}>
             {passoVisual>i+1?"✓ ":""}{label}

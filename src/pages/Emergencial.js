@@ -221,9 +221,9 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       </>}>
 
       {/* Stepper */}
-      <div style={{ display: "flex", gap: 3, marginBottom: 16 }}>
+      <div className="etapas" style={{ display: "flex", gap: 3, marginBottom: 16 }}>
         {PASSOS.map((label, i) => (
-          <div key={i} onClick={() => setPasso(i + 1)} style={{
+          <div key={i} onClick={() => setPasso(i + 1)} className={passo===i+1?"atual":passo>i+1?"feita":""} style={{
             flex: 1, padding: "5px 4px", textAlign: "center", fontSize: 10, fontWeight: 500, borderRadius: 6, cursor: "pointer",
             background: passo === i+1 ? "#1A1A1A" : passo > i+1 ? "var(--verde-lt)" : "var(--cinza-lt)",
             color: passo === i+1 ? "#F5C800" : passo > i+1 ? "var(--verde)" : "#7A7A7A"

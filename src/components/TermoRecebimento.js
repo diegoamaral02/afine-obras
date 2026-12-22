@@ -92,9 +92,9 @@ export default function TermoRecebimento({ obra, onSalvar, onFechar }) {
       </div>
 
       {/* Indicador de passos */}
-      <div style={{ display: "flex", gap: 4 }}>
+      <div className="etapas" style={{ display: "flex", gap: 4 }}>
         {PASSOS.map((l, i) => (
-          <div key={i} style={{
+          <div key={i} className={passo===i+1?"atual":passo>i+1?"feita":""} style={{
             flex: 1, textAlign: "center", fontSize: 9, padding: "4px 2px", borderRadius: 6,
             background: passo === i + 1 ? "#185FA5" : passo > i + 1 ? "var(--verde-lt)" : "var(--cinza-lt)",
             color: passo === i + 1 ? "#fff" : passo > i + 1 ? "var(--verde)" : "#9CA3AF",

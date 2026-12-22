@@ -699,3 +699,12 @@ textarea { resize: vertical; min-height: 80px; }
 @media (min-width: 769px) {
   .aba-form.ativa { background: var(--acao) !important; border-color: var(--acao) !important; color: #fff !important; }
 }
+
+/* Etapas dos formulários no mesmo padrão das sub-abas */
+@media (min-width: 769px) {
+  .etapas { gap: 0 !important; border-bottom: 1px solid var(--border); }
+  .etapas > div { background: none !important; border-radius: 0 !important; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--cinza-med) !important; font-size: 12px !important; font-weight: 500 !important; padding: 8px 4px !important; }
+  .etapas > div.feita { color: var(--verde) !important; }
+  .etapas > div.atual { color: var(--acao) !important; border-bottom-color: var(--acao); font-weight: 700 !important; }
+  [data-theme="dark"] .etapas > div.atual { color: #8fb8ee !important; }
+}
