@@ -1,6 +1,6 @@
 // src/contexts/AgendaContext.js — v2: filtrado por perfil + memoizado
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
-import { collection, onSnapshot, query, where, limit, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, where, limit, orderBy, doc, setDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { db } from "../firebase";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { useAuth } from "./AuthContext";
@@ -11,6 +11,8 @@ export function useAgenda() { return useContext(AgendaContext); }
 export function AgendaProvider({ children }) {
   const { currentUser, userProfile } = useAuth();
   const [agendamentos, setAgendamentos] = useState([]);
+
+  const [ocultos, setOcultos] = useState([]);
   const [obras,        setObras]        = useState([]);
   const [manutencoes,  setManutencoes]  = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);
@@ -45,6 +47,9 @@ export function AgendaProvider({ children }) {
       setLoading(false);
     }, () => setLoading(false));
 
+    // Itens removidos do calendário (documento sem dataInicio: não entra na consulta acima)
+    const u5 = onSnapshot(doc(db,"agendamentos","_ocultos"), s => setOcultos(s.data()?.ids || []), ()=>{});
+
     // Obras: busca todas (leitura já é liberada a todos autenticados nas regras).
     // BUG CORRIGIDO: antes filtrava por "userProfile.obras", uma lista manual que
     // nunca é preenchida pelo fluxo real de alocação (que usa equipeIds[] dentro
@@ -67,7 +72,7 @@ export function AgendaProvider({ children }) {
       , ()=>{});
     }
 
-    return ()=>{u1();u2();u3();u4();};
+    return ()=>{u1(); u5();u2();u3();u4();};
   }, [currentUser, isGestor]);
 
   // Memoizados para não recalcular a cada render
@@ -110,6 +115,11 @@ export function AgendaProvider({ children }) {
     await updateComAuditoria("agendamentos", id, payload, currentUser?.uid, userProfile?.nome);
   }
 
+  // Tira (ou devolve) um evento de obra/manutenção do calendário, sem alterar o cadastro
+  async function ocultarDoCalendario(eventoId, ocultar) {
+    await setDoc(doc(db,"agendamentos","_ocultos"), { ids: ocultar ? arrayUnion(eventoId) : arrayRemove(eventoId) }, { merge: true });
+  }
+
   async function deletarAgendamento(id) {
     await deleteComAuditoria("agendamentos", id, currentUser?.uid, userProfile?.nome);
   }
@@ -117,9 +127,9 @@ export function AgendaProvider({ children }) {
   const value = useMemo(() => ({
     agendamentos, obras, manutencoes, funcionarios, loading,
     agendamentosDodia, agendaFuncionario, funcOcupado,
-    criarAgendamento, atualizarAgendamento, deletarAgendamento, equipeHoje,
+    criarAgendamento, atualizarAgendamento, deletarAgendamento, equipeHoje, ocultos, ocultarDoCalendario,
   }), [agendamentos, obras, manutencoes, funcionarios, loading,
-      agendamentosDodia, agendaFuncionario, funcOcupado, equipeHoje]);
+      agendamentosDodia, agendaFuncionario, funcOcupado, equipeHoje, ocultos]);
 
   return <AgendaContext.Provider value={value}>{children}</AgendaContext.Provider>;
 }

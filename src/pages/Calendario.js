@@ -266,7 +266,7 @@ const br = iso => iso.split("-").reverse().slice(0, 2).join("/");
 const nomeEvento = ag => ag.demandaNome || ag.titulo || "Sem título";
 
 // Detalhes do dia selecionado (lateral no computador, abaixo do mês no celular)
-function PainelDia({ diaISO, ags, funcionarios, canEdit, onEditar, onExcluir, onAgendar }) {
+function PainelDia({ diaISO, ags, funcionarios, canEdit, onEditar, onExcluir, onAgendar, ocultos, onOcultar }) {
   const { confirm, confirmModal } = useConfirm();
   const titulo = deISO(diaISO).toLocaleDateString("pt-BR", { weekday:"long", day:"numeric", month:"long" });
   return (
@@ -283,7 +283,10 @@ function PainelDia({ diaISO, ags, funcionarios, canEdit, onEditar, onExcluir, on
             {funcs.length>0 && <div>Equipe: {funcs.map(f=>f.nome).join(", ")}</div>}
             {ag.obs && <div className="cal-card-obs">{ag.obs}</div>}
             {canEdit && ag.origem!=="manual" && (
-              <div className="cal-card-obs">Vem do cadastro da {ag.origem==="obra"?"obra":"manutenção"}: para sair do calendário, altere as datas lá.</div>
+              <button className="btn btn-sm" style={{marginTop:6}} onClick={async()=>{
+                if(ocultos.includes(ag.id)) return onOcultar(ag.id,false);
+                if(await confirm({titulo:"Remover do calendário",mensagem:"Sai do calendário de todos. O cadastro não é alterado e dá para restaurar depois.",confirmLabel:"Remover"})) onOcultar(ag.id,true);
+              }}>{ocultos.includes(ag.id)?"Restaurar no calendário":"Remover do calendário"}</button>
             )}
             {canEdit && ag.origem==="manual" && (
               <div style={{display:"flex",gap:6,marginTop:6}}>
@@ -302,7 +305,8 @@ function PainelDia({ diaISO, ags, funcionarios, canEdit, onEditar, onExcluir, on
 }
 
 export default function Calendario() {
-  const { agendamentos, obras, manutencoes, funcionarios, loading, deletarAgendamento } = useAgenda();
+  const { agendamentos, obras, manutencoes, funcionarios, loading, deletarAgendamento, ocultos, ocultarDoCalendario } = useAgenda();
+  const [verRemovidos,setVerRemovidos] = useState(false);
   const { userProfile, currentUser } = useAuth();
   const souCampo = isCampo(userProfile);
   const isMobile = useIsMobile();
@@ -404,8 +408,15 @@ export default function Calendario() {
 
   // Eventos (manuais + derivados de Obras/Manutenções), já filtrados por
   // privacidade e pelo modo "só minha agenda", que ocorrem em determinado dia
+  async function handleOcultar(id, ocultar) {
+    try {
+      await ocultarDoCalendario(id, ocultar);
+      addToast(ocultar ? "Removido do calendário." : "Restaurado no calendário.");
+    } catch(err) { addToast("Erro: "+err.message,"error"); }
+  }
+
   function agsNoDia(diaISO) {
-    return eventosExibidos.filter(a => tipos[a.origem] && a.dataInicio<=diaISO && a.dataFim>=diaISO);
+    return eventosExibidos.filter(a => tipos[a.origem] && (verRemovidos ? ocultos.includes(a.id) : !ocultos.includes(a.id)) && a.dataInicio<=diaISO && a.dataFim>=diaISO);
   }
 
   const hojeISO = new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().split("T")[0];
@@ -447,6 +458,11 @@ export default function Calendario() {
             <button key={t.id} className={`cal-filtro cal-${t.id}${tipos[t.id]?" ativo":""}`} aria-pressed={tipos[t.id]}
               onClick={()=>setTipos(v=>({...v,[t.id]:!v[t.id]}))}>{t.nome}</button>
           ))}
+          {!souCampo && (ocultos.length>0 || verRemovidos) && (
+            <button className="btn btn-sm" aria-pressed={verRemovidos} onClick={()=>setVerRemovidos(v=>!v)}>
+              {verRemovidos ? "Voltar ao calendário" : `Ver removidos (${ocultos.length})`}
+            </button>
+          )}
         </div>
       </div>
 
@@ -491,7 +507,7 @@ export default function Calendario() {
             })}
           </div>
           <PainelDia diaISO={sel} ags={agsNoDia(sel)} funcionarios={funcionarios} canEdit={!souCampo}
-            onEditar={setModalEditar} onExcluir={handleExcluir} onAgendar={dia=>setModalCriar({dia})}/>
+            onEditar={setModalEditar} onExcluir={handleExcluir} onAgendar={dia=>setModalCriar({dia})} ocultos={ocultos} onOcultar={handleOcultar}/>
         </div>
       )}
 
