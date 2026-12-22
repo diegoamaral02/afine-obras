@@ -1,4 +1,5 @@
 // src/pages/PainelManutencao.js — Painel Gerencial de Manutenção
+import { rotuloStatus } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { collection, onSnapshot, query, limit } from "firebase/firestore";
@@ -109,7 +110,7 @@ function DrillModal({ titulo, colunas, linhas, onFechar, onRowClick }) {
 function StatusBar({ manuts }) {
   const total = manuts.length || 1;
   const grupos = [
-    { label: "Aberta",       cor: STATUS_COR["ABERTA"],        count: manuts.filter(m => m.status === "ABERTA").length },
+    { label: "Novo",         cor: STATUS_COR["ABERTA"],        count: manuts.filter(m => m.status === "ABERTA").length },
     { label: "Em andamento", cor: STATUS_COR["EM ANDAMENTO"],  count: manuts.filter(m => m.status === "EM ANDAMENTO").length },
     { label: "Pausado",      cor: STATUS_COR["PAUSADO"],       count: manuts.filter(m => m.status === "PAUSADO").length },
     { label: "Pendências",   cor: STATUS_COR["PENDÊNCIAS"],    count: manuts.filter(m => m.status === "PENDÊNCIAS").length },
@@ -196,7 +197,7 @@ function ComparativoManuts({ manuts }) {
           <select value={filtro} onChange={e => setFiltro(e.target.value)}
             style={{ fontSize: 12, padding: "4px 8px", borderRadius: 6, border: "1px solid var(--border)" }}>
             <option value="todas">Todas</option>
-            <option value="ABERTA">Abertas</option>
+            <option value="ABERTA">Novas</option>
             <option value="EM ANDAMENTO">Em andamento</option>
             <option value="PAUSADO">Pausado</option>
             <option value="PENDÊNCIAS">Pendências</option>
@@ -331,7 +332,7 @@ export default function PainelManutencao() {
     { key: "cidade",         label: "Cidade" },
     { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
     { key: "dataPrevista",   label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-    { key: "status",         label: "Status", render: r => r.status,
+    { key: "status",         label: "Status", render: r => rotuloStatus(r.status),
       cor: r => STATUS_COR[r.status] || "#1A1A1A" },
   ];
 
@@ -377,7 +378,7 @@ export default function PainelManutencao() {
       { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
       { key: "prioridade",     label: "Prioridade", cor: r => PRIORIDADE_COR[r.prioridade] || "#1A1A1A" },
       { key: "dataPrevista",   label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-      { key: "status",         label: "Status" },
+      { key: "status",         label: "Status", render: r => rotuloStatus(r.status) },
     ],
     linhas: stats.urgentes,
   }), [stats.urgentes]);
@@ -410,7 +411,7 @@ export default function PainelManutencao() {
       {/* KPIs */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 20 }}>
         <KPICard label="Total"           valor={stats.total}                icon="🔧" onClick={() => setDrill({ titulo:"🔧 Todas as manutenções", colunas: colBase, linhas: manuts })} />
-        <KPICard label="Abertas"         valor={stats.abertas.length}       icon="🔓" cor="#F5C800"            sub="aguardando início"       onClick={drillAbertas} />
+        <KPICard label="Novas"           valor={stats.abertas.length}       icon="🔓" cor="#F5C800"            sub="aguardando início"       onClick={drillAbertas} />
         <KPICard label="Em andamento"    valor={stats.emAndamento.length}   icon="⚙️" cor="#1A6B8A"            sub="em execução"             onClick={drillAndamento} />
         <KPICard label="Concluídas"      valor={stats.concluidas.length}    icon="✅" cor="var(--verde)"       sub={`${stats.txConclusao}% do total`} onClick={drillConcluidas} />
         <KPICard label="Atrasadas"       valor={stats.atrasadas.length}     icon="⚠️" cor={stats.atrasadas.length > 0 ? "var(--vermelho)" : "var(--verde)"} sub="prazo vencido" onClick={stats.atrasadas.length > 0 ? drillAtrasadas : undefined} />

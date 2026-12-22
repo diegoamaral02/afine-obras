@@ -1,5 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
-import { STATUS_MANUTENCAO, STATUS_ABERTOS } from "../constants/manutencao";
+import { STATUS_MANUTENCAO, STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import { buscarCEP, geocodificar } from "../utils/cep";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
@@ -501,7 +501,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             <div className="form-group"><label>Status</label>
               <select value={form.status} onChange={e=>set("status",e.target.value)}
                 style={{background:form.status==="CONCLUÍDA"?"var(--verde-lt)":form.status==="ABERTA"?"var(--afine-yellow-lt)":""}}>
-                {STATUS_MANUTENCAO.map(s=><option key={s}>{s}</option>)}
+                {STATUS_MANUTENCAO.map(s=><option key={s} value={s}>{rotuloStatus(s)}</option>)}
               </select></div>
           </div>
 
@@ -1105,7 +1105,7 @@ function HistoricoCard({ manut, onEdit, onResumo }) {
           </div>
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",flexShrink:0}} onClick={e=>e.stopPropagation()}>
-          <span className={`badge ${statusBadge(manut.status)}`}>{manut.status}</span>
+          <span className={`badge ${statusBadge(manut.status)}`}>{rotuloStatus(manut.status)}</span>
           {onEdit&&<button className="btn btn-sm btn-icon" onClick={()=>onEdit(manut)}>✏️</button>}
         </div>
       </div>
@@ -1309,7 +1309,7 @@ export default function Manutencao({ obraAtual }) {
 
   const excelCols=[
     {key:"titulo",header:"Título"},{key:"cliente",header:"Cliente"},{key:"agencia",header:"Agência"},
-    {key:"tipo",header:"Tipo"},{key:"prioridade",header:"Prioridade"},{key:"status",header:"Status"},
+    {key:"tipo",header:"Tipo"},{key:"prioridade",header:"Prioridade"},{key:"status",header:"Status",format:rotuloStatus},
     {key:"numeroOT",header:"OT"},{key:"responsavelNome",header:"Responsável"},{key:"alocadoNomes",header:"Alocado para",format:v=>(v||[]).join(", ")},
     {key:"criadoPorNome",header:"Criado por"},{key:"dataAbertura",header:"Abertura"},{key:"dataConclusao",header:"Conclusão"},
   ];
@@ -1331,7 +1331,7 @@ export default function Manutencao({ obraAtual }) {
     { tipo:"periodo", key:"periodo", label:"Período de abertura" },
     { tipo:"select", key:"clienteNome", label:"Cliente", opcoes: clientesNomes.map(c=>({value:c,label:c})) },
     { tipo:"select", key:"responsavelId", label:"Responsável", opcoes: responsaveisList.map(f=>({value:f.id,label:f.nome})) },
-    { tipo:"multi", key:"status", label:"Status", largo:true, opcoes: STATUS_MANUT.map(s=>({value:s,label:s})) },
+    { tipo:"multi", key:"status", label:"Status", largo:true, opcoes: STATUS_MANUT.map(s=>({value:s,label:rotuloStatus(s)})) },
     { tipo:"select", key:"processoAprovacao", label:"Processo de Aprovação", opcoes: [
       { value:"Aprovado",              label:"Aprovado" },
       { value:"Aguardando Aprovação",  label:"Aguardando Aprovação" },
@@ -1361,7 +1361,7 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs clicáveis */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
         {[
-          {id:"abertas",   label:"Em aberto",    val:abertas,     color:"var(--vermelho)", cls:"red"},
+          {id:"abertas",   label:"Novo",    val:abertas,     color:"var(--vermelho)", cls:"red"},
           {id:"andamento", label:"Em andamento", val:emAndamento, color:"var(--azul)",     cls:""},
           {id:"pausado",   label:"Pausado",              val:pausados,   color:"#8B5CF6", cls:""},
           {id:"pendencias",label:"Pendências",           val:pendencias, color:"#EA580C", cls:""},
@@ -1385,7 +1385,7 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs de Aprovação — Em Andamento */}
       {!isCampo && (
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Em aberto",andamento:"Em andamento",pausado:"Pausado",pendencias:"Pendências",validacao:"Aguardando validação",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
+          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Novo",andamento:"Em andamento",pausado:"Pausado",pendencias:"Pendências",validacao:"Aguardando validação",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
             {[
               {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
@@ -1441,7 +1441,7 @@ export default function Manutencao({ obraAtual }) {
                       <div style={{flex:1}}>
                         <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:4}}>
                           <span className={`badge ${m.prioridade==="urgente"?"badge-red":m.prioridade==="alta"?"badge-amber":"badge-gray"}`} style={{fontSize:10}}>{m.prioridade}</span>
-                          <span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span>
+                          <span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span>
                           {atrasada&&<span className="badge badge-amber" style={{fontSize:10}}>⏱ atrasada</span>}
                         </div>
                         <div style={{fontWeight:700,fontSize:15}}>{m.titulo}</div>
@@ -1513,7 +1513,7 @@ export default function Manutencao({ obraAtual }) {
                         {(m.agencia||m.agenciaNome)&&m.clienteNome&&<div style={{fontSize:11,color:"#7A7A7A"}}>{m.clienteNome}</div>}
                       </td>
                       <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
-                      <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span></td>
+                      <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span></td>
                       <td><SeloOrcamento m={m}/></td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
@@ -1539,7 +1539,7 @@ export default function Manutencao({ obraAtual }) {
                       <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
                       {m.agencia&&<div className="card-sub">📍 {m.agencia}</div>}
                     </div>
-                    <span className={`badge ${statusBadge(m.status)}`} style={{flexShrink:0}}>{m.status}</span>
+                    <span className={`badge ${statusBadge(m.status)}`} style={{flexShrink:0}}>{rotuloStatus(m.status)}</span>
                   </div>
                   <div className="card-meta">
                     {m.cliente&&<span className="card-meta-item">🏢 {m.cliente}</span>}
@@ -1628,7 +1628,7 @@ export default function Manutencao({ obraAtual }) {
                     </div>
                   </div>
                   <div style={{display:"flex",gap:6,alignItems:"center"}}>
-                    <span className={`badge ${statusBadge(m.status)}`}>{m.status}</span>
+                    <span className={`badge ${statusBadge(m.status)}`}>{rotuloStatus(m.status)}</span>
                     <button className="btn btn-sm btn-icon" onClick={()=>setModal({manut:m})}>✏️</button>
                   </div>
                 </div>
@@ -1729,7 +1729,7 @@ export default function Manutencao({ obraAtual }) {
                 <div style={{fontWeight:700,fontSize:17,lineHeight:1.3,color:"#1a1a1a"}}>{resumo.titulo||resumo.sintoma||"(sem título)"}</div>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:14,flexShrink:0}}>
-                <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
+                <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{rotuloStatus(resumo.status)}</span>
                 <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
               </div>
             </div>
@@ -1754,7 +1754,7 @@ export default function Manutencao({ obraAtual }) {
               {!isCampo&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
                 <div style={{margin:0}}>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Status</label>
-                  <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{resumo.status}</span>
+                  <span className={`badge ${statusBadge(resumo.status)}`} style={{fontSize:11}}>{rotuloStatus(resumo.status)}</span>
                 </div>
                 {resumo.statusAprovacao&&<div style={{margin:0}}>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Processo de Aprovação</label>

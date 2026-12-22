@@ -5,6 +5,7 @@ import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
 import { geocodificar } from "../utils/cep";
+import { rotuloStatus } from "../constants/manutencao";
 import { colunasCotacao } from "../utils/compararCotacoes";
 import RevisaoCotacoes from "../components/RevisaoCotacoes";
 import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
@@ -786,10 +787,10 @@ export default function ImportacaoSalesforce() {
                       <td style={{ ...celula, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.dados.titulo}</td>
                       <td style={celula}>{i.dados.cliente}</td>
                       <td style={{ ...celula, whiteSpace: "nowrap" }}>
-                        {i.tipo === "status" && <span style={{ color: "var(--cinza-med)" }}>{i.atual.status} → </span>}
+                        {i.tipo === "status" && <span style={{ color: "var(--cinza-med)" }}>{rotuloStatus(i.atual.status)} → </span>}
                         {(() => {
                           const st = i.tipo === "novo" || i.tipo === "status" ? i.dados.status : i.atual.status;
-                          return <span style={{ color: STATUS_COR[st], fontWeight: 600 }}>{st}</span>;
+                          return <span style={{ color: STATUS_COR[st], fontWeight: 600 }}>{rotuloStatus(st)}</span>;
                         })()}
                       </td>
                       <td style={{ ...celula, fontSize: 11 }}>

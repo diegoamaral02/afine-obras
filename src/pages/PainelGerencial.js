@@ -1,5 +1,5 @@
 // src/pages/PainelGerencial.js — v3: drag & drop + drill-down + comparativo multi-obra
-import { STATUS_ABERTOS } from "../constants/manutencao";
+import { STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -415,7 +415,7 @@ export default function PainelGerencial() {
         { key: "titulo", label: "Título" },
         { key: "cliente", label: "Cliente" },
         { key: "dataPrevista", label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-        { key: "status", label: "Status", render: r => r.status },
+        { key: "status", label: "Status", render: r => rotuloStatus(r.status) },
       ],
       linhas: manutsStats.abertas,
     });
