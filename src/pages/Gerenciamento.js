@@ -1,4 +1,5 @@
 // src/pages/Gerenciamento.js — v3: dashboard, filtros avançados, export lista, dias atraso, docs
+import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { collection, onSnapshot, addDoc, doc, query, orderBy, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -415,7 +416,7 @@ function ModalAtualizacao({ demanda, onClose, addToast }) {
           <input ref={fileRef} type="file" accept="image/*" multiple capture="environment" style={{display:"none"}} onChange={handleFotos}/>
           <button type="button" onClick={()=>fileRef.current.click()}
             style={{padding:"8px 14px",border:"1px dashed #F5C400",borderRadius:8,background:"#fffbea",cursor:"pointer",fontSize:12.5,fontWeight:600,color:"#1A1A1A"}}>
-            📷 Adicionar fotos {fotos.length>0?`(${fotos.length})`:""}
+            <span className="emo">📷</span> Adicionar fotos {fotos.length>0?`(${fotos.length})`:""}
           </button>
           {fotos.length > 0 && (
             <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
@@ -734,7 +735,7 @@ function DemandaModal({ demanda, clientes, onClose, addToast }) {
                       )}
                       {a.telefone && (
                         <span style={{fontSize:11,color:"var(--cinza-med)",display:"flex",alignItems:"center",gap:4}}>
-                          📞 {a.telefone}
+                          <span className="emo">📞</span> {a.telefone}
                         </span>
                       )}
                     </div>
@@ -883,8 +884,8 @@ function DrawerDetalhes({ demanda, onClose, onEdit, onRegistrarAtualizacao, onCo
         </div>
         {/* Botões de exportação */}
         <div style={{display:"flex",gap:6,marginTop:10}}>
-          <button onClick={()=>gerarPDFDemanda(demanda)} style={{flex:1,padding:"6px",background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",borderRadius:6,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>📄 Relatório HTML</button>
-          <button onClick={()=>gerarExcelDemanda(demanda)} style={{flex:1,padding:"6px",background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",borderRadius:6,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>📊 Excel</button>
+          <button onClick={()=>gerarPDFDemanda(demanda)} style={{flex:1,padding:"6px",background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",borderRadius:6,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}><span className="emo">📄</span> Relatório HTML</button>
+          <button onClick={()=>gerarExcelDemanda(demanda)} style={{flex:1,padding:"6px",background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",borderRadius:6,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}><span className="emo">📊</span> Excel</button>
         </div>
       </div>
 
@@ -1041,9 +1042,9 @@ function CardDemanda({ d, onAbrir, onEdit, onExcluir, isGestor }) {
           </div>
           <div style={{fontSize:11,color:"#7A7A7A",marginBottom:4}}>{d.tipoDemanda} · {d.clienteNome}</div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {d.responsavel&&<span style={{fontSize:11,color:"#555"}}>👤 {d.responsavel}</span>}
-            {d.construtora&&<span style={{fontSize:11,color:"#555"}}>🏗️ {d.construtora}</span>}
-            {d.terminoPrevisto&&<span style={{fontSize:11,color:atrasada?"#BD3838":"#555"}}>📅 {fmtDate(d.terminoPrevisto)}</span>}
+            {d.responsavel&&<span style={{fontSize:11,color:"#555"}}><span className="emo">👤</span> {d.responsavel}</span>}
+            {d.construtora&&<span style={{fontSize:11,color:"#555"}}><span className="emo">🏗️</span> {d.construtora}</span>}
+            {d.terminoPrevisto&&<span style={{fontSize:11,color:atrasada?"#BD3838":"#555"}}><span className="emo">📅</span> {fmtDate(d.terminoPrevisto)}</span>}
             {d.gmudNumero&&<span style={{fontSize:10,background:"#FFFBEA",color:"#C9A200",padding:"1px 6px",borderRadius:8,fontWeight:600}}>GMUD: {d.gmudStatus}</span>}
           </div>
           {ult&&<div style={{fontSize:10,color:"#aaa",marginTop:4}}>Última atualização: {new Date(ult.data).toLocaleDateString("pt-BR")} por {ult.autor}</div>}
@@ -1345,7 +1346,7 @@ export default function Gerenciamento() {
           {clienteExpandido===chave && Object.entries(cli.agencias).sort((a,b)=>a[0].localeCompare(b[0])).map(([ag,ds])=>(
             <div key={ag} style={{marginLeft:16,marginBottom:8}}>
               <div style={{fontWeight:600,fontSize:12,padding:"6px 10px",background:"var(--cinza-lt)",borderRadius:6,marginBottom:4,display:"flex",alignItems:"center",gap:6,borderLeft:"3px solid var(--afine-yellow)"}}>
-                📍 {ag} <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({ds.length})</span>
+                <span className="emo">📍</span> {ag} <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({ds.length})</span>
                 {ds.some(d=>isAtrasada(d))&&<span style={{background:"#FDEAEA",color:"#BD3838",borderRadius:8,padding:"1px 6px",fontSize:10,fontWeight:700}}>⚠️</span>}
               </div>
               <div style={{marginLeft:8}}>
@@ -1392,7 +1393,7 @@ export default function Gerenciamento() {
               {seeding?"⏳ Criando...":"🌱 Seed dados"}
             </button>
           )}
-          {isGestor&&<button className="btn" onClick={()=>exportarExcelLista(demandasVisiveis)} title="Exportar lista completa">📊 Excel</button>}
+          {isGestor&&<button className="btn" onClick={()=>exportarExcelLista(demandasVisiveis)} title="Exportar lista completa"><span className="emo">📊</span> Excel</button>}
           {isGestor&&<button className="btn btn-primary" onClick={()=>setModalDemanda({})}>+ Nova demanda</button>}
         </div>
       </div>
@@ -1415,7 +1416,7 @@ export default function Gerenciamento() {
         </div>
         <button onClick={()=>setFiltrosAbertos(p=>!p)}
           style={{padding:"7px 12px",border:`1px solid ${filtrosAtivos?"var(--afine-yellow)":"var(--border)"}`,borderRadius:7,background:filtrosAtivos?"#1A1A1A":"var(--cinza-lt)",color:filtrosAtivos?"var(--afine-yellow)":"#555",cursor:"pointer",fontSize:12,fontWeight:filtrosAtivos?700:400,whiteSpace:"nowrap"}}>
-          🔧 Filtros{filtrosAtivos?" ●":""}
+          <span className="emo">🔧</span> Filtros{filtrosAtivos?" ●":""}
         </button>
         {filtrosAtivos&&<button onClick={limparFiltros} style={{padding:"7px 10px",border:"1px solid var(--border)",borderRadius:7,background:"var(--cinza-lt)",cursor:"pointer",fontSize:11,color:"#7A7A7A",whiteSpace:"nowrap"}}>Limpar</button>}
       </div>
@@ -1457,20 +1458,20 @@ export default function Gerenciamento() {
 
       {/* Abas */}
       {!isCampoUser&&(
-        <div style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
+        <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
           {[
             {id:"lista",      label:"📋 Lista"},
             {id:"por_cliente",label:"🏢 Por cliente"},
             {id:"concluidas", label:`✅ Concluídas (${demandasConcluidas.length})`},
             {id:"dashboard",  label:"📊 Dashboard"},
           ].map((a,i,arr)=>(
-            <button key={a.id} onClick={()=>setAba(a.id)}
+            <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
               style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
                 background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
                 color:aba===a.id?"#F5C800":"#4A4A4A",
                 borderRight:i<arr.length-1?"1px solid var(--border)":"none",
                 fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-              {a.label}
+              {semEmoji(a.label)}
             </button>
           ))}
         </div>
@@ -1582,7 +1583,7 @@ export default function Gerenciamento() {
 
             {/* Demandas vencendo em breve */}
             <div className="card">
-              <div style={{fontWeight:700,fontSize:13,marginBottom:10}}>📅 Vencendo nos próximos 30 dias</div>
+              <div style={{fontWeight:700,fontSize:13,marginBottom:10}}><span className="emo">📅</span> Vencendo nos próximos 30 dias</div>
               {demandasAtivas.filter(d=>{if(!d.terminoPrevisto||isAtrasada(d))return false;const diff=(new Date(d.terminoPrevisto+"T00:00:00")-hoje2)/86400000;return diff>=0&&diff<=30;}).sort((a,b)=>a.terminoPrevisto.localeCompare(b.terminoPrevisto)).length===0
                 ? <div style={{fontSize:12,color:"#aaa",textAlign:"center",padding:8}}>Nenhuma demanda vencendo nos próximos 30 dias.</div>
                 : <div className="table-wrap"><table><thead><tr><th>Agência</th><th>Cliente</th><th>Tipo</th><th>Término</th><th>Dias restantes</th></tr></thead><tbody>

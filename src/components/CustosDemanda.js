@@ -256,8 +256,8 @@ export default function CustosDemanda({ demandaTipo, demandaId, demandaNome, orc
                 <div style={{fontSize:11,color:"#7A7A7A",marginTop:3,display:"flex",gap:8,flexWrap:"wrap"}}>
                   <span>{c.data?.split("-").reverse().join("/")}</span>
                   <span className="badge badge-gray" style={{fontSize:9}}>{c.tipo}</span>
-                  {c.prestadorNome && <span>👤 {c.prestadorNome}</span>}
-                  {c.localCompra && <span>🏪 {c.localCompra}</span>}
+                  {c.prestadorNome && <span><span className="emo">👤</span> {c.prestadorNome}</span>}
+                  {c.localCompra && <span><span className="emo">🏪</span> {c.localCompra}</span>}
                   {c.reembolsavel==="sim" && <span style={{color:"var(--vermelho)",fontWeight:600,fontSize:10}}>⟳ Reembolso</span>}
                 </div>
                 {c.obs && <div style={{fontSize:11,color:"#7A7A7A",fontStyle:"italic",marginTop:2}}>{c.obs}</div>}
@@ -281,7 +281,7 @@ export default function CustosDemanda({ demandaTipo, demandaId, demandaNome, orc
                     <button className="btn btn-sm" style={{fontSize:11,color:"var(--vermelho)"}} onClick={()=>alterarStatus(c.id,"cancelado")}>✕ Cancelar</button>
                   </>}
                   {c.status==="aprovado" && (<>
-                    <button className="btn btn-sm" style={{background:"rgba(24,95,165,.1)",color:"#185FA5",border:"none",fontSize:11}} onClick={()=>alterarStatus(c.id,"pago")}>💳 Pago</button>
+                    <button className="btn btn-sm" style={{background:"rgba(24,95,165,.1)",color:"#185FA5",border:"none",fontSize:11}} onClick={()=>alterarStatus(c.id,"pago")}><span className="emo">💳</span> Pago</button>
                     <button className="btn btn-sm" style={{fontSize:11,color:"#7A7A7A"}} title="Voltar para pendente" onClick={()=>alterarStatus(c.id,"pendente")}>↩ Pendente</button>
                   </>)}
                   {c.status==="pago" && (

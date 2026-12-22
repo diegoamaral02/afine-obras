@@ -34,7 +34,7 @@ export default function FiltroAvancado({ campos, valores, onChange, onLimpar }) 
       <div style={{display:"flex",gap:8,alignItems:"center"}}>
         <button className="btn btn-sm" onClick={()=>setAberto(v=>!v)}
           style={{background:ativos>0?"#1A1A1A":"",color:ativos>0?"var(--afine-yellow)":"",display:"flex",alignItems:"center",gap:6}}>
-          🔧 Filtros {ativos>0 && <span className="badge badge-amber" style={{fontSize:10}}>{ativos}</span>}
+          <span className="emo">🔧</span> Filtros {ativos>0 && <span className="badge badge-amber" style={{fontSize:10}}>{ativos}</span>}
           <span style={{fontSize:10}}>{aberto?"▲":"▼"}</span>
         </button>
         {ativos>0 && (

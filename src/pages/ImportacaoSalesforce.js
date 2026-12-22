@@ -578,7 +578,7 @@ export default function ImportacaoSalesforce() {
   if (cotacoes && verCotacoes) {
     return (
       <div>
-        <div className="panel-header"><div className="panel-title">🔄 Importação Salesforce · Cotações</div></div>
+        <div className="panel-header"><div className="panel-title"><span className="emo">🔄</span> Importação Salesforce · Cotações</div></div>
         <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={reiniciar} />
       </div>
     );
@@ -588,7 +588,7 @@ export default function ImportacaoSalesforce() {
     <div>
       <div className="panel-header">
         <div>
-          <div className="panel-title">🔄 Importação Salesforce</div>
+          <div className="panel-title"><span className="emo">🔄</span> Importação Salesforce</div>
           <div style={{ fontSize: 12, color: "var(--cinza-med)" }}>
             Importe demandas do Salesforce via CSV — cria novas e atualiza existentes pelo ID do caso
           </div>
@@ -704,7 +704,7 @@ export default function ImportacaoSalesforce() {
 
           {/* ── Seleção de cliente ── */}
           <div style={{ marginTop: 20, padding: "16px", background: "var(--cinza-lt)", borderRadius: 10, border: "1px solid var(--border)" }}>
-            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 10 }}>🏢 Cliente responsável pelas demandas</div>
+            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 10 }}><span className="emo">🏢</span> Cliente responsável pelas demandas</div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
               <select
                 value={clienteSel}
@@ -805,7 +805,7 @@ export default function ImportacaoSalesforce() {
             </div>
 
             {cotacoes && (
-              <div style={{ fontSize: 12, marginBottom: 10 }}>📎 O arquivo de cotações será revisado em seguida.</div>
+              <div style={{ fontSize: 12, marginBottom: 10 }}><span className="emo">📎</span> O arquivo de cotações será revisado em seguida.</div>
             )}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="btn" onClick={reiniciar}>Cancelar</button>
@@ -867,7 +867,7 @@ export default function ImportacaoSalesforce() {
           </div>
 
           <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, padding: "14px 16px", marginBottom: 20, fontSize: 13 }}>
-            ✅ Importação concluída! Demandas disponíveis em <strong>Manutenção</strong> e agências cadastradas em <strong>Clientes → {resultado.cliente}</strong>.
+            <span className="emo">✅</span> Importação concluída! Demandas disponíveis em <strong>Manutenção</strong> e agências cadastradas em <strong>Clientes → {resultado.cliente}</strong>.
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
@@ -881,7 +881,7 @@ export default function ImportacaoSalesforce() {
       {/* ── Rodapé informativo (configuração SendGrid) ── */}
       {etapa === "upload" && (
         <div style={{ marginTop: 32, padding: "16px", background: "var(--cinza-lt)", borderRadius: 10, fontSize: 12 }}>
-          <strong>🤖 Automatizar às 08:00 (via SendGrid)</strong>
+          <strong><span className="emo">🤖</span> Automatizar às 08:00 (via SendGrid)</strong>
           <p style={{ margin: "8px 0 0", color: "var(--cinza-med)", lineHeight: 1.7 }}>
             Para receber o CSV automaticamente por e-mail, configure o SendGrid Inbound Parse apontando para a Cloud Function
             <code style={{ background: "#e5e7eb", padding: "1px 4px", borderRadius: 3 }}> importarSalesforceCsv</code>.

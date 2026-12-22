@@ -247,7 +247,7 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
           <div className="alert alert-info" style={{display:"flex",flexDirection:"column",gap:6}}>
             <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",margin:0}}>
               <input type="checkbox" checked={form.publico} onChange={e=>set("publico",e.target.checked)} style={{width:"auto"}}/>
-              <span style={{fontSize:13,fontWeight:600}}>👁️ Disponibilizar esta agenda para todos verem</span>
+              <span style={{fontSize:13,fontWeight:600}}><span className="emo">👁️</span> Disponibilizar esta agenda para todos verem</span>
             </label>
             <span style={{fontSize:11,color:"#7A7A7A"}}>
               {form.publico
@@ -323,7 +323,7 @@ function EventoCard({ ag, funcionarios, diaISO, onEditar, onExcluir, canEdit }) 
           {canEdit && ag.origem==="manual" && (
             <div style={{display:"flex",gap:6,marginTop:8,borderTop:"1px solid rgba(255,255,255,.15)",paddingTop:8}}>
               <button onClick={e=>{e.stopPropagation();setOpen(false);onEditar(ag);}} className="btn btn-sm" style={{flex:1,fontSize:11,background:"rgba(255,255,255,.1)",color:"#fff",border:"none"}}>✏️ Editar</button>
-              <button onClick={async e=>{e.stopPropagation();if(await confirm({titulo:"Excluir agendamento",mensagem:"Excluir este agendamento? Esta ação não pode ser desfeita.",confirmLabel:"Excluir"}))onExcluir(ag.id);}} className="btn btn-sm" style={{flex:1,fontSize:11,background:"rgba(184,50,50,.4)",color:"#fff",border:"none"}}>🗑️ Excluir</button>
+              <button onClick={async e=>{e.stopPropagation();if(await confirm({titulo:"Excluir agendamento",mensagem:"Excluir este agendamento? Esta ação não pode ser desfeita.",confirmLabel:"Excluir"}))onExcluir(ag.id);}} className="btn btn-sm" style={{flex:1,fontSize:11,background:"rgba(184,50,50,.4)",color:"#fff",border:"none"}}><span className="emo">🗑️</span> Excluir</button>
             </div>
           )}
         </div>
@@ -511,7 +511,7 @@ export default function Calendario() {
       {/* Alocação atual em obras — visível só para Campo */}
       {souCampo && minhasObras.length>0 && (
         <div className="alert alert-info" style={{marginBottom:16,display:"flex",flexDirection:"column",gap:6}}>
-          <div style={{fontWeight:600,fontSize:13}}>🏗️ Você está alocado em {minhasObras.length} obra(s):</div>
+          <div style={{fontWeight:600,fontSize:13}}><span className="emo">🏗️</span> Você está alocado em {minhasObras.length} obra(s):</div>
           {minhasObras.map(o=>(
             <div key={o.id} style={{fontSize:12,display:"flex",alignItems:"center",gap:6}}>
               <span style={{fontWeight:600}}>{o.nome}</span>

@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import { semEmoji } from "../utils/semEmoji";
 import { STATUS_MANUTENCAO, STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import { buscarCEP, geocodificar } from "../utils/cep";
 import React, { useEffect, useState, useMemo, useRef } from "react";
@@ -450,7 +451,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                 <input value={form.cliente} onChange={e=>set("cliente",e.target.value)} placeholder="Ou digite (cliente não cadastrado)" style={{marginTop:6}}/>
               )}
             </div>
-            <div className="form-group"><label>🏢 Agência / Loja / Filial</label>
+            <div className="form-group"><label><span className="emo">🏢</span> Agência / Loja / Filial</label>
               {(() => {
                 const clienteSel = (clientes||[]).find(c=>c.id===form.clienteId);
                 const agencias = clienteSel?.agencias||[];
@@ -481,7 +482,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                           const enc=encodeURIComponent(`${aSel.endereco}, ${aSel.numero||""} ${aSel.cidade||""} ${aSel.uf||""}`);
                           window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");
                         }} style={{fontSize:11,color:"#185FA5",background:"none",border:"none",cursor:"pointer",padding:0,marginTop:4}}>
-                          🗺️ {aSel.endereco}{aSel.numero?`, ${aSel.numero}`:""} — abrir navegação
+                          <span className="emo">🗺️</span> {aSel.endereco}{aSel.numero?`, ${aSel.numero}`:""} — abrir navegação
                         </button>
                       )}
                     </>
@@ -507,7 +508,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 
           {/* Responsável / Fiscal — acompanha a demanda */}
           <div style={{background:"rgba(24,95,165,.06)",borderRadius:8,padding:12,border:"1px solid rgba(24,95,165,.2)"}}>
-            <div style={{fontSize:12,fontWeight:700,color:"#185FA5",marginBottom:8}}>👤 Responsável (fiscal) pela demanda</div>
+            <div style={{fontSize:12,fontWeight:700,color:"#185FA5",marginBottom:8}}><span className="emo">👤</span> Responsável (fiscal) pela demanda</div>
             <div style={{fontSize:11,color:"#185FA5",marginBottom:10}}>
               Quem acompanha e responde por esta manutenção perante o cliente. Diferente de quem executa em campo.
             </div>
@@ -531,7 +532,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
 
           {/* Alocação de funcionário de campo */}
           <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,border:"1px solid rgba(245,200,0,.3)"}}>
-            <div style={{fontSize:12,fontWeight:700,color:"var(--afine-yellow-dk)",marginBottom:8}}>👷 Alocar equipe de campo (quem executa)</div>
+            <div style={{fontSize:12,fontWeight:700,color:"var(--afine-yellow-dk)",marginBottom:8}}><span className="emo">👷</span> Alocar equipe de campo (quem executa)</div>
             <div style={{fontSize:11,color:"#8A6000",marginBottom:10}}>
               Os funcionários selecionados verão esta demanda na aba "Minhas demandas". Ao finalizar, sai automaticamente da visão deles.
             </div>
@@ -676,7 +677,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           </div>
           {form.valorServico && (
             <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13}}>
-              🔧 Valor do serviço: <strong>R$ {Number(form.valorServico).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
+              <span className="emo">🔧</span> Valor do serviço: <strong>R$ {Number(form.valorServico).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
             </div>
           )}
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Despesas vinculadas a esta manutenção</div>
@@ -714,7 +715,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       {/* ── PASSO CUSTOS — CUSTOS DA DEMANDA ──────────────────── */}
       {passo===P_CUSTOS && !manut?.id && (
         <div className="alert alert-info" style={{fontSize:13}}>
-          💡 Salve a manutenção primeiro para poder registrar custos.
+          <span className="emo">💡</span> Salve a manutenção primeiro para poder registrar custos.
         </div>
       )}
       {passo===P_CUSTOS && manut?.id && (
@@ -748,7 +749,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             <div style={{background:"#1A1A1A",borderRadius:8,padding:12,color:"#fff"}}>
               <div style={{fontWeight:600,fontSize:14,color:"#F5C800"}}>{manut?.titulo}</div>
               <div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:2}}>{manut?.cliente}{manut?.agencia&&` · ${manut.agencia}`}</div>
-              {manut?.logradouro&&<button onClick={abrirNavegacao} style={{background:"none",border:"none",color:"#F5C800",cursor:"pointer",fontSize:12,padding:0,marginTop:4}}>🗺️ {manut.logradouro}, {manut.numero}</button>}
+              {manut?.logradouro&&<button onClick={abrirNavegacao} style={{background:"none",border:"none",color:"#F5C800",cursor:"pointer",fontSize:12,padding:0,marginTop:4}}><span className="emo">🗺️</span> {manut.logradouro}, {manut.numero}</button>}
             </div>
           )}
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Materiais utilizados <span style={{color:"var(--vermelho)"}}>*</span></div>
@@ -817,7 +818,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           {/* Badge de template carregado */}
           {templateInfo && (
             <div style={{display:"inline-flex",alignItems:"center",gap:6,background:"#E6F1FB",border:"1px solid rgba(12,68,124,.18)",borderRadius:6,padding:"5px 10px",fontSize:11,color:"#0C447C",fontWeight:600,alignSelf:"flex-start"}}>
-              📋 Template: {templateInfo.tipoServico}
+              <span className="emo">📋</span> Template: {templateInfo.tipoServico}
             </div>
           )}
 
@@ -922,7 +923,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           {podeConcluir&&(
             <button className="btn btn-primary" style={{background:"var(--verde)",borderColor:"var(--verde)",padding:14,fontSize:14,marginTop:4}}
               onClick={()=>{set("status","CONCLUÍDA");setTimeout(save,100);}}>
-              🏁 Concluir manutenção
+              <span className="emo">🏁</span> Concluir manutenção
             </button>
           )}
           {!podeConcluir&&(
@@ -1004,7 +1005,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                     background:termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--cinza-lt)",
                     color:termoChavesModelo==="afine"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--border)"}`}}>
-                  📄 Formato AFINE
+                  <span className="emo">📄</span> Formato AFINE
                 </button>
                 <button type="button"
                   onClick={()=>setTermoChavesModelo("bradesco")}
@@ -1012,7 +1013,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                     background:termoChavesModelo==="bradesco"?"#cc0000":"var(--cinza-lt)",
                     color:termoChavesModelo==="bradesco"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="bradesco"?"#cc0000":"var(--border)"}`}}>
-                  🏦 Formato BRADESCO
+                  <span className="emo">🏦</span> Formato BRADESCO
                 </button>
               </div>
 
@@ -1044,7 +1045,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
                           assinatura: form.termoChaves.assinatura,
                           dataDocumento: form.termoChaves.dataDocumento,
                         })}>
-                        📄 Gerar PDF do Termo de Entrega de Chaves
+                        <span className="emo">📄</span> Gerar PDF do Termo de Entrega de Chaves
                       </button>
                       {faltam && (
                         <div style={{fontSize:11,color:"var(--vermelho)"}}>Preencha quantidade, nome, CPF, RG e assinatura para gerar o PDF.</div>
@@ -1412,13 +1413,13 @@ export default function Manutencao({ obraAtual }) {
       {/* Sub-abas */}
       <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
         {ABAS.map((a,i)=>(
-          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
+          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""} className={aba===a.id?"ativa":""}
             style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
               background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
               color:aba===a.id?"#F5C800":"#4A4A4A",
               borderRight:i<ABAS.length-1?"1px solid var(--border)":"none",
               transition:"all .15s",fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-            {a.label}
+            {semEmoji(a.label)}
           </button>
         ))}
       </div>
@@ -1442,14 +1443,14 @@ export default function Manutencao({ obraAtual }) {
                         <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:4}}>
                           <span className={`badge ${m.prioridade==="urgente"?"badge-red":m.prioridade==="alta"?"badge-amber":"badge-gray"}`} style={{fontSize:10}}>{m.prioridade}</span>
                           <span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span>
-                          {atrasada&&<span className="badge badge-amber" style={{fontSize:10}}>⏱ atrasada</span>}
+                          {atrasada&&<span className="badge badge-amber" style={{fontSize:10}}><span className="emo">⏱</span> atrasada</span>}
                         </div>
                         <div style={{fontWeight:700,fontSize:15}}>{m.titulo}</div>
                         <div style={{fontSize:12,color:"#7A7A7A",marginTop:2}}>{m.cliente}{m.agencia&&` · ${m.agencia}`}</div>
                         {m.logradouro&&(
                           <button onClick={()=>{const enc=encodeURIComponent(`${m.logradouro}, ${m.numero}, ${m.cidade}`);window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");}}
                             style={{background:"none",border:"none",color:"var(--afine-yellow-dk)",cursor:"pointer",fontSize:12,padding:0,marginTop:4}}>
-                            🗺️ {m.logradouro}, {m.numero}
+                            <span className="emo">🗺️</span> {m.logradouro}, {m.numero}
                           </button>
                         )}
                         {m.dataPrevista&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:4}}>Previsão: {fmtDate(m.dataPrevista)}</div>}
@@ -1461,7 +1462,7 @@ export default function Manutencao({ obraAtual }) {
                       </div>
                       <div style={{display:"flex",flexDirection:"column",gap:6,alignItems:"flex-end"}}>
                         <button className="btn btn-primary" onClick={()=>setModal({manut:m})}>▶ Executar</button>
-                        {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11}}>📄 OS</button>}
+                        {m.osDigital&&<button className="btn btn-sm" onClick={()=>exportarOSParaPDF(m.osDigital,m)} style={{fontSize:11}}><span className="emo">📄</span> OS</button>}
                       </div>
                     </div>
                   </div>
@@ -1537,16 +1538,16 @@ export default function Manutencao({ obraAtual }) {
                     <div style={{flex:1,minWidth:0}}>
                       <div className="card-title">{m.titulo}</div>
                       <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
-                      {m.agencia&&<div className="card-sub">📍 {m.agencia}</div>}
+                      {m.agencia&&<div className="card-sub"><span className="emo">📍</span> {m.agencia}</div>}
                     </div>
                     <span className={`badge ${statusBadge(m.status)}`} style={{flexShrink:0}}>{rotuloStatus(m.status)}</span>
                   </div>
                   <div className="card-meta">
-                    {m.cliente&&<span className="card-meta-item">🏢 {m.cliente}</span>}
-                    {m.responsavelNome&&<span className="card-meta-item">👤 {m.responsavelNome}</span>}
+                    {m.cliente&&<span className="card-meta-item"><span className="emo">🏢</span> {m.cliente}</span>}
+                    {m.responsavelNome&&<span className="card-meta-item"><span className="emo">👤</span> {m.responsavelNome}</span>}
                     {m.alocadoNomes?.length>0&&(
                       <span style={{fontSize:11,background:"var(--afine-yellow-lt)",color:"var(--afine-yellow-dk)",padding:"2px 8px",borderRadius:10,fontWeight:600}}>
-                        👷 {(m.alocadoNomes||[]).join(", ")}
+                        <span className="emo">👷</span> {(m.alocadoNomes||[]).join(", ")}
                       </span>
                     )}
                   </div>
@@ -1595,7 +1596,7 @@ export default function Manutencao({ obraAtual }) {
                     background:"var(--cinza-lt)",borderRadius:6,marginBottom:4,
                     display:"flex",alignItems:"center",gap:6,
                     borderLeft:"3px solid var(--afine-yellow)"}}>
-                    🏪 {ag}
+                    <span className="emo">🏪</span> {ag}
                     <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({items.length} chamado{items.length>1?"s":""})</span>
                     <span style={{marginLeft:"auto",fontSize:11,color:"var(--verde)"}}>
                       {items.filter(m=>m.status==="CONCLUÍDA").length} concluída{items.filter(m=>m.status==="CONCLUÍDA").length!==1?"s":""}
@@ -1697,7 +1698,7 @@ export default function Manutencao({ obraAtual }) {
                     background:"var(--cinza-lt)",borderRadius:6,marginBottom:4,
                     display:"flex",alignItems:"center",gap:6,
                     borderLeft:"3px solid var(--verde)"}}>
-                    🏪 {ag}
+                    <span className="emo">🏪</span> {ag}
                     <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({items.length} chamado{items.length>1?"s":""})</span>
                   </div>
                   <div style={{marginLeft:8}}>
@@ -1831,7 +1832,7 @@ export default function Manutencao({ obraAtual }) {
                     <div style={{fontSize:13,color:"#1a1a1a"}}>{endTexto}</div>
                     <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                       style={{fontSize:12,color:"#185FA5",textDecoration:"none",display:"inline-flex",alignItems:"center",gap:4,marginTop:4}}>
-                      🗺️ Abrir navegação
+                      <span className="emo">🗺️</span> Abrir navegação
                     </a>
                   </div>
                 );
@@ -1873,7 +1874,7 @@ export default function Manutencao({ obraAtual }) {
             {/* Footer */}
             <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <div style={{display:"flex",gap:6}}>
-                {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}>📄 OS</button>}
+                {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}><span className="emo">📄</span> OS</button>}
                 {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);setConfirmarExclusao({id:resumo.id,nome:resumo.titulo});}} style={{color:"var(--vermelho)"}}>🗑️</button>}
               </div>
               <div style={{display:"flex",gap:8}}>

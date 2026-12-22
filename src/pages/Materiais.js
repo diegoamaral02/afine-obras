@@ -150,7 +150,7 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
           <div style={{background:"#FFFBEA",border:"1px solid #F5C800",borderRadius:8,padding:10}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
               <span style={{fontSize:12,fontWeight:700,color:"#7A4F00"}}>
-                🎨 Calculadora por rendimento
+                <span className="emo">🎨</span> Calculadora por rendimento
               </span>
               <label style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",fontSize:12}}>
                 <input type="checkbox" checked={modoArea} onChange={e=>{ setModoArea(e.target.checked); if(!e.target.checked) set("quantidade",""); }}/>
@@ -267,7 +267,7 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
         {/* Colaborador — só na saída */}
         {tipo === "saida" && (
           <div className="form-group" style={{position:"relative"}}>
-            <label>👷 Alocado para colaborador <span style={{fontSize:11,color:"#aaa",fontWeight:400}}>(opcional)</span></label>
+            <label><span className="emo">👷</span> Alocado para colaborador <span style={{fontSize:11,color:"#aaa",fontWeight:400}}>(opcional)</span></label>
             <div style={{position:"relative"}}>
               <input
                 type="text"
@@ -495,7 +495,7 @@ function TransferenciaModal({ origem, material, obras, manutencoes, onClose, add
         {/* Info do material */}
         <div style={{background:"var(--cinza-lt)", borderRadius:8, padding:10, fontSize:13}}>
           <div><strong>{material.nome}</strong> ({material.un})</div>
-          <div style={{fontSize:12, color:"#7A7A7A", marginTop:2}}>Saindo de: <strong>🏗️ {origem.obraNome}</strong></div>
+          <div style={{fontSize:12, color:"#7A7A7A", marginTop:2}}>Saindo de: <strong><span className="emo">🏗️</span> {origem.obraNome}</strong></div>
           <div style={{fontSize:12, color:"var(--verde)", fontWeight:600, marginTop:2}}>Saldo disponível: {saldo} {material.un}</div>
         </div>
 
@@ -531,7 +531,7 @@ function TransferenciaModal({ origem, material, obras, manutencoes, onClose, add
         {/* Estoque — aviso */}
         {tipoDestino === "estoque" && (
           <div style={{background:"#fffbea", border:"1px solid var(--afine-yellow)", borderRadius:8, padding:10, fontSize:12, color:"#7A7A7A"}}>
-            📦 O material será devolvido ao <strong>estoque geral</strong> e ficará disponível para saídas futuras.
+            <span className="emo">📦</span> O material será devolvido ao <strong>estoque geral</strong> e ficará disponível para saídas futuras.
           </div>
         )}
 
@@ -851,7 +851,7 @@ function ExtratoModal({ item, movs, onClose }) {
                   {movsItem.map(m=>(
                     <tr key={m.id}>
                       <td style={{fontSize:12}}>{fmtDate(m.data)}</td>
-                      <td>{m.tipo==="entrada"?<span className="badge badge-green">📥 Entrada</span>:<span className="badge badge-red">📤 Saída</span>}</td>
+                      <td>{m.tipo==="entrada"?<span className="badge badge-green"><span className="emo">📥</span> Entrada</span>:<span className="badge badge-red"><span className="emo">📤</span> Saída</span>}</td>
                       <td style={{fontWeight:700,color:m.tipo==="entrada"?"var(--verde)":"var(--vermelho)"}}>{m.tipo==="entrada"?"+":"-"}{m.quantidade}</td>
                       <td style={{fontSize:12}}>{m.custoUnitario ? fmt(m.custoUnitario) : "–"}</td>
                       <td style={{fontSize:12}}>{m.demandaNome||m.demandaTipo||"–"}</td>
@@ -1130,8 +1130,8 @@ export default function MateriaisGlobal() {
         <button className={`tab ${aba==="estoque"?"active":""}`} onClick={()=>setAba("estoque")}>Estoque</button>
         <button className={`tab ${aba==="movs"?"active":""}`} onClick={()=>setAba("movs")}>Movimentações</button>
         <button className={`tab ${aba==="porDemanda"?"active":""}`} onClick={()=>setAba("porDemanda")}>Por demanda</button>
-        <button className={`tab ${aba==="comprasObras"?"active":""}`} onClick={()=>setAba("comprasObras")}>📦 Comprado em Obras</button>
-        {canManage && <button className={`tab ${aba==="inventario"?"active":""}`} onClick={()=>setAba("inventario")}>🗂️ Inventário</button>}
+        <button className={`tab ${aba==="comprasObras"?"active":""}`} onClick={()=>setAba("comprasObras")}><span className="emo">📦</span> Comprado em Obras</button>
+        {canManage && <button className={`tab ${aba==="inventario"?"active":""}`} onClick={()=>setAba("inventario")}><span className="emo">🗂️</span> Inventário</button>}
       </div>
 
       {/* ABA ESTOQUE */}
@@ -1265,7 +1265,7 @@ export default function MateriaisGlobal() {
                   {movs.map(m=>(
                     <tr key={m.id}>
                       <td style={{fontSize:12}}>{fmtDate(m.data)}</td>
-                      <td>{m.tipo==="entrada"?<span className="badge badge-green">📥 Entrada</span>:<span className="badge badge-red">📤 Saída</span>}</td>
+                      <td>{m.tipo==="entrada"?<span className="badge badge-green"><span className="emo">📥</span> Entrada</span>:<span className="badge badge-red"><span className="emo">📤</span> Saída</span>}</td>
                       <td style={{fontWeight:500}}>{m.materialNome}</td>
                       <td style={{fontWeight:700,color:m.tipo==="entrada"?"var(--verde)":"var(--vermelho)"}}>{m.tipo==="entrada"?"+":"-"}{m.quantidade}</td>
                       <td style={{fontSize:12}}>{m.custoUnitario ? fmt(m.custoUnitario) : "–"}</td>
@@ -1297,7 +1297,7 @@ export default function MateriaisGlobal() {
             return (
               <div key={o.id} style={{marginBottom:16}}>
                 <div style={{fontWeight:600,fontSize:13,color:"var(--azul)",marginBottom:6,borderBottom:"2px solid var(--azul-claro)",paddingBottom:4}}>
-                  🏗️ {o.nome}
+                  <span className="emo">🏗️</span> {o.nome}
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
                   {Object.entries(totalPorMat).map(([nome,qtd])=>(
@@ -1321,7 +1321,7 @@ export default function MateriaisGlobal() {
             return (
               <div key={m.id} style={{marginBottom:16}}>
                 <div style={{fontWeight:600,fontSize:13,color:"var(--laranja)",marginBottom:6,borderBottom:"2px solid var(--laranja-lt)",paddingBottom:4}}>
-                  🔧 {m.titulo}
+                  <span className="emo">🔧</span> {m.titulo}
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
                   {Object.entries(totalPorMat).map(([nome,qtd])=>(
@@ -1369,7 +1369,7 @@ export default function MateriaisGlobal() {
                         <td style={{fontWeight:700,fontSize:14,color:saldo>0?"var(--verde)":saldo<0?"var(--vermelho)":"#7A7A7A"}}>{saldo}</td>
                         <td style={{fontSize:12}}>
                           {manual
-                            ? <button className="btn btn-sm" style={{background:"none",border:"none",color:"var(--cinza-med)",padding:0}} onClick={()=>{setAba("estoque");setSearch(item.nome);}} title="Ver no estoque manual">📋 {manual.saldo} (manual)</button>
+                            ? <button className="btn btn-sm" style={{background:"none",border:"none",color:"var(--cinza-med)",padding:0}} onClick={()=>{setAba("estoque");setSearch(item.nome);}} title="Ver no estoque manual"><span className="emo">📋</span> {manual.saldo} (manual)</button>
                             : <span style={{color:"#B8B6AE"}}>não cadastrado</span>}
                         </td>
                       </tr>
@@ -1400,7 +1400,7 @@ export default function MateriaisGlobal() {
                     style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",
                       padding:"10px 14px",background:aberta?"#1A1A1A":"var(--cinza-lt)",color:aberta?"#F5C800":"#1A1A1A",
                       border:"none",cursor:"pointer",fontWeight:600,fontSize:13}}>
-                    <span>🏗️ {v.obraNome}</span>
+                    <span><span className="emo">🏗️</span> {v.obraNome}</span>
                     <span style={{fontSize:11,fontWeight:400}}>
                       {itensComSaldo>0 ? `${itensComSaldo} item(ns) com saldo` : "sem saldo"} {aberta?"▲":"▼"}
                     </span>
@@ -1423,7 +1423,7 @@ export default function MateriaisGlobal() {
                                   <td>
                                     {saldo>0 && (
                                       <button className="btn btn-sm btn-primary" onClick={()=>setModalTransf({origem:{obraId,obraNome:v.obraNome},material:m})}>
-                                        🔄 Transferir
+                                        <span className="emo">🔄</span> Transferir
                                       </button>
                                     )}
                                   </td>
@@ -1453,8 +1453,8 @@ export default function MateriaisGlobal() {
                         <td style={{fontSize:12}}>{fmtDate(t.data)}</td>
                         <td style={{fontWeight:500}}>{t.materialNome}</td>
                         <td style={{fontWeight:700,color:"var(--azul)"}}>{t.qtd} {t.un}</td>
-                        <td style={{fontSize:12}}>🏗️ {t.obraOrigemNome}</td>
-                        <td style={{fontSize:12}}>🏗️ {t.obraDestinoNome}</td>
+                        <td style={{fontSize:12}}><span className="emo">🏗️</span> {t.obraOrigemNome}</td>
+                        <td style={{fontSize:12}}><span className="emo">🏗️</span> {t.obraDestinoNome}</td>
                         <td style={{fontSize:12}}>{t.usuario}</td>
                         <td style={{fontSize:11,color:"#7A7A7A"}}>{t.obs||"–"}</td>
                       </tr>
@@ -1596,7 +1596,7 @@ export default function MateriaisGlobal() {
               <div style={{padding:"0 20px 16px"}}>
                 <button style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"10px",background:"var(--vermelho-lt)",border:"1px solid var(--vermelho)",borderRadius:10,cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--vermelho)"}}
                   onClick={()=>{excluirMaterial(menuAcoes.item);setMenuAcoes(null);}}>
-                  🗑️ Excluir material
+                  <span className="emo">🗑️</span> Excluir material
                 </button>
               </div>
             )}

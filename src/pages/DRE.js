@@ -1,4 +1,5 @@
 // src/pages/DRE.js — v2: "Resultados" com 6 sub-abas completas e indicadores corretos
+import { semEmoji } from "../utils/semEmoji";
 import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, getDocs, query, limit } from "firebase/firestore";
@@ -46,7 +47,7 @@ function MiniBar({ valor, total, cor="#F5C800", height=6 }) {
 // ── KPI card ──────────────────────────────────────────────────────────────────
 function KPI({ label, valor, cor="#1A1A1A", sub, icon, destaque }) {
   return (
-    <div style={{background:destaque?"#1A1A1A":"#fff",border:"1px solid var(--border)",borderRadius:10,padding:"12px 14px",position:"relative",overflow:"hidden"}}>
+    <div className="kpi-proprio" style={{background:destaque?"#1A1A1A":"#fff",border:"1px solid var(--border)",borderRadius:10,padding:"12px 14px",position:"relative",overflow:"hidden"}}>
       {icon&&<div style={{position:"absolute",top:10,right:12,fontSize:20,opacity:.1}}>{icon}</div>}
       <div style={{fontSize:10,color:destaque?"rgba(255,255,255,.5)":"#7A7A7A",textTransform:"uppercase",letterSpacing:".05em",marginBottom:3}}>{label}</div>
       <div style={{fontSize:18,fontWeight:700,color:destaque?"#F5C800":cor,lineHeight:1}}>{valor}</div>
@@ -138,7 +139,7 @@ function AbaVisaoMensal({ lancs, compras, despesas }) {
 
       {/* Gráfico de barras: receita vs custo vs lucro, mês a mês */}
       <div className="card" style={{marginBottom:16}}>
-        <div style={{fontWeight:600,fontSize:14,marginBottom:12}}>📊 Receita × Custo × Lucro líquido</div>
+        <div style={{fontWeight:600,fontSize:14,marginBottom:12}}><span className="emo">📊</span> Receita × Custo × Lucro líquido</div>
         <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:6}}>
           {dadosMensais.map(m=>(
             <div key={m.m} style={{flex:"0 0 56px",display:"flex",flexDirection:"column",alignItems:"center"}}>
@@ -421,9 +422,9 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
       {(d.custoCompras>0||d.custoDespesas>0) && (
         <div style={{fontSize:11,color:"#7A7A7A",marginTop:-12,marginBottom:16,display:"flex",gap:10,flexWrap:"wrap"}}>
           <span>Composição do custo direto:</span>
-          <span>📋 Lançamentos {fmt(d.custoLanc)}</span>
-          {d.custoCompras>0 && <span>🛒 Compras {fmt(d.custoCompras)}</span>}
-          {d.custoDespesas>0 && <span>🧾 Despesas {fmt(d.custoDespesas)}</span>}
+          <span><span className="emo">📋</span> Lançamentos {fmt(d.custoLanc)}</span>
+          {d.custoCompras>0 && <span><span className="emo">🛒</span> Compras {fmt(d.custoCompras)}</span>}
+          {d.custoDespesas>0 && <span><span className="emo">🧾</span> Despesas {fmt(d.custoDespesas)}</span>}
         </div>
       )}
 
@@ -472,7 +473,7 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
         {/* Transferências de material — informativo (sem valor monetário, apenas qtd) */}
         {(transf.recebidas > 0 || transf.enviadas > 0) && (
           <div style={{marginTop:16,padding:"10px 14px",background:"#F5F8FF",border:"1px solid #C8D8F0",borderRadius:8,fontSize:12,color:"#4A4A7A"}}>
-            <span style={{fontWeight:600}}>📦 Transferências de material:</span>
+            <span style={{fontWeight:600}}><span className="emo">📦</span> Transferências de material:</span>
             {transf.recebidas > 0 && <span style={{marginLeft:12}}>⬇ Recebidas: <strong>{transf.qtdRec} un.</strong> em {transf.recebidas} mov.</span>}
             {transf.enviadas  > 0 && <span style={{marginLeft:12}}>⬆ Enviadas: <strong>{transf.qtdEnv} un.</strong> em {transf.enviadas} mov.</span>}
             <span style={{marginLeft:12,color:"#9A9AB0"}}>— custo original registrado na obra de origem</span>
@@ -851,15 +852,15 @@ export default function DRE() {
       </div>
 
       {/* Sub-abas */}
-      <div style={{display:"flex",gap:0,marginBottom:20,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
+      <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:20,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
         {ABAS.map((a,i)=>(
-          <button key={a.id} onClick={()=>setAba(a.id)}
+          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
             style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
               background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
               color:aba===a.id?"#F5C800":"#4A4A4A",
               borderRight:i<ABAS.length-1?"1px solid var(--border)":"none",
               transition:"all .15s",fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-            {a.label}
+            {semEmoji(a.label)}
           </button>
         ))}
       </div>

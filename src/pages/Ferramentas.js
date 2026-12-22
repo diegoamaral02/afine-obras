@@ -285,7 +285,7 @@ function AlocarModal({ ferramenta, obras, manutencoes, emergenciais, equipe, onC
       {/* Endereço auto-preenchido */}
       {enderecoDestino && (
         <div style={{background:"rgba(24,95,165,.07)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:"8px 12px",fontSize:12,color:"#185FA5",marginBottom:12,display:"flex",alignItems:"center",gap:6}}>
-          📍 {enderecoDestino}
+          <span className="emo">📍</span> {enderecoDestino}
         </div>
       )}
 
@@ -562,7 +562,7 @@ export default function Ferramentas() {
       {/* Header */}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:12}}>
         <div>
-          <h1 style={{fontSize:22,fontWeight:800,margin:0}}>🔨 Ferramentas</h1>
+          <h1 style={{fontSize:22,fontWeight:800,margin:0}}><span className="emo">🔨</span> Ferramentas</h1>
           <div style={{fontSize:13,color:"var(--cinza-med)",marginTop:2}}>{ferramentas.length} ferramenta{ferramentas.length!==1?"s":""} cadastrada{ferramentas.length!==1?"s":""}</div>
         </div>
         {!isFiscal && <button className="btn btn-primary" onClick={()=>setModalNovo(true)}>+ Nova ferramenta</button>}
@@ -638,7 +638,7 @@ export default function Ferramentas() {
                               {dias<0 ? `${Math.abs(dias)} dia(s) em atraso` : dias===0 ? "Vence hoje!" : `${dias} dia(s) restantes`}
                             </span>
                           )}
-                          {aloc.renovacoes>0 && <span style={{color:"#a855f7"}}>🔄 {aloc.renovacoes} renovação(ões)</span>}
+                          {aloc.renovacoes>0 && <span style={{color:"#a855f7"}}><span className="emo">🔄</span> {aloc.renovacoes} renovação(ões)</span>}
                         </div>
                       </div>
                     )}
@@ -647,13 +647,13 @@ export default function Ferramentas() {
                   {/* Ações */}
                   <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"flex-start"}}>
                     {!isFiscal && f.status==="disponivel" && (
-                      <button className="btn btn-primary" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalAlocar(f)}>📤 Alocar</button>
+                      <button className="btn btn-primary" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalAlocar(f)}><span className="emo">📤</span> Alocar</button>
                     )}
                     {!isFiscal && f.status==="alocada" && (<>
-                      <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--verde)"}} onClick={()=>setModalDevolver(f)}>📥 Devolver</button>
-                      <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"#a855f7"}} onClick={()=>setModalRenovar(f)}>🔄 Renovar</button>
+                      <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--verde)"}} onClick={()=>setModalDevolver(f)}><span className="emo">📥</span> Devolver</button>
+                      <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"#a855f7"}} onClick={()=>setModalRenovar(f)}><span className="emo">🔄</span> Renovar</button>
                     </>)}
-                    <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalHistorico(f)}>📋 Histórico</button>
+                    <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalHistorico(f)}><span className="emo">📋</span> Histórico</button>
                     {!isFiscal && <button className="btn" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>setModalEdit(f)}>✏️</button>}
                     {!isFiscal && <button className="btn" style={{fontSize:12,padding:"5px 12px",color:"var(--vermelho)"}} onClick={()=>setConfirmExcluir(f)} title="Excluir ferramenta">🗑</button>}
                   </div>

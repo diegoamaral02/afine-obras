@@ -307,16 +307,16 @@ function OcorrCard({ o, onEdit }) {
               {tipoObj.icon} {o.tipo}
             </span>
             <span className={`badge ${STATUS_BADGE[o.status] || "badge-gray"}`}>{o.status}</span>
-            {o.prioridade === "CRÍTICA" && <span className="badge badge-red" style={{ fontSize: 10 }}>🚨 CRÍTICA</span>}
+            {o.prioridade === "CRÍTICA" && <span className="badge badge-red" style={{ fontSize: 10 }}><span className="emo">🚨</span> CRÍTICA</span>}
             {o.prioridade === "ALTA"    && <span className="badge badge-amber" style={{ fontSize: 10 }}>⬆ ALTA</span>}
           </div>
 
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{o.descricao}</div>
 
           <div style={{ fontSize: 11, color: "var(--cinza-med)", display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {o.obraNome && <span>🏗️ {o.obraNome}</span>}
-            {nomes.length > 0 && <span>👤 {nomes.join(", ")}</span>}
-            {o.autorNome && <span>📝 {o.autorNome}</span>}
+            {o.obraNome && <span><span className="emo">🏗️</span> {o.obraNome}</span>}
+            {nomes.length > 0 && <span><span className="emo">👤</span> {nomes.join(", ")}</span>}
+            {o.autorNome && <span><span className="emo">📝</span> {o.autorNome}</span>}
             {o.prazo && (
               <span style={{ color: prazoVencido ? "var(--vermelho)" : "inherit", fontWeight: prazoVencido ? 700 : 400 }}>
                 {prazoVencido
@@ -328,7 +328,7 @@ function OcorrCard({ o, onEdit }) {
             <span>{fmtDate(o.data)}</span>
           </div>
 
-          {o.acao && <div style={{ marginTop: 6, fontSize: 12, color: "var(--verde)", fontStyle: "italic" }}>✅ {o.acao}</div>}
+          {o.acao && <div style={{ marginTop: 6, fontSize: 12, color: "var(--verde)", fontStyle: "italic" }}><span className="emo">✅</span> {o.acao}</div>}
 
           {o.fotos?.length > 0 && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>

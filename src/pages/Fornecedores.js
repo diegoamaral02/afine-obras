@@ -181,11 +181,11 @@ export default function Fornecedores() {
                   <td>
                     <div style={{fontWeight:600}}>{f.razaoSocial}</div>
                     <div style={{fontSize:11,color:"#7A7A7A"}}>{f.nomeFantasia||f.cnpj}</div>
-                    {(f.bairro||f.cidade) && <div style={{fontSize:11,color:"#7A7A7A"}}>📍 {[f.bairro,f.cidade].filter(Boolean).join(", ")}</div>}
+                    {(f.bairro||f.cidade) && <div style={{fontSize:11,color:"#7A7A7A"}}><span className="emo">📍</span> {[f.bairro,f.cidade].filter(Boolean).join(", ")}</div>}
                     {mapsUrl && (
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                         style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600,display:"inline-flex",alignItems:"center",gap:3,marginTop:2}}>
-                        🗺️ Abrir no Maps
+                        <span className="emo">🗺️</span> Abrir no Maps
                       </a>
                     )}
                   </td>

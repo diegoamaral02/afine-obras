@@ -680,3 +680,22 @@ textarea { resize: vertical; min-height: 80px; }
   [data-theme="dark"] { --acao: #3b74bd; --acao-forte: #2f61a2; }
   [data-theme="dark"] .sub-abas button.ativa, [data-theme="dark"] .tab.active { color: #8fb8ee !important; }
 }
+
+/* ── Computador: padronização das telas com estilo próprio ── */
+.icone-topo { display: none; }
+
+@media (min-width: 769px) {
+  .emo, .empty-icon { display: none; }
+  .metric, .kpi-card { border-left: 1px solid var(--border) !important; }
+  .faixa-kpi .metric { border-left: 0 !important; }
+  .kpi-proprio { border: 1px solid var(--border) !important; border-radius: 8px !important; box-shadow: none !important; background: var(--afine-white) !important; }
+  .kpi-proprio > div[style*="opacity"] { display: none; }
+  .rdo-card, .rdo-card-item { border-radius: 8px; box-shadow: none; }
+
+  .icone-topo { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .emoji-topo { display: none; }
+}
+
+@media (min-width: 769px) {
+  .aba-form.ativa { background: var(--acao) !important; border-color: var(--acao) !important; color: #fff !important; }
+}

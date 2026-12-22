@@ -42,7 +42,7 @@ export default function DemandasProximas({ lat, lng, demandaId, demandaTipo }) {
   if (!lat || !lng) return (
     <div style={{border:"1px solid var(--borda)",borderRadius:8,overflow:"hidden",marginTop:8}}>
       <div style={{padding:"8px 12px",background:"var(--bg-hover,#f9f9f9)",display:"flex",alignItems:"center",gap:8}}>
-        <span style={{fontWeight:700,fontSize:12,color:"#7A7A7A"}}>📍 Demandas próximas</span>
+        <span style={{fontWeight:700,fontSize:12,color:"#7A7A7A"}}><span className="emo">📍</span> Demandas próximas</span>
         <span style={{fontSize:11,color:"#aaa"}}>— Abra e salve este registro para ativar</span>
       </div>
     </div>
@@ -62,7 +62,7 @@ export default function DemandasProximas({ lat, lng, demandaId, demandaTipo }) {
         }}
       >
         <span style={{fontWeight:700,fontSize:12,color:"#185FA5"}}>
-          📍 Demandas próximas ({proximas.length} no raio de {RAIO_KM}km)
+          <span className="emo">📍</span> Demandas próximas ({proximas.length} no raio de {RAIO_KM}km)
         </span>
         <span style={{fontSize:12,color:"#7A7A7A"}}>{aberto ? "▲" : "▼"}</span>
       </div>
@@ -84,7 +84,7 @@ export default function DemandasProximas({ lat, lng, demandaId, demandaTipo }) {
                     {titulo(d)}
                   </div>
                   <div style={{fontSize:11,color:"#7A7A7A",marginTop:1}}>
-                    {local(d) && <span>📍 {local(d)} · </span>}
+                    {local(d) && <span><span className="emo">📍</span> {local(d)} · </span>}
                     <span style={{color:TIPO_COLOR[d._tipo],fontWeight:600}}>{TIPO_LABEL[d._tipo]}</span>
                     {d.status && <span> · {d.status}</span>}
                   </div>

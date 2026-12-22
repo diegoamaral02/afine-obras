@@ -54,7 +54,7 @@ function AlterarSenhaModal({ func, onClose, addToast }) {
           <div style={{fontSize:12,color:"#7A7A7A"}}>{func.email}</div>
         </div>
         <div className="alert alert-info" style={{fontSize:12}}>
-          🔐 Um link de redefinição de senha será enviado para o e-mail acima. O funcionário clica no link e define a nova senha diretamente.
+          <span className="emo">🔐</span> Um link de redefinição de senha será enviado para o e-mail acima. O funcionário clica no link e define a nova senha diretamente.
         </div>
       </div>
     </Modal>
@@ -241,7 +241,7 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
         {/* REMUNERAÇÃO — visível apenas para ADM e Financeiro */}
         {podeVerSalario && (<>
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",display:"flex",alignItems:"center",gap:6}}>
-            🔒 Remuneração
+            <span className="emo">🔒</span> Remuneração
             <span style={{fontSize:10,fontWeight:400,color:"#9CA3AF",textTransform:"none"}}>— visível apenas para ADM e Financeiro</span>
           </div>
           <div className="form-grid">
@@ -306,7 +306,7 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
             <label style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:"var(--afine-yellow-lt)",borderRadius:8,cursor:"pointer"}}>
               <input type="checkbox" checked={form.podeAprovar} onChange={e=>set("podeAprovar",e.target.checked)} style={{width:17,height:17}}/>
               <div>
-                <div style={{fontSize:13,fontWeight:600}}>✅ Pode aprovar compras</div>
+                <div style={{fontSize:13,fontWeight:600}}><span className="emo">✅</span> Pode aprovar compras</div>
                 <div style={{fontSize:11,color:"#8A6000"}}>Permissão para mover compras para etapa "APROVADA"</div>
               </div>
             </label>
@@ -314,7 +314,7 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
               <label style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:"var(--vermelho-lt)",borderRadius:8,cursor:"pointer"}}>
                 <input type="checkbox" checked={form.adm} onChange={e=>set("adm",e.target.checked)} style={{width:17,height:17}}/>
                 <div>
-                  <div style={{fontSize:13,fontWeight:600,color:"var(--vermelho)"}}>🔐 Acesso ADM (Master)</div>
+                  <div style={{fontSize:13,fontWeight:600,color:"var(--vermelho)"}}><span className="emo">🔐</span> Acesso ADM (Master)</div>
                   <div style={{fontSize:11,color:"var(--vermelho)"}}>Acesso irrestrito a todo o sistema</div>
                 </div>
               </label>
@@ -343,16 +343,16 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
             <div style={{display:"flex",gap:8}}>
               <button type="button" onClick={()=>setModoSenha("criar")} className="btn"
                 style={{flex:1,justifyContent:"center",background:modoSenha==="criar"?"#1A1A1A":"",color:modoSenha==="criar"?"#F5C800":"",borderColor:modoSenha==="criar"?"#1A1A1A":""}}>
-                🔑 Definir senha agora
+                <span className="emo">🔑</span> Definir senha agora
               </button>
               <button type="button" onClick={()=>setModoSenha("link")} className="btn"
                 style={{flex:1,justifyContent:"center",background:modoSenha==="link"?"#1A1A1A":"",color:modoSenha==="link"?"#F5C800":"",borderColor:modoSenha==="link"?"#1A1A1A":""}}>
-                📧 Enviar link por e-mail
+                <span className="emo">📧</span> Enviar link por e-mail
               </button>
             </div>
             {modoSenha==="criar"
               ? <div className="form-group"><label className="required">Senha inicial</label><input type="password" value={senha} onChange={e=>setSenha(e.target.value)} placeholder="Mínimo 6 caracteres"/></div>
-              : <div className="alert alert-info" style={{fontSize:12}}>📧 Link de criação de senha será enviado para <strong>{form.email||"o e-mail informado"}</strong>.</div>
+              : <div className="alert alert-info" style={{fontSize:12}}><span className="emo">📧</span> Link de criação de senha será enviado para <strong>{form.email||"o e-mail informado"}</strong>.</div>
             }
           </>
         )}
@@ -375,17 +375,17 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
         )}
         {["adm","gestao"].includes(form.departamento) && (
           <div style={{fontSize:12,color:"#7A7A7A",background:"var(--cinza-lt)",padding:"8px 12px",borderRadius:8}}>
-            🏗️ {depInfo?.label} têm acesso a todas as obras automaticamente.
+            <span className="emo">🏗️</span> {depInfo?.label} têm acesso a todas as obras automaticamente.
           </div>
         )}
         {form.departamento === "fiscal" && (
           <div style={{fontSize:12,color:"#7A7A7A",background:"var(--cinza-lt)",padding:"8px 12px",borderRadius:8}}>
-            🔧 Fiscal têm acesso a todas as manutenções automaticamente.
+            <span className="emo">🔧</span> Fiscal têm acesso a todas as manutenções automaticamente.
           </div>
         )}
 
         <div className="alert alert-info" style={{fontSize:12}}>
-          💡 Link: <strong>afine-obras.vercel.app</strong> — envie por WhatsApp com e-mail e senha.
+          <span className="emo">💡</span> Link: <strong>afine-obras.vercel.app</strong> — envie por WhatsApp com e-mail e senha.
         </div>
       </div>
     </Modal>
@@ -492,7 +492,7 @@ export default function Funcionarios() {
                     <td>
                       <div style={{fontWeight:600}}>{f.nome}</div>
                       {f.pendente&&<span className="badge badge-amber" style={{fontSize:9}}>Aguard. 1º acesso</span>}
-                      {f.adm&&<span className="badge badge-red" style={{fontSize:9,marginLeft:4}}>🔐 ADM</span>}
+                      {f.adm&&<span className="badge badge-red" style={{fontSize:9,marginLeft:4}}><span className="emo">🔐</span> ADM</span>}
                     </td>
                     <td style={{fontSize:12}}>{f.funcao}</td>
                     <td>
@@ -500,7 +500,7 @@ export default function Funcionarios() {
                         background:depCor+"20",color:depCor,padding:"3px 9px",borderRadius:20,border:`1px solid ${depCor}30`}}>
                         {depIcone} {depLabel}
                       </span>
-                      {f.podeAprovar&&<div style={{fontSize:9,color:"var(--verde)",marginTop:3,fontWeight:600}}>✅ Aprova compras</div>}
+                      {f.podeAprovar&&<div style={{fontSize:9,color:"var(--verde)",marginTop:3,fontWeight:600}}><span className="emo">✅</span> Aprova compras</div>}
                     </td>
                     <td style={{fontSize:11,color:"#7A7A7A"}}>{f.email}</td>
                     <td style={{fontSize:11}}>

@@ -387,7 +387,7 @@ export default function AnalistasContatos() {
       <div style={{ marginTop: 32, borderTop: "2px solid var(--border)", paddingTop: 24 }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
           <div>
-            <div style={{ fontWeight:700, fontSize:14 }}>📋 Tipos de Demanda por Cliente</div>
+            <div style={{ fontWeight:700, fontSize:14 }}><span className="emo">📋</span> Tipos de Demanda por Cliente</div>
             <div style={{ fontSize:12, color:"var(--cinza-med)" }}>Configure os tipos disponíveis no Gerenciamento de Obras para cada cliente</div>
           </div>
         </div>
@@ -461,7 +461,7 @@ export default function AnalistasContatos() {
       <div style={{ marginTop: 32, borderTop: "2px solid var(--border)", paddingTop: 24 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>📧 Cadastro de Lista de Material</div>
+            <div style={{ fontWeight: 700, fontSize: 14 }}><span className="emo">📧</span> Cadastro de Lista de Material</div>
             <div style={{ fontSize: 12, color: "var(--cinza-med)" }}>E-mails e assuntos padrão para envio de pedido de materiais</div>
           </div>
           {isGestor && !editTemplate && (

@@ -305,7 +305,7 @@ function ClienteModal({ cliente, onClose, addToast }) {
 
         {/* ── Agências / Lojas / Filiais ──────────────────────────────────── */}
         <div style={{background:"var(--cinza-lt)",borderRadius:8,padding:12,border:"1px solid var(--border)"}}>
-          <div style={{fontSize:12,fontWeight:700,color:"#4A4A4A",marginBottom:4}}>🏢 Agências / Lojas / Filiais</div>
+          <div style={{fontSize:12,fontWeight:700,color:"#4A4A4A",marginBottom:4}}><span className="emo">🏢</span> Agências / Lojas / Filiais</div>
           <div style={{fontSize:11,color:"#7A7A7A",marginBottom:10}}>
             Cadastre quantas forem necessárias. Elas ficam disponíveis para seleção ao criar Obras ou Manutenções deste cliente.
           </div>
@@ -460,7 +460,7 @@ function ClientesPage({ addToast, toasts }) {
                   <td>
                     {(c.agencias||[]).length>0 ? (
                       <span style={{fontSize:11,background:"var(--afine-yellow-lt)",color:"var(--afine-yellow-dk)",padding:"2px 8px",borderRadius:10,fontWeight:600}}>
-                        🏢 {c.agencias.length}
+                        <span className="emo">🏢</span> {c.agencias.length}
                       </span>
                     ) : <span style={{color:"#aaa",fontSize:11}}>–</span>}
                   </td>

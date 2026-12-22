@@ -1,4 +1,5 @@
 // src/pages/Financeiro.js — v3: rico em informações para equipe financeira
+import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { collection, onSnapshot, getDocs, addDoc, doc, query, orderBy, limit, where } from "firebase/firestore";
 import { db } from "../firebase";
@@ -228,7 +229,7 @@ function StatusBadge({ status }) {
 // ── KPI Card ──────────────────────────────────────────────────────────────────
 function KPICard({ label, valor, sub, cor, icon, trend, trendLabel, alerta }) {
   return (
-    <div style={{background:alerta?"rgba(184,50,50,.03)":"#fff",border:`1px solid ${alerta?"rgba(184,50,50,.3)":"var(--border)"}`,borderRadius:10,
+    <div className="kpi-proprio" style={{background:alerta?"rgba(184,50,50,.03)":"#fff",border:`1px solid ${alerta?"rgba(184,50,50,.3)":"var(--border)"}`,borderRadius:10,
       padding:"12px 14px",position:"relative",overflow:"hidden"}}>
       {icon&&<div style={{position:"absolute",top:10,right:12,fontSize:22,opacity:.1}}>{icon}</div>}
       <div style={{fontSize:10,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".05em",marginBottom:3}}>{label}</div>
@@ -306,8 +307,8 @@ function AbaLancamentos({ lancs, obras, addToast }) {
       {/* Totalizadores do filtro */}
       {(totais.pagar>0||totais.receber>0||totais.pago>0)&&(
         <div style={{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}}>
-          {totais.pagar>0&&<span style={{background:"var(--vermelho-lt)",padding:"5px 12px",borderRadius:20,fontSize:12,color:"var(--vermelho)",fontWeight:700}}>📤 A pagar: {fmt(totais.pagar)}</span>}
-          {totais.receber>0&&<span style={{background:"var(--verde-lt)",padding:"5px 12px",borderRadius:20,fontSize:12,color:"var(--verde)",fontWeight:700}}>📥 A receber: {fmt(totais.receber)}</span>}
+          {totais.pagar>0&&<span style={{background:"var(--vermelho-lt)",padding:"5px 12px",borderRadius:20,fontSize:12,color:"var(--vermelho)",fontWeight:700}}><span className="emo">📤</span> A pagar: {fmt(totais.pagar)}</span>}
+          {totais.receber>0&&<span style={{background:"var(--verde-lt)",padding:"5px 12px",borderRadius:20,fontSize:12,color:"var(--verde)",fontWeight:700}}><span className="emo">📥</span> A receber: {fmt(totais.receber)}</span>}
           {totais.pago>0&&<span style={{background:"var(--cinza-lt)",padding:"5px 12px",borderRadius:20,fontSize:12,color:"#7A7A7A",fontWeight:600}}>✓ Liquidado: {fmt(totais.pago)}</span>}
         </div>
       )}
@@ -327,7 +328,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
           const aPagarPdf   = filtered.filter(l=>l.tipo==="PAGAR"&&["ABERTO","VENCIDO","PARCIAL"].includes(l.status)).reduce((s,l)=>s+(l.valor||0),0);
           const vencidoPdf  = filtered.filter(l=>l.status==="VENCIDO"||(l.status==="ABERTO"&&l.vencimento<hj)).reduce((s,l)=>s+(l.valor||0),0);
           exportarFinanceiroParaPDF(filtered, { aReceber:aReceberPdf, aPagar:aPagarPdf, saldo:aReceberPdf-aPagarPdf, vencido:vencidoPdf });
-        }}>📄 PDF</button>
+        }}><span className="emo">📄</span> PDF</button>
       </div>
 
       {/* Filtros secundários */}
@@ -381,7 +382,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
                     <td style={{maxWidth:180}}>
                       <div style={{fontWeight:600,fontSize:13}}>{l.descricao}</div>
                       {l.obs&&<div style={{fontSize:10,color:"#7A7A7A",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:160}}>{l.obs}</div>}
-                      {l.recorrente&&<span style={{fontSize:9,color:"#185FA5",fontWeight:600}}>🔄 Recorrente</span>}
+                      {l.recorrente&&<span style={{fontSize:9,color:"#185FA5",fontWeight:600}}><span className="emo">🔄</span> Recorrente</span>}
                     </td>
                     <td><span style={{fontSize:11,background:"var(--cinza-lt)",padding:"2px 7px",borderRadius:10}}>{l.categoria||"–"}</span></td>
                     <td style={{fontSize:11}}>{l.obraNome||<span style={{color:"#aaa"}}>Geral</span>}</td>
@@ -590,7 +591,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
             <div style={{height:4,background:"var(--vermelho)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
             <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>📤 Conta a Pagar · {resumo.categoria||"–"}</div>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}><span className="emo">📤</span> Conta a Pagar · {resumo.categoria||"–"}</div>
                 <div style={{fontWeight:700,fontSize:17,color:"#1a1a1a"}}>{resumo.descricao}</div>
               </div>
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
@@ -726,7 +727,7 @@ function AbaContasReceber({ lancs, obras, addToast }) {
             <div style={{height:4,background:"var(--verde)",borderRadius:"10px 10px 0 0",flexShrink:0}}/>
             <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>📥 Conta a Receber · {resumo.categoria||"–"}</div>
+                <div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}><span className="emo">📥</span> Conta a Receber · {resumo.categoria||"–"}</div>
                 <div style={{fontWeight:700,fontSize:17,color:"#1a1a1a"}}>{resumo.descricao}</div>
               </div>
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
@@ -795,7 +796,7 @@ function AbaFluxoCaixa({ lancs, compras, despesas }) {
   return (
     <div>
       <div className="card" style={{marginBottom:16}}>
-        <div style={{fontWeight:600,fontSize:14,marginBottom:4}}>📊 Fluxo projetado vs realizado — 12 meses</div>
+        <div style={{fontWeight:600,fontSize:14,marginBottom:4}}><span className="emo">📊</span> Fluxo projetado vs realizado — 12 meses</div>
         <div style={{fontSize:11,color:"#7A7A7A",marginBottom:16}}>3 meses atrás + mês atual + 8 meses à frente</div>
         <div style={{display:"flex",gap:4,overflowX:"auto",paddingBottom:4}}>
           {meses.map((m,i)=>(
@@ -927,9 +928,9 @@ function AbaCustoObra({ lancs, obras, compras, despesas, addToast }) {
             {(o.realizadoCompras>0||o.realizadoDespesas>0) && (
               <div style={{fontSize:11,color:"#7A7A7A",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap"}}>
                 <span>Composição do realizado:</span>
-                <span>📋 Lançamentos {fmt(o.realizadoLanc)}</span>
-                {o.realizadoCompras>0 && <span>🛒 Compras {fmt(o.realizadoCompras)}</span>}
-                {o.realizadoDespesas>0 && <span>🧾 Despesas {fmt(o.realizadoDespesas)}</span>}
+                <span><span className="emo">📋</span> Lançamentos {fmt(o.realizadoLanc)}</span>
+                {o.realizadoCompras>0 && <span><span className="emo">🛒</span> Compras {fmt(o.realizadoCompras)}</span>}
+                {o.realizadoDespesas>0 && <span><span className="emo">🧾</span> Despesas {fmt(o.realizadoDespesas)}</span>}
               </div>
             )}
             {o.orcado>0&&(
@@ -1092,15 +1093,15 @@ export default function Financeiro() {
       </div>
 
       {/* Sub-abas */}
-      <div style={{display:"flex",gap:0,marginBottom:20,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
+      <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:20,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
         {ABAS.map((a,i)=>(
-          <button key={a.id} onClick={()=>setAba(a.id)}
+          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
             style={{flex:"1 1 auto",padding:"9px 8px",border:"none",cursor:"pointer",
               background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
               color:aba===a.id?"#F5C800":"#4A4A4A",
               borderRight:i<ABAS.length-1?"1px solid var(--border)":"none",
               transition:"all .15s",fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-            {a.label}
+            {semEmoji(a.label)}
           </button>
         ))}
       </div>

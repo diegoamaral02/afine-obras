@@ -139,7 +139,7 @@ function FotoThumb({ src, size = 40, geo = null, tipo = null, hora = null }) {
             style={{ fontSize: 10, color: "var(--afine-yellow-dk)", whiteSpace: "nowrap" }}
             onClick={e => e.stopPropagation()}
           >
-            📍 {geo.precisao}m
+            <span className="emo">📍</span> {geo.precisao}m
           </a>
         )}
       </div>
@@ -170,10 +170,10 @@ function FotoThumb({ src, size = 40, geo = null, tipo = null, hora = null }) {
                   target="_blank" rel="noopener noreferrer"
                   style={{ color: "#F5C800", fontWeight: 700 }}
                 >
-                  📍 Ver no mapa ({geo.precisao}m)
+                  <span className="emo">📍</span> Ver no mapa ({geo.precisao}m)
                 </a>
               )
-              : <span style={{ color: "#f87171", fontSize: 12 }}>📍 Localização não capturada</span>
+              : <span style={{ color: "#f87171", fontSize: 12 }}><span className="emo">📍</span> Localização não capturada</span>
             }
           </div>
 
@@ -202,7 +202,7 @@ function GeoLink({ geo }) {
       rel="noopener noreferrer"
       style={{ color: "var(--afine-yellow-dk)", fontSize: 12 }}
     >
-      📍 {geo.precisao}m
+      <span className="emo">📍</span> {geo.precisao}m
     </a>
   );
 }
@@ -309,7 +309,7 @@ function ModalCamera({ onConfirmar, onCancelar }) {
           padding: "14px 20px", fontWeight: 700, fontSize: 15,
           display: "flex", alignItems: "center", gap: 10,
         }}>
-          📷 Foto para registro de ponto
+          <span className="emo">📷</span> Foto para registro de ponto
           <button onClick={onCancelar} style={{
             marginLeft: "auto", background: "none", border: "none",
             color: "#fff", fontSize: 22, cursor: "pointer", lineHeight: 1,
@@ -340,7 +340,7 @@ function ModalCamera({ onConfirmar, onCancelar }) {
                   padding: "14px 28px", borderRadius: 10, background: "var(--afine-yellow)",
                   border: "none", fontWeight: 800, fontSize: 15, cursor: "pointer", color: "#1a1a1a",
                 }}
-              >📷 Abrir câmera</button>
+              ><span className="emo">📷</span> Abrir câmera</button>
             </div>
           )}
           <canvas ref={canvasRef} style={{ display: "none" }} />
@@ -361,7 +361,7 @@ function ModalCamera({ onConfirmar, onCancelar }) {
             <>
               <button onClick={onCancelar} className="btn" style={{ flex: 1 }}>Cancelar</button>
               <button onClick={capturarDoStream} className="btn btn-primary" style={{ flex: 2, fontWeight: 700 }}>
-                📷 Tirar foto
+                <span className="emo">📷</span> Tirar foto
               </button>
             </>
           )}
@@ -372,7 +372,7 @@ function ModalCamera({ onConfirmar, onCancelar }) {
           )}
           {modo === "preview" && (
             <>
-              <button onClick={refazer} className="btn" style={{ flex: 1 }}>🔄 Refazer</button>
+              <button onClick={refazer} className="btn" style={{ flex: 1 }}><span className="emo">🔄</span> Refazer</button>
               <button onClick={() => onConfirmar(fotoCapturada)} className="btn btn-success" style={{ flex: 2, fontWeight: 700 }}>
                 ✓ Usar foto
               </button>
@@ -678,7 +678,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
             padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "#7A5400", fontWeight: 600,
             display: "flex", alignItems: "center", gap: 8,
           }}>
-            ⏳ Sistema sendo configurado — aguarde ~2 minutos e recarregue a página.
+            <span className="emo">⏳</span> Sistema sendo configurado — aguarde ~2 minutos e recarregue a página.
           </div>
         )}
 
@@ -717,7 +717,7 @@ function RegistroPonto({ userProfile, currentUser, obras, manutencoes, emergenci
               letterSpacing: "-.01em",
             }}
           >
-            🍽️ Saída para Almoço
+            <span className="emo">🍽️</span> Saída para Almoço
           </button>
         )}
 
@@ -1361,17 +1361,17 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
               disabled={linhas.length === 0 || !filtroFuncionario}
               title={!filtroFuncionario ? "Selecione um funcionário no filtro" : "PDF por funcionário"}
               style={{ background: "var(--afine-gray, #555)", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: linhas.length === 0 || !filtroFuncionario ? "not-allowed" : "pointer", opacity: linhas.length === 0 || !filtroFuncionario ? 0.5 : 1 }}
-            >📄 PDF Individual</button>
+            ><span className="emo">📄</span> PDF Individual</button>
             <button
               onClick={handlePDFGeral}
               disabled={linhas.length === 0}
               style={{ background: "#1A1A1A", color: "#F5C800", border: "none", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: linhas.length === 0 ? "not-allowed" : "pointer", opacity: linhas.length === 0 ? 0.5 : 1 }}
-            >📋 PDF Geral</button>
+            ><span className="emo">📋</span> PDF Geral</button>
             <button
               onClick={handleExcelDetalhado}
               disabled={linhas.length === 0}
               style={{ background: "#217346", color: "#fff", border: "none", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: linhas.length === 0 ? "not-allowed" : "pointer", opacity: linhas.length === 0 ? 0.5 : 1 }}
-            >📊 Excel Detalhado</button>
+            ><span className="emo">📊</span> Excel Detalhado</button>
             <BtnExcel onClick={handleExportar} disabled={linhas.length === 0} />
           </div>
         </div>
@@ -1391,7 +1391,7 @@ function RelatorioGestor({ obras, manutencoes, userProfile, currentUser }) {
                   <th>Vínculo</th>
                   <th>Data</th>
                   <th>↗ Entrada</th>
-                  <th>🍽️ Almoço</th>
+                  <th><span className="emo">🍽️</span> Almoço</th>
                   <th>↗ Retorno</th>
                   <th>↙ Saída</th>
                   <th>Total</th>
@@ -1528,7 +1528,7 @@ export default function PontoEletronico() {
 
       <div className="panel-header">
         <div>
-          <div className="panel-title">⏱️ Ponto Eletrônico</div>
+          <div className="panel-title"><span className="emo">⏱️</span> Ponto Eletrônico</div>
           <div style={{ fontSize: 12, color: "var(--afine-gray)" }}>Registro de presença em campo</div>
         </div>
       </div>
@@ -1557,13 +1557,13 @@ export default function PontoEletronico() {
                 className={`tab${abaAtiva === "registrar" ? " active" : ""}`}
                 onClick={() => setAbaAtiva("registrar")}
               >
-                ⏱️ Registrar Ponto
+                <span className="emo">⏱️</span> Registrar Ponto
               </button>
               <button
                 className={`tab${abaAtiva === "relatorio" ? " active" : ""}`}
                 onClick={() => setAbaAtiva("relatorio")}
               >
-                📊 Relatório
+                <span className="emo">📊</span> Relatório
               </button>
             </div>
 

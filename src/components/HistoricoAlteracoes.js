@@ -49,7 +49,7 @@ export default function HistoricoAlteracoes({ colecao, docId, maxEntradas = 20 }
         onClick={() => setAberto(a => !a)}
         style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}
       >
-        🕑 {aberto ? "Fechar histórico" : "Ver histórico de alterações"}
+        <span className="emo">🕑</span> {aberto ? "Fechar histórico" : "Ver histórico de alterações"}
       </button>
 
       {aberto && (

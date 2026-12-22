@@ -89,7 +89,7 @@ export default function OCRViewer({ titulo = "Ler documento com OCR", onResultad
       }}>
         {/* Header */}
         <div style={{ padding: "20px 24px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}>🔍 {titulo}</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-.01em" }}><span className="emo">🔍</span> {titulo}</h2>
           <button className="btn-close" onClick={onFechar}>✕</button>
         </div>
         <div style={{ height: 3, background: "var(--afine-yellow)", borderRadius: "var(--r-full)", margin: "12px 24px 0" }} />
@@ -143,7 +143,7 @@ export default function OCRViewer({ titulo = "Ler documento com OCR", onResultad
           {/* Botão de executar OCR */}
           {arquivo && !processando && !texto && (
             <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center", marginBottom: 14 }} onClick={executarOCR}>
-              🔍 Extrair texto
+              <span className="emo">🔍</span> Extrair texto
             </button>
           )}
 
@@ -151,7 +151,7 @@ export default function OCRViewer({ titulo = "Ler documento com OCR", onResultad
           {processando && (
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontSize: 12, color: "var(--afine-gray)", marginBottom: 6, display: "flex", justifyContent: "space-between" }}>
-                <span>⏳ Processando imagem com OCR...</span>
+                <span><span className="emo">⏳</span> Processando imagem com OCR...</span>
                 <span>{progresso}%</span>
               </div>
               <div className="progress-bar">
@@ -183,7 +183,7 @@ export default function OCRViewer({ titulo = "Ler documento com OCR", onResultad
                   )}
                 </label>
                 <button className="btn btn-sm" onClick={executarOCR} disabled={processando}>
-                  🔄 Refazer OCR
+                  <span className="emo">🔄</span> Refazer OCR
                 </button>
               </div>
               <textarea

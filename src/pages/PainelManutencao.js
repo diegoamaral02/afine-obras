@@ -30,7 +30,7 @@ const PRIORIDADE_COR = {
 // ── Componentes base ──────────────────────────────────────────────────────────
 function KPICard({ label, valor, sub, cor = "#1A1A1A", icon, onClick }) {
   return (
-    <div
+    <div className="kpi-proprio"
       onClick={onClick}
       style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 12, padding: "14px 16px",
         position: "relative", overflow: "hidden", cursor: onClick ? "pointer" : "default", transition: "box-shadow .15s" }}
@@ -182,7 +182,7 @@ function ComparativoManuts({ manuts }) {
     <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>📐 Comparativo por grupo</div>
+          <div style={{ fontWeight: 700, fontSize: 15 }}><span className="emo">📐</span> Comparativo por grupo</div>
           <div style={{ fontSize: 11, color: "#7A7A7A" }}>Agrupe manutenções por cliente, cidade ou agência</div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -436,7 +436,7 @@ export default function PainelManutencao() {
 
       {/* Distribuição por status */}
       <div className="card" style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}>📊 Distribuição por status</div>
+        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📊</span> Distribuição por status</div>
         <StatusBar manuts={manuts} />
       </div>
 
@@ -445,13 +445,13 @@ export default function PainelManutencao() {
 
         {/* Por prioridade */}
         <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}>🚦 Ativas por prioridade</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">🚦</span> Ativas por prioridade</div>
           <MiniBarChart dados={stats.porPrioridade} cor="#1A6B8A" altura={90} />
         </div>
 
         {/* Volume mensal */}
         <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}>📅 Volume mensal (6 meses)</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📅</span> Volume mensal (6 meses)</div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 90 }}>
             {stats.porMes.map((m, i) => {
               const max = Math.max(...stats.porMes.map(x => Math.max(x.abertas, x.conc)), 1);
@@ -474,7 +474,7 @@ export default function PainelManutencao() {
 
         {/* Próximas a vencer */}
         <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}>📋 Próximas manutenções</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}><span className="emo">📋</span> Próximas manutenções</div>
           {stats.ativas
             .filter(m => m.dataPrevista)
             .sort((a, b) => (a.dataPrevista||"").localeCompare(b.dataPrevista||""))
@@ -505,7 +505,7 @@ export default function PainelManutencao() {
 
         {/* Recentes concluídas */}
         <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}>✅ Recém concluídas</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}><span className="emo">✅</span> Recém concluídas</div>
           {stats.concluidas
             .sort((a, b) => (b.dataConclusao || "").localeCompare(a.dataConclusao || ""))
             .slice(0, 6)
@@ -534,7 +534,7 @@ export default function PainelManutencao() {
       {/* Alertas atrasadas detalhado */}
       {stats.atrasadas.length > 0 && (
         <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>🔧 Manutenções com desvio de prazo</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🔧</span> Manutenções com desvio de prazo</div>
           {stats.atrasadas.map(m => (
             <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
               <div>

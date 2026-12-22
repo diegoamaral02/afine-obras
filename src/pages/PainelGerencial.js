@@ -51,7 +51,7 @@ function Gauge({ pct = 0, cor = "#F5C800", label = "" }) {
 function KPICard({ label, valor, sub, cor = "#1A1A1A", icon, trend, onClick }) {
   const trendPos = trend > 0;
   return (
-    <div
+    <div className="kpi-proprio"
       onClick={onClick}
       style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 12, padding: "14px 16px", position: "relative", overflow: "hidden", cursor: onClick ? "pointer" : "default", transition: "box-shadow .15s" }}
       onMouseEnter={e => { if (onClick) e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,.1)"; }}
@@ -169,7 +169,7 @@ function ComparativoObras({ obras, lancs }) {
     <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>📐 Comparativo multi-obra</div>
+          <div style={{ fontWeight: 700, fontSize: 15 }}><span className="emo">📐</span> Comparativo multi-obra</div>
           <div style={{ fontSize: 11, color: "#7A7A7A" }}>Selecione obras para comparar lado a lado</div>
         </div>
         <select value={periodo} onChange={e => setPeriodo(e.target.value)}
@@ -467,7 +467,7 @@ export default function PainelGerencial() {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>🏗️ Avanço físico por obra</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">🏗️</span> Avanço físico por obra</div>
             <div style={{ fontSize: 11, color: "#7A7A7A" }}>{obrasStats.ativas.length} em andamento</div>
           </div>
           <Gauge pct={obrasStats.progMedio} cor="#F5C800" label="Média" />
@@ -495,7 +495,7 @@ export default function PainelGerencial() {
     fluxo: (
       <div className="card">
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>💰 Fluxo de caixa projetado</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">💰</span> Fluxo de caixa projetado</div>
           <div style={{ fontSize: 11, color: "#7A7A7A" }}>Próximos 6 meses</div>
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 100 }}>
@@ -520,7 +520,7 @@ export default function PainelGerencial() {
     compras: (
       <div className="card">
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>🛒 Compras por estágio</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">🛒</span> Compras por estágio</div>
           <div style={{ fontSize: 11, color: "#7A7A7A" }}>{comprasStats.abertas} aguardando · {fmt(comprasStats.comprometido)} comprometido</div>
         </div>
         <MiniBarChart dados={comprasStats.porEtapa} cor="#C9A200" altura={90} />
@@ -529,7 +529,7 @@ export default function PainelGerencial() {
     ),
     saude: (
       <div className="card">
-        <div style={{ marginBottom: 14 }}><div style={{ fontWeight: 600, fontSize: 14 }}>📊 Saúde financeira</div></div>
+        <div style={{ marginBottom: 14 }}><div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">📊</span> Saúde financeira</div></div>
         <div style={{ display: "flex", gap: 16, justifyContent: "center", marginBottom: 12 }}>
           <Gauge pct={kpis.totalRec > 0 && (kpis.totalRec + kpis.totalPag) > 0 ? Math.min(100, Math.round(kpis.totalRec / (kpis.totalRec + kpis.totalPag) * 100)) : 0} cor="var(--verde)" label="Receber" />
           <Gauge pct={kpis.totalPag > 0 && (kpis.totalRec + kpis.totalPag) > 0 ? Math.min(100, Math.round(kpis.totalPag / (kpis.totalRec + kpis.totalPag) * 100)) : 0} cor="var(--vermelho)" label="Pagar" />
@@ -614,7 +614,7 @@ export default function PainelGerencial() {
       {/* Alertas — Obras atrasadas */}
       {obrasStats.atrasadas.length > 0 && (
         <div className="card" style={{ borderLeft: "4px solid var(--vermelho)", marginBottom: 16 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>🚨 Obras com desvio de prazo</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🚨</span> Obras com desvio de prazo</div>
           {obrasStats.atrasadas.map(o => {
             const atrasada = o.termino < hoje;
             return (
@@ -641,7 +641,7 @@ export default function PainelGerencial() {
       {/* Alertas — Manutenções atrasadas */}
       {manutsStats.atrasadas.length > 0 && (
         <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>🔧 Manutenções com desvio de prazo</div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🔧</span> Manutenções com desvio de prazo</div>
           {manutsStats.atrasadas.map(m => {
             const atrasada = m.dataPrevista < hoje;
             return (

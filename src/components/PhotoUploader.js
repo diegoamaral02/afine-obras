@@ -137,7 +137,7 @@ function Lightbox({ fotos, startIdx, onClose }) {
           {foto.gps && (
             <button onClick={()=>window.open(`https://www.google.com/maps?q=${foto.gps.lat},${foto.gps.lng}`,"_blank")}
               style={{background:"rgba(255,255,255,0.15)",border:"none",borderRadius:8,padding:"6px 12px",color:"#F5C800",cursor:"pointer",fontSize:12,fontWeight:600}}>
-              📍 GPS
+              <span className="emo">📍</span> GPS
             </button>
           )}
           <button onClick={baixar}
@@ -406,7 +406,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
             fontSize:11, fontWeight:700, color:"#555", textTransform:"capitalize",
           }}>
             <span style={{ flex:1, height:1, background:"#ddd" }} />
-            📅 {dia} · {grupos[dia].length} foto{grupos[dia].length !== 1 ? "s" : ""}
+            <span className="emo">📅</span> {dia} · {grupos[dia].length} foto{grupos[dia].length !== 1 ? "s" : ""}
             <button
               onClick={() => baixarGrupoEmZip(dia, grupos[dia])}
               disabled={baixandoDia === dia}
@@ -441,7 +441,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
         <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
         <p style={{ fontSize:11, color:"#7A7A7A", marginTop:6 }}>
-          📍 GPS capturado automaticamente · Clique na foto para descrever · Toque em 📍 para ver no mapa
+          <span className="emo">📍</span> GPS capturado automaticamente · Clique na foto para descrever · Toque em 📍 para ver no mapa
         </p>
       </>}
 

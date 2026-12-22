@@ -337,12 +337,12 @@ export default function Diario({ obraAtual }) {
           {/* Equipe */}
           {r.equipePresente?.length>0 && (
             <div style={{fontSize:12,marginBottom:6}}>
-              <strong>👷 Equipe:</strong> {r.equipePresente.join(", ")}
+              <strong><span className="emo">👷</span> Equipe:</strong> {r.equipePresente.join(", ")}
             </div>
           )}
 
           {/* Materiais */}
-          {r.materiais && <div style={{fontSize:12,marginBottom:6}}><strong>📦 Materiais:</strong> {r.materiais}</div>}
+          {r.materiais && <div style={{fontSize:12,marginBottom:6}}><strong><span className="emo">📦</span> Materiais:</strong> {r.materiais}</div>}
 
           {/* Ocorrências */}
           {(r.ocorrencias?.length>0||r.ocorrenciaExtra) && (

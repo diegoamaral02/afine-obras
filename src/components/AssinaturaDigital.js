@@ -152,7 +152,7 @@ export default function AssinaturaDigital({ label, assinatura, onChange, requere
           <img src={assinatura} alt="Assinatura" style={{ maxWidth: "100%", maxHeight: 80, border: "1px solid #ddd", borderRadius: 4, background: "#fff" }} />
           {requererLocalizacao && geo && (
             <div style={{ marginTop: 8, fontSize: 11, color: "var(--verde)", display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-              📍 Localização confirmada (precisão ~{geo.precisao}m) · {new Date(geo.capturadoEm).toLocaleString("pt-BR")}
+              <span className="emo">📍</span> Localização confirmada (precisão ~{geo.precisao}m) · {new Date(geo.capturadoEm).toLocaleString("pt-BR")}
               <a href={`https://www.google.com/maps?q=${geo.lat},${geo.lng}`} target="_blank" rel="noreferrer" style={{ color: "#185FA5" }}>ver no mapa</a>
             </div>
           )}
@@ -164,7 +164,7 @@ export default function AssinaturaDigital({ label, assinatura, onChange, requere
           </div>
           {requererLocalizacao && (
             <div className="alert alert-info" style={{ fontSize: 11, marginBottom: 8 }}>
-              📍 Esta assinatura exige confirmação de localização do dispositivo, para autenticar a identidade do responsável.
+              <span className="emo">📍</span> Esta assinatura exige confirmação de localização do dispositivo, para autenticar a identidade do responsável.
             </div>
           )}
           <div style={{ position: "relative", border: "2px dashed #ccc", borderRadius: 8, background: "#fafafa" }}>

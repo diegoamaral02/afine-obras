@@ -424,7 +424,7 @@ function ModalBuscaFornecedor({ fornecedores, demandaSelecionada, onSelect, onCl
         <div style={{padding:"14px 16px 10px",borderBottom:"1px solid var(--borda)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div>
             <div style={{fontWeight:700,fontSize:14}}>Selecionar fornecedor</div>
-            {endObra && <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>📍 Obra: {endObra}</div>}
+            {endObra && <div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}><span className="emo">📍</span> Obra: {endObra}</div>}
           </div>
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#7A7A7A"}}>✕</button>
         </div>
@@ -463,11 +463,11 @@ function ModalBuscaFornecedor({ fornecedores, demandaSelecionada, onSelect, onCl
                 <div>
                   <div style={{fontWeight:600,fontSize:13}}>{f.razaoSocial||f.nomeFantasia}</div>
                   {f.categoria&&<span style={{fontSize:10,background:"var(--bg-hover,#f0f0f0)",borderRadius:4,padding:"1px 5px",marginRight:4}}>{f.categoria}</span>}
-                  {endForn&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}>📍 {endForn}
+                  {endForn&&<div style={{fontSize:11,color:"#7A7A7A",marginTop:2}}><span className="emo">📍</span> {endForn}
                     {mapsUrl&&<a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsUrl)}`} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{marginLeft:6,color:"var(--afine-yellow-dk)",fontSize:10,fontWeight:600}}>Maps</a>}
                   </div>}
                 </div>
-                {proximo&&<span style={{fontSize:10,color:"#2D6A1F",fontWeight:700,background:"rgba(45,106,31,.1)",borderRadius:4,padding:"2px 6px",whiteSpace:"nowrap",marginLeft:8}}>✅ {proximo}</span>}
+                {proximo&&<span style={{fontSize:10,color:"#2D6A1F",fontWeight:700,background:"rgba(45,106,31,.1)",borderRadius:4,padding:"2px 6px",whiteSpace:"nowrap",marginLeft:8}}><span className="emo">✅</span> {proximo}</span>}
               </div>
             );
           })}
@@ -621,8 +621,8 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
         {cotsV.length>0&&(
           <div style={{border:"2px solid #185FA5",borderRadius:10,overflow:"hidden",marginBottom:16}}>
             <div style={{background:"#185FA5",padding:"7px 14px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-              <span style={{color:"#fff",fontWeight:700,fontSize:13}}>📊 Concorrência deste grupo</span>
-              {cotsV.length<3?<span style={{background:"#C9A200",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}>⚠️ {cotsV.length}/3</span>:<span style={{background:"#2D6A1F",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}>✅ {cotsV.length} cotações</span>}
+              <span style={{color:"#fff",fontWeight:700,fontSize:13}}><span className="emo">📊</span> Concorrência deste grupo</span>
+              {cotsV.length<3?<span style={{background:"#C9A200",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}>⚠️ {cotsV.length}/3</span>:<span style={{background:"#2D6A1F",color:"#fff",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:700}}><span className="emo">✅</span> {cotsV.length} cotações</span>}
             </div>
             {temPorItem&&itensIdx.length>0?(
               <div style={{overflowX:"auto"}}>
@@ -659,7 +659,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
                         const best=tot>0&&tot===totalMin;
                         return <td key={ci} style={{padding:"6px 10px",border:"1px solid #d0d8f0",textAlign:"center",background:best?"#ecfdf5":"",color:best?"#2D6A1F":"#185FA5"}}>
                           {tot>0?<>{fmtBRL(tot)}{fr>0&&<span style={{fontSize:10,display:"block",color:"#888"}}>prod: {fmtBRL(v)} + frete: {fmtBRL(fr)}</span>}</>:"—"}
-                          {best&&<span style={{fontSize:10,display:"block",color:"#2D6A1F"}}>✅ mais barato</span>}
+                          {best&&<span style={{fontSize:10,display:"block",color:"#2D6A1F"}}><span className="emo">✅</span> mais barato</span>}
                         </td>;
                       })}
                     </tr>
@@ -678,7 +678,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
                     <div style={{fontSize:11,fontWeight:700,color:"#185FA5",marginBottom:4,wordBreak:"break-word"}}>{nomeForn(c)}</div>
                     <div style={{fontSize:16,fontWeight:700,color:best?"#2D6A1F":"#333"}}>{tot>0?fmtBRL(tot):"Sem valor"}</div>
                     {fr>0&&<div style={{fontSize:10,color:"#777",marginTop:1}}>prod: {fmtBRL(v)} + frete: {fmtBRL(fr)}</div>}
-                    {best&&<div style={{fontSize:10,color:"#2D6A1F",marginTop:2}}>✅ Mais barato</div>}
+                    {best&&<div style={{fontSize:10,color:"#2D6A1F",marginTop:2}}><span className="emo">✅</span> Mais barato</div>}
                   </div>
                 );})}
               </div>
@@ -690,16 +690,16 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
               return(
               <div style={{padding:"10px 14px",borderTop:"1px solid #d0d8f0",background:"#f8faff",display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
                 <div style={{flex:"1 1 140px",textAlign:"center"}}>
-                  <div style={{fontSize:11,color:"#7A7A7A"}}>🏪 Centralizada</div>
+                  <div style={{fontSize:11,color:"#7A7A7A"}}><span className="emo">🏪</span> Centralizada</div>
                   <div style={{fontSize:15,fontWeight:700,color:!distMelhor?"#2D6A1F":"#185FA5"}}>{fmtBRL(totalMin)}</div>
                   <div style={{fontSize:10,color:"#7A7A7A"}}>{nomeForn(cotsV[idxMin])}</div>
-                  {!distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}>✅ mais vantajoso</div>}
+                  {!distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}><span className="emo">✅</span> mais vantajoso</div>}
                 </div>
                 <div style={{flex:"1 1 160px",textAlign:"center"}}>
                   <div style={{fontSize:11,color:"#7A7A7A"}}>🏪🏪 Distribuída ({fornUsadosDist.size} forn.)</div>
                   <div style={{fontSize:15,fontWeight:700,color:distMelhor?"#2D6A1F":"#333"}}>{fmtBRL(totalDist)}</div>
                   <div style={{fontSize:10,color:"#7A7A7A"}}>itens: {fmtBRL(totalDistItens)}{freteDist>0&&` + frete: ${fmtBRL(freteDist)}`}</div>
-                  {distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}>✅ mais vantajoso</div>}
+                  {distMelhor&&<div style={{fontSize:10,color:"#2D6A1F",fontWeight:600}}><span className="emo">✅</span> mais vantajoso</div>}
                 </div>
                 <div style={{flex:"1 1 120px",background:distMelhor?"#ecfdf5":"#f0f4ff",border:`1px solid ${distMelhor?"#a7f3d0":"#c3d0f0"}`,borderRadius:8,padding:"8px",textAlign:"center"}}>
                   <div style={{fontSize:12,fontWeight:700,color:distMelhor?"#2D6A1F":"#185FA5"}}>
@@ -1096,7 +1096,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             {/* PDF */}
             {!isNova && (
               <button className="btn btn-sm" onClick={()=>gerarPDFCompra({...compra,...buildPayload(null)})} title="Gerar PDF">
-                📄 PDF
+                <span className="emo">📄</span> PDF
               </button>
             )}
             {/* Recusar / Revisar */}
@@ -1104,7 +1104,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
               <>
                 <button className="btn btn-sm" onClick={()=>setModalRecusa("revisao")}
                   style={{background:"var(--afine-yellow-lt)",borderColor:"var(--afine-yellow-dk)",color:"var(--afine-yellow-dk)"}}>
-                  🔄 Revisão
+                  <span className="emo">🔄</span> Revisão
                 </button>
                 <button className="btn btn-sm" onClick={()=>setModalRecusa("recusa")}
                   style={{background:"var(--vermelho-lt)",borderColor:"rgba(184,50,50,.3)",color:"var(--vermelho)"}}>
@@ -1222,7 +1222,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             {!editandoVinculo ? (
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div style={{fontSize:12,color:"#7A7A7A"}}>Vinculado a: <strong>{compra.demandaNome||compra.demandaTipo||"–"}</strong></div>
-                <button className="btn btn-sm" onClick={()=>setEditandoVinculo(true)}>🔧 Corrigir vínculo</button>
+                <button className="btn btn-sm" onClick={()=>setEditandoVinculo(true)}><span className="emo">🔧</span> Corrigir vínculo</button>
               </div>
             ) : (
               <div style={{display:"flex",flexDirection:"column",gap:8}}>
@@ -1290,8 +1290,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                   {SearchDemanda}
                   {endDemanda && (
                     <div style={{marginTop:4,fontSize:11,color:"#7A7A7A",display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
-                      📍 {endDemanda}
-                      {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{color:"var(--afine-yellow-dk)",fontWeight:600,fontSize:11}}>🗺️ Ver no Maps</a>}
+                      <span className="emo">📍</span> {endDemanda}
+                      {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{color:"var(--afine-yellow-dk)",fontWeight:600,fontSize:11}}><span className="emo">🗺️</span> Ver no Maps</a>}
                     </div>
                   )}
                 </div>
@@ -1321,7 +1321,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 fontSize:13,fontWeight:600,width:"100%",
               }}
             >
-              📄 Importar NF-e (XML) — preenche itens automaticamente
+              <span className="emo">📄</span> Importar NF-e (XML) — preenche itens automaticamente
             </button>
 
             {/* Botão catálogo de itens */}
@@ -1336,7 +1336,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 fontSize:13,fontWeight:600,width:"100%",
               }}
             >
-              📦 Selecionar do Catálogo por Tipo de Serviço
+              <span className="emo">📦</span> Selecionar do Catálogo por Tipo de Serviço
             </button>
 
             {/* Modal catálogo */}
@@ -1389,8 +1389,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
               <div style={{background:"rgba(26,107,138,.06)",border:"1px solid rgba(26,107,138,.2)",borderRadius:8,padding:"8px 12px",fontSize:12,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6,marginBottom:4}}>
                 <div>📍 <strong>Local da {demandaTipo==="obra"?"obra":demandaTipo==="emergencial"?"emergencial":"manutenção"}:</strong> {endDemanda}</div>
                 <div style={{display:"flex",gap:8,alignItems:"center"}}>
-                  {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}>🗺️ Ver no Maps</a>}
-                  <button type="button" onClick={()=>abrirMapaFornecedores(fornecedores,endDemanda)} style={{background:"none",border:"1px solid #185FA5",borderRadius:4,cursor:"pointer",fontSize:11,color:"#185FA5",fontWeight:600,padding:"2px 8px"}}>📌 Fornecedores no mapa</button>
+                  {mapsDemanda && <a href={mapsDemanda} target="_blank" rel="noopener noreferrer" style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}><span className="emo">🗺️</span> Ver no Maps</a>}
+                  <button type="button" onClick={()=>abrirMapaFornecedores(fornecedores,endDemanda)} style={{background:"none",border:"1px solid #185FA5",borderRadius:4,cursor:"pointer",fontSize:11,color:"#185FA5",fontWeight:600,padding:"2px 8px"}}><span className="emo">📌</span> Fornecedores no mapa</button>
                 </div>
               </div>
             )}
@@ -1475,7 +1475,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             {(compra.grupos||[]).length>0 && (
               <div style={{border:"2px solid #185FA5",borderRadius:10,overflow:"hidden",marginBottom:12}}>
                 <div style={{background:"#185FA5",padding:"7px 14px",display:"flex",alignItems:"center",gap:8}}>
-                  <span style={{color:"#fff",fontWeight:700,fontSize:13}}>📊 Quadro de Concorrência</span>
+                  <span style={{color:"#fff",fontWeight:700,fontSize:13}}><span className="emo">📊</span> Quadro de Concorrência</span>
                 </div>
                 {(compra.grupos||[]).map((g,gi)=>{
                   const cotsV=(g.cotacoes||[]).filter(c=>c.fornecedorId||c.fornecedorNome);
@@ -1492,7 +1492,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                           <div key={ci} style={{flex:"1 1 120px",border:`2px solid ${best?"#2D6A1F":"#e0e0e0"}`,borderRadius:8,padding:"6px 10px",background:best?"#ecfdf5":"#fafafa",textAlign:"center"}}>
                             <div style={{fontSize:11,fontWeight:700,color:"#185FA5",wordBreak:"break-word"}}>{nF(c)}</div>
                             <div style={{fontSize:15,fontWeight:700,color:best?"#2D6A1F":"#333"}}>{v>0?fmtBRL(v):"—"}</div>
-                            {best&&<div style={{fontSize:10,color:"#2D6A1F"}}>✅ Mais barato</div>}
+                            {best&&<div style={{fontSize:10,color:"#2D6A1F"}}><span className="emo">✅</span> Mais barato</div>}
                             {c.prazoEntrega&&<div style={{fontSize:10,color:"#7A7A7A"}}>Prazo: {new Date(c.prazoEntrega+"T12:00").toLocaleDateString("pt-BR")}</div>}
                           </div>
                         );})}
@@ -1506,7 +1506,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             {/* Decisão de compra */}
             {canAprovar && (
               <div style={{marginBottom:14,border:"1px solid #d0d8f0",borderRadius:10,overflow:"hidden"}}>
-                <div style={{background:"#f0f4ff",padding:"8px 14px",fontWeight:700,fontSize:12,color:"#185FA5"}}>💡 Decisão de compra</div>
+                <div style={{background:"#f0f4ff",padding:"8px 14px",fontWeight:700,fontSize:12,color:"#185FA5"}}><span className="emo">💡</span> Decisão de compra</div>
                 <div style={{padding:"10px 14px",display:"flex",gap:10,flexWrap:"wrap"}}>
                   {[
                     {val:"centralizada", label:"🏪 Centralizada", desc:"Um único fornecedor para todos os itens"},
@@ -1524,13 +1524,13 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             )}
             {compra.decisaoCompra&&!canAprovar&&(
               <div style={{background:"#f0f4ff",border:"1px solid #d0d8f0",borderRadius:8,padding:"8px 12px",marginBottom:10,fontSize:12}}>
-                💡 Decisão: <strong style={{color:"#185FA5"}}>{compra.decisaoCompra==="centralizada"?"🏪 Compra centralizada":compra.decisaoCompra==="distribuida"?"🏪🏪 Compra distribuída":"✏️ Personalizada"}</strong>
+                <span className="emo">💡</span> Decisão: <strong style={{color:"#185FA5"}}>{compra.decisaoCompra==="centralizada"?"🏪 Compra centralizada":compra.decisaoCompra==="distribuida"?"🏪🏪 Compra distribuída":"✏️ Personalizada"}</strong>
               </div>
             )}
 
             {!canAprovar && (
               <div className="alert alert-warning" style={{fontSize:12}}>
-                🔒 {demandaTipo==="obra"?"Apenas ADM pode gerar OC para obras.":"Você não tem permissão para gerar a OC."}
+                <span className="emo">🔒</span> {demandaTipo==="obra"?"Apenas ADM pode gerar OC para obras.":"Você não tem permissão para gerar a OC."}
               </div>
             )}
             <div className="alert alert-warning" style={{fontSize:12}}>
@@ -1565,7 +1565,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
             <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
             <ResumoCotacao valorCotado={compra.valorCotado} fornecedorNome={compra.fornecedorNome} prazoEntrega={compra.prazoEntrega} cotacoes={compra.cotacoes}/>
-            {compra.valorAprovado&&<div style={{background:"var(--verde-lt)",borderRadius:8,padding:10,fontSize:12}}>✅ Aprovado: <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>{compra.formaPagamento&&<> · {compra.formaPagamento}</>}</div>}
+            {compra.valorAprovado&&<div style={{background:"var(--verde-lt)",borderRadius:8,padding:10,fontSize:12}}><span className="emo">✅</span> Aprovado: <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>{compra.formaPagamento&&<> · {compra.formaPagamento}</>}</div>}
             <div style={{fontSize:11,fontWeight:700,color:"#7B4F00",textTransform:"uppercase",letterSpacing:".06em"}}>Ordem de Compra</div>
             <div className="form-grid">
               <div className="form-group"><label>Nº do pedido / OC</label><input value={numeroPedido} onChange={e=>setNumeroPedido(e.target.value)} placeholder="OC-2025-001"/></div>
@@ -1580,7 +1580,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
           <>
             <ResumoItens itens={compra.itens} demandaNome={compra.demandaNome}/>
             <InfoDataNecessaria dataEntrega={compra.dataEntrega}/>
-            {compra.numeroPedido&&<div style={{background:"var(--cinza-lt)",borderRadius:8,padding:10,fontSize:12}}>📋 {compra.numeroPedido}{compra.fornecedorNome&&<> · {compra.fornecedorNome}</>}{compra.prazoOC&&<> · Prazo: {fmtDate(compra.prazoOC)}</>}</div>}
+            {compra.numeroPedido&&<div style={{background:"var(--cinza-lt)",borderRadius:8,padding:10,fontSize:12}}><span className="emo">📋</span> {compra.numeroPedido}{compra.fornecedorNome&&<> · {compra.fornecedorNome}</>}{compra.prazoOC&&<> · Prazo: {fmtDate(compra.prazoOC)}</>}</div>}
             <div style={{fontSize:11,fontWeight:700,color:"#2D6A1F",textTransform:"uppercase",letterSpacing:".06em"}}>Conferência do recebimento</div>
             <div className="form-group">
               <label className="required">Resultado</label>
@@ -1615,8 +1615,8 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,background:"var(--cinza-lt)",borderRadius:8,padding:10,fontSize:12}}>
               {compra.fornecedorNome&&<span>🤝 <strong>{compra.fornecedorNome}</strong></span>}
               {compra.valorAprovado&&<span>✅ <strong style={{color:"var(--verde)"}}>R$ {Number(compra.valorAprovado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
-              {compra.numeroPedido&&<span>📋 OC: <strong>{compra.numeroPedido}</strong></span>}
-              {compra.dataRecebimento&&<span>📦 Recebido: <strong>{fmtDate(compra.dataRecebimento)}</strong></span>}
+              {compra.numeroPedido&&<span><span className="emo">📋</span> OC: <strong>{compra.numeroPedido}</strong></span>}
+              {compra.dataRecebimento&&<span><span className="emo">📦</span> Recebido: <strong>{fmtDate(compra.dataRecebimento)}</strong></span>}
             </div>
             {/* Importar NF-e na etapa de vinculação */}
             <button
@@ -1630,7 +1630,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
                 fontSize:13,fontWeight:600,width:"100%",
               }}
             >
-              📄 Importar NF-e (XML) — preenche número, data e valor
+              <span className="emo">📄</span> Importar NF-e (XML) — preenche número, data e valor
             </button>
             <div style={{fontSize:11,fontWeight:700,color:"#1A5A10",textTransform:"uppercase",letterSpacing:".06em"}}>Nota Fiscal</div>
             <div className="form-grid">
@@ -1657,10 +1657,10 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
             <div style={{fontSize:17,fontWeight:700,color:"var(--verde)",marginBottom:6}}>Compra concluída!</div>
             <div style={{fontSize:12,color:"#7A7A7A",marginBottom:16}}>Arquivada e disponível para consulta.</div>
             <div style={{background:"var(--cinza-lt)",borderRadius:10,padding:14,textAlign:"left",fontSize:12}}>
-              {compra.fornecedorNome&&<div style={{marginBottom:5}}>🤝 Fornecedor: <strong>{compra.fornecedorNome}</strong></div>}
-              {compra.valorNF&&<div style={{marginBottom:5}}>🧾 Valor NF: <strong>R$ {Number(compra.valorNF).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></div>}
-              {compra.numeroNF&&<div style={{marginBottom:5}}>📄 NF: <strong>{compra.numeroNF}</strong></div>}
-              {compra.dataRecebimento&&<div>📦 Recebido: <strong>{fmtDate(compra.dataRecebimento)}</strong></div>}
+              {compra.fornecedorNome&&<div style={{marginBottom:5}}><span className="emo">🤝</span> Fornecedor: <strong>{compra.fornecedorNome}</strong></div>}
+              {compra.valorNF&&<div style={{marginBottom:5}}><span className="emo">🧾</span> Valor NF: <strong>R$ {Number(compra.valorNF).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></div>}
+              {compra.numeroNF&&<div style={{marginBottom:5}}><span className="emo">📄</span> NF: <strong>{compra.numeroNF}</strong></div>}
+              {compra.dataRecebimento&&<div><span className="emo">📦</span> Recebido: <strong>{fmtDate(compra.dataRecebimento)}</strong></div>}
             </div>
           </div>
         )}
@@ -1728,8 +1728,8 @@ function ResumoCotacao({ valorCotado, fornecedorNome, prazoEntrega, cotacoes }) 
         <div key={i} style={{background:"rgba(24,95,165,.06)",border:"1px solid rgba(24,95,165,.2)",borderRadius:8,padding:10,fontSize:12,display:"flex",gap:16,flexWrap:"wrap"}}>
           {lista.length>1&&<span style={{fontWeight:700,color:"#185FA5",fontSize:11}}>Forn. {i+1}</span>}
           {c.fornecedorNome&&<span>🤝 <strong>{c.fornecedorNome}</strong></span>}
-          {c.valorCotado&&<span>💬 Cotado: <strong>R$ {Number(c.valorCotado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
-          {c.prazoEntrega&&<span>📅 {fmtDate(c.prazoEntrega)}</span>}
+          {c.valorCotado&&<span><span className="emo">💬</span> Cotado: <strong>R$ {Number(c.valorCotado).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong></span>}
+          {c.prazoEntrega&&<span><span className="emo">📅</span> {fmtDate(c.prazoEntrega)}</span>}
           {c.obs&&<span style={{color:"#7A7A7A",fontStyle:"italic"}}>{c.obs}</span>}
         </div>
       ))}
@@ -1816,7 +1816,7 @@ export default function Compras() {
       </div>
 
       {/* Barra de etapas */}
-      <div style={{display:"flex",gap:0,marginBottom:16,borderRadius:10,overflow:"hidden",border:"1px solid var(--border)"}}>
+      <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:10,overflow:"hidden",border:"1px solid var(--border)"}}>
         {[...ETAPAS_BARRA,{id:"EM REVISÃO",label:"Em revisão",icone:"🔄",cor:"#8A6000"},{id:"RECUSADA",label:"Recusada",icone:"❌",cor:"#B83232"}].map((e,i,arr)=>{
           const count=comprasVisiveis.filter(c=>c.status===e.id).length;
           const ativa=etapaAtiva===e.id;
@@ -1870,11 +1870,11 @@ export default function Compras() {
                     </div>
                     <div style={{display:"flex",gap:10,marginTop:5,flexWrap:"wrap",fontSize:12}}>
                       {c.urgencia&&c.urgencia!=="normal"&&<span className={`badge ${c.urgencia==="urgente"?"badge-red":c.urgencia==="alta"?"badge-amber":"badge-gray"}`} style={{fontSize:10}}>{c.urgencia}</span>}
-                      {c.valorCotado>0&&<span>💬 {fmt(c.valorCotado)}</span>}
-                      {c.valorAprovado>0&&<span style={{color:"var(--verde)"}}>✅ {fmt(c.valorAprovado)}</span>}
-                      {c.numeroPedido&&<span>📋 {c.numeroPedido}</span>}
+                      {c.valorCotado>0&&<span><span className="emo">💬</span> {fmt(c.valorCotado)}</span>}
+                      {c.valorAprovado>0&&<span style={{color:"var(--verde)"}}><span className="emo">✅</span> {fmt(c.valorAprovado)}</span>}
+                      {c.numeroPedido&&<span><span className="emo">📋</span> {c.numeroPedido}</span>}
                       {c.tipoReceb&&c.tipoReceb!=="conforme"&&<span className="badge badge-amber" style={{fontSize:10}}>⚠ {c.tipoReceb}</span>}
-                      {c.numeroNF&&<span>🧾 NF {c.numeroNF}</span>}
+                      {c.numeroNF&&<span><span className="emo">🧾</span> NF {c.numeroNF}</span>}
                       {c.motivoRecusa&&<span style={{color:"var(--vermelho)",fontSize:11}}>❌ {c.motivoRecusa.slice(0,40)}</span>}
                     </div>
                     {c.itens?.length>0&&<div style={{marginTop:4,fontSize:11,color:"#7A7A7A"}}>{c.itens.slice(0,3).map(it=>`${it.nome} (${it.qtd}${it.un})`).join(" · ")}{c.itens.length>3&&` +${c.itens.length-3}`}</div>}

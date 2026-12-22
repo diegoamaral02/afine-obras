@@ -77,7 +77,7 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
     return (
       <div>
         <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, padding: "14px 16px", marginBottom: 16, fontSize: 13 }}>
-          ✅ {gravadas} demanda(s) atualizadas com os dados das cotações.
+          <span className="emo">✅</span> {gravadas} demanda(s) atualizadas com os dados das cotações.
         </div>
         <button className="btn btn-primary" onClick={onSair}>+ Nova importação</button>
       </div>

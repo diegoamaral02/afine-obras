@@ -410,7 +410,7 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, emergenciais,
                     <img src={form.fotoKm} alt="painel km" style={{height:60,borderRadius:6,objectFit:"cover"}}/>
                     <button type="button" className="btn btn-sm" onClick={()=>set("fotoKm",null)}>✕ Remover</button>
                   </div>
-                : <button type="button" className="btn" onClick={()=>fotoKmRef.current.click()}>📸 Tirar foto do painel</button>
+                : <button type="button" className="btn" onClick={()=>fotoKmRef.current.click()}><span className="emo">📸</span> Tirar foto do painel</button>
               }
             </div>
           </div>
@@ -467,19 +467,19 @@ function DespesaModal({ despesa, funcionarios, obras, manutencoes, emergenciais,
 
           {processando && (
             <div style={{border:"1px solid var(--border)",borderRadius:8,padding:20,textAlign:"center",color:"#7A7A7A",fontSize:12}}>
-              ⏳ Processando imagem...
+              <span className="emo">⏳</span> Processando imagem...
             </div>
           )}
 
           {!processando && !form.comprovante && (
             <div style={{border:"2px dashed var(--border)",borderRadius:8,padding:20,textAlign:"center",background:"var(--cinza-lt)"}}>
               <div style={{fontSize:12,color:"#7A7A7A",marginBottom:12}}>
-                📎 Anexe a foto da nota fiscal ou comprovante de pagamento
+                <span className="emo">📎</span> Anexe a foto da nota fiscal ou comprovante de pagamento
               </div>
               <div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap"}}>
-                <button type="button" className="btn" onClick={()=>fotoRef.current.click()}>📸 Tirar foto</button>
-                <button type="button" className="btn" onClick={()=>arquivoRef.current.click()}>📁 Subir arquivo</button>
-                <button type="button" className="btn" onClick={()=>setOcrAberto(true)}>🔍 Ler com OCR</button>
+                <button type="button" className="btn" onClick={()=>fotoRef.current.click()}><span className="emo">📸</span> Tirar foto</button>
+                <button type="button" className="btn" onClick={()=>arquivoRef.current.click()}><span className="emo">📁</span> Subir arquivo</button>
+                <button type="button" className="btn" onClick={()=>setOcrAberto(true)}><span className="emo">🔍</span> Ler com OCR</button>
               </div>
               {!despesa?.id && (
                 <div style={{fontSize:11,color:"var(--vermelho)",marginTop:8}}>Obrigatório para registrar a despesa.</div>
@@ -639,7 +639,7 @@ export default function Despesas() {
             <button onClick={()=>setAnoFiltro(a=>Math.min(a+1,anoAtual))} disabled={anoFiltro>=anoAtual} style={{background:"none",border:"none",cursor:"pointer",padding:"0 4px",fontSize:16,color:anoFiltro>=anoAtual?"var(--cinza-med)":"var(--texto)",lineHeight:1}}>›</button>
           </div>
           <BtnExcel onClick={exportar} disabled={filtradas.length===0}/>
-          <button className="btn btn-sm" disabled={filtradas.length===0} onClick={()=>exportarDespesasParaPDF(filtradas)}>📄 PDF</button>
+          <button className="btn btn-sm" disabled={filtradas.length===0} onClick={()=>exportarDespesasParaPDF(filtradas)}><span className="emo">📄</span> PDF</button>
           <button className="btn btn-primary" onClick={()=>setModal({despesa:null})}>+ Nova despesa</button>
         </div>
       </div>
@@ -708,14 +708,14 @@ export default function Despesas() {
                   <td>{d.descricao}</td>
                   <td>{d.funcionarioNome||"–"}</td>
                   <td>
-                    {d.obraNome && <span className="badge badge-blue" style={{fontSize:10}}>🏗️ {d.obraNome}</span>}
-                    {d.manutencaoTitulo && <span className="badge badge-amber" style={{fontSize:10}}>🔧 {d.manutencaoTitulo}</span>}
+                    {d.obraNome && <span className="badge badge-blue" style={{fontSize:10}}><span className="emo">🏗️</span> {d.obraNome}</span>}
+                    {d.manutencaoTitulo && <span className="badge badge-amber" style={{fontSize:10}}><span className="emo">🔧</span> {d.manutencaoTitulo}</span>}
                     {!d.obraNome && !d.manutencaoTitulo && <span style={{color:"#B8B6AE",fontSize:12}}>Sem vínculo</span>}
                   </td>
                   <td>{d.metodoPagamento||"–"}{d.cartao&&<div style={{fontSize:10,color:"#7A7A7A"}}>{d.cartaoPessoal?"💳 pessoal: ":"💳 "}{d.cartao}</div>}</td>
                   <td>
                     {stReemb==="nao_precisa" && "Não"}
-                    {stReemb==="pendente" && <span style={{color:"var(--vermelho)",fontWeight:600}}>⏳ Pendente</span>}
+                    {stReemb==="pendente" && <span style={{color:"var(--vermelho)",fontWeight:600}}><span className="emo">⏳</span> Pendente</span>}
                     {stReemb==="reembolsado" && <span style={{color:"var(--verde)",fontWeight:600}}>✓ Reembolsado</span>}
                   </td>
                   {podeEditarDespesas && (
@@ -771,15 +771,15 @@ export default function Despesas() {
               </div>
               {(resumo.obraNome||resumo.manutencaoTitulo)&&(
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vínculo</label>
-                  {resumo.obraNome&&<span className="badge badge-blue" style={{fontSize:11}}>🏗️ {resumo.obraNome}</span>}
-                  {resumo.manutencaoTitulo&&<span className="badge badge-amber" style={{fontSize:11}}>🔧 {resumo.manutencaoTitulo}</span>}
+                  {resumo.obraNome&&<span className="badge badge-blue" style={{fontSize:11}}><span className="emo">🏗️</span> {resumo.obraNome}</span>}
+                  {resumo.manutencaoTitulo&&<span className="badge badge-amber" style={{fontSize:11}}><span className="emo">🔧</span> {resumo.manutencaoTitulo}</span>}
                 </div>
               )}
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Reembolso</label>
                   <div style={{fontSize:13}}>
                     {statusReembolsoDe(resumo)==="nao_precisa"&&"Não precisa"}
-                    {statusReembolsoDe(resumo)==="pendente"&&<span style={{color:"var(--vermelho)",fontWeight:600}}>⏳ Pendente</span>}
+                    {statusReembolsoDe(resumo)==="pendente"&&<span style={{color:"var(--vermelho)",fontWeight:600}}><span className="emo">⏳</span> Pendente</span>}
                     {statusReembolsoDe(resumo)==="reembolsado"&&<span style={{color:"var(--verde)",fontWeight:600}}>✓ Reembolsado</span>}
                   </div>
                 </div>
@@ -791,7 +791,7 @@ export default function Despesas() {
               </div>
               {resumo.comprovante&&(
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Comprovante</label>
-                  <button className="btn btn-sm" onClick={()=>setPreview(resumo.comprovante)} style={{fontSize:12}}>🧾 Ver comprovante</button>
+                  <button className="btn btn-sm" onClick={()=>setPreview(resumo.comprovante)} style={{fontSize:12}}><span className="emo">🧾</span> Ver comprovante</button>
                 </div>
               )}
             </div>
@@ -820,7 +820,7 @@ export default function Despesas() {
         <div onClick={()=>setPreview(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.7)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
           <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:12,padding:16,maxWidth:640,width:"100%",maxHeight:"90vh",overflow:"auto"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-              <span style={{fontWeight:700,fontSize:14}}>🧾 Comprovante</span>
+              <span style={{fontWeight:700,fontSize:14}}><span className="emo">🧾</span> Comprovante</span>
               <button className="btn btn-sm" onClick={()=>setPreview(null)}>✕ Fechar</button>
             </div>
             {preview.tipo==="imagem" ? (

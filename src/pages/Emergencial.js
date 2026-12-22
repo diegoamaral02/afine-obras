@@ -239,7 +239,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 
         {/* Agências — topo */}
         <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}>🏢 Cliente / Agências Atendidas</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}><span className="emo">🏢</span> Cliente / Agências Atendidas</div>
 
           {/* Tags selecionadas */}
           {form.agencias.length > 0 && (
@@ -365,7 +365,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 
         {/* Equipe Alocada */}
         <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>👷 Equipe Alocada</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}><span className="emo">👷</span> Equipe Alocada</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto" }}>
             {funcionarios.filter(f => ["campo","empreiteiro","terceiro"].includes(f.departamento || f.perfil || "")).map(f => {
               const fid = f.id || f.uid;
@@ -389,7 +389,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
 
         {/* Financeiro */}
         <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}>💰 Financeiro</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4A4A4A", marginBottom: 10 }}><span className="emo">💰</span> Financeiro</div>
           <div className="form-grid">
             <div className="form-group">
               <label>Gastos (R$) <span style={{fontSize:10,color:"#7A7A7A",fontWeight:400}}>— calculado pela aba Custos</span></label>
@@ -436,7 +436,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       {/* PASSO 2 — CUSTOS */}
       {passoReal === 2 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {!isEdicao && <div className="alert alert-info" style={{ fontSize: 13 }}>💡 Salve o emergencial primeiro para registrar custos.</div>}
+          {!isEdicao && <div className="alert alert-info" style={{ fontSize: 13 }}><span className="emo">💡</span> Salve o emergencial primeiro para registrar custos.</div>}
           {isEdicao && <>
             <CustosMaoDeObra
               demandaId={item.id} demandaTipo="emergencial"
@@ -556,14 +556,14 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
                     background:termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--cinza-lt)",
                     color:termoChavesModelo==="afine"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--border)"}`}}>
-                  📄 Formato AFINE
+                  <span className="emo">📄</span> Formato AFINE
                 </button>
                 <button type="button" onClick={()=>setTermoChavesModelo("bradesco")}
                   style={{flex:1,padding:"8px 4px",fontSize:12,borderRadius:7,cursor:"pointer",fontWeight:600,
                     background:termoChavesModelo==="bradesco"?"#cc0000":"var(--cinza-lt)",
                     color:termoChavesModelo==="bradesco"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="bradesco"?"#cc0000":"var(--border)"}`}}>
-                  🏦 Formato BRADESCO
+                  <span className="emo">🏦</span> Formato BRADESCO
                 </button>
               </div>
 
@@ -580,7 +580,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
                     endCidade: form.endCidade||"",
                     endUf: form.endUf||"",
                   });
-                }}>📥 Baixar Termo de Chaves (PDF)</button>
+                }}><span className="emo">📥</span> Baixar Termo de Chaves (PDF)</button>
               )}
             </>
           )}
@@ -693,7 +693,7 @@ export default function Emergencial() {
 
       <div className="panel-header">
         <div>
-          <div className="panel-title">🚨 Emergencial</div>
+          <div className="panel-title"><span className="emo">🚨</span> Emergencial</div>
           <div style={{ fontSize: 12, color: "#7A7A7A" }}>{items.length} demanda(s) cadastrada(s)</div>
         </div>
         {isGestor && <button className="btn btn-primary" onClick={() => setModal({ item: null })}>+ Nova demanda</button>}
@@ -878,7 +878,7 @@ export default function Emergencial() {
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${resumo.endereco}, ${resumo.endNumero||""} ${resumo.endCidade||""} ${resumo.endUf||""}`)}`}
                     target="_blank" rel="noreferrer"
                     style={{ fontSize: 12, color: "var(--afine-yellow-dk)", fontWeight: 600, textDecoration: "none" }}
-                  >🗺️ Abrir navegação</a>
+                  ><span className="emo">🗺️</span> Abrir navegação</a>
                 </div>
               )}
 
@@ -897,7 +897,7 @@ export default function Emergencial() {
               {/* Financeiro */}
               {!souCampo && (
                 <div style={{ background: "var(--cinza-lt)", borderRadius: 8, padding: 12 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}>💰 Financeiro</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#4A4A4A", marginBottom: 8 }}><span className="emo">💰</span> Financeiro</div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
                     <div>
                       <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 2 }}>Gastos</label>

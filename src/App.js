@@ -456,7 +456,7 @@ function AppShell() {
             {/* Indicador de conexão */}
             {!isOnline && (
               <div style={{display:"flex",alignItems:"center",gap:5,background:"var(--vermelho-lt)",border:"1px solid var(--vermelho)",borderRadius:8,padding:"4px 10px",fontSize:11,fontWeight:700,color:"var(--vermelho)"}}>
-                📵 Sem conexão
+                <span className="emo">📵</span> Sem conexão
               </div>
             )}
             {filaOffline.pendentes>0 && (
@@ -487,11 +487,13 @@ function AppShell() {
               style={{background:"none",border:"none",cursor:"pointer",fontSize:18,padding:"5px",lineHeight:1,borderRadius:8,transition:"background .15s"}}
               onMouseEnter={e=>e.currentTarget.style.background="var(--n-200)"}
               onMouseLeave={e=>e.currentTarget.style.background="none"}>
-              {darkMode?"☀️":"🌙"}
+              <span className="emoji-topo">{darkMode?"☀️":"🌙"}</span>
+              <svg className="icone-topo" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg>
             </button>
             <button onClick={()=>setShowNotifs(!showNotifs)}
               style={{position:"relative",background:"none",border:"none",cursor:"pointer",fontSize:20,padding:"4px",lineHeight:1}}>
-              🔔
+              <span className="emoji-topo">🔔</span>
+              <svg className="icone-topo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>
               {naoLidas>0&&(
                 <span style={{position:"absolute",top:-2,right:-2,background:"var(--vermelho)",color:"#fff",fontSize:9,fontWeight:700,
                   width:16,height:16,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center"}}>

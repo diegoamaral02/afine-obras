@@ -58,7 +58,7 @@ function deltaPct(atual, anterior) {
 function KPICard({ label, valor, sub, delta, cor = "#1A1A1A", icon }) {
   const pos = delta == null ? null : delta >= 0;
   return (
-    <div style={{
+    <div className="kpi-proprio" style={{
       background: "#fff", border: "1px solid #E2DFD8", borderRadius: 12,
       padding: "14px 16px", position: "relative", overflow: "hidden",
     }}>

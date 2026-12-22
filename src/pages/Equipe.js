@@ -34,7 +34,7 @@ function ColaboradorInfoModal({ colaborador, onClose }) {
         </div>
         {colaborador.tel&&(
           <a href={`https://wa.me/55${colaborador.tel.replace(/\D/g,"")}`} target="_blank" rel="noreferrer" className="btn btn-primary" style={{textAlign:"center"}}>
-            💬 Conversar no WhatsApp
+            <span className="emo">💬</span> Conversar no WhatsApp
           </a>
         )}
       </div>
@@ -219,7 +219,7 @@ function ColaboradorCard({ colaborador, alocacoes, historico = [], onVerInfo, on
         </div>
         {canEdit&&(
           <button className="btn btn-sm" onClick={onReatribuir} style={{fontSize:11,whiteSpace:"nowrap",flexShrink:0}}>
-            🔄 Realocar
+            <span className="emo">🔄</span> Realocar
           </button>
         )}
       </div>
@@ -499,7 +499,7 @@ export function Ocorrencias({ obraAtual }) {
               <button className="btn btn-sm btn-icon" onClick={()=>setModal({ocorr:o})}>✏️</button>
             </div>
           </div>
-          {o.acao&&<div style={{fontSize:12,color:"#4A4A4A",marginTop:4}}>✅ Ação: {o.acao}</div>}
+          {o.acao&&<div style={{fontSize:12,color:"#4A4A4A",marginTop:4}}><span className="emo">✅</span> Ação: {o.acao}</div>}
           {o.fotos?.length>0&&(
             <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
               {o.fotos.slice(0,4).map((f,i)=><img key={i} src={f.base64} alt="" style={{width:56,height:56,objectFit:"cover",borderRadius:4,border:"1px solid var(--border)"}}/>)}

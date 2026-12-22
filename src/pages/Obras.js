@@ -1,4 +1,5 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
+import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { collection, onSnapshot, doc, query, where, getDocs, limit, updateDoc } from "firebase/firestore";
@@ -523,19 +524,19 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
       <div style={{display:"flex",gap:4,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}>
         {ABAS.map((a,i)=>(
-          <button key={a} onClick={()=>setAba(a)} className="btn btn-sm"
+          <button key={a} onClick={()=>setAba(a)} className={`btn btn-sm aba-form${aba===a?" ativa":""}`}
             style={{background:aba===a?"var(--afine-yellow)":"",borderColor:aba===a?"var(--afine-yellow)":"",fontWeight:aba===a?700:400,color:aba===a?"var(--afine-black)":""}}>
-            {LABELS[a]}
+            {semEmoji(LABELS[a])}
           </button>
         ))}
         {obra?.id && (
           <div style={{marginLeft:"auto",display:"flex",gap:6}}>
             <button className="btn btn-sm" onClick={gerarRelatorio} title="Relatório consolidado em Excel (CSV)">
-              📊 Relatório
+              <span className="emo">📊</span> Relatório
             </button>
             <button className="btn btn-sm"
               onClick={()=>exportarObraParaPDF({...obra,...form,fotos,checklist,osDigital}, Object.fromEntries(funcionarios.map(f=>[f.id,f])))}>
-              📄 PDF
+              <span className="emo">📄</span> PDF
             </button>
           </div>
         )}
@@ -568,7 +569,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
               if (agencias.length===0) return null;
               return (
                 <div className="form-group">
-                  <label>🏢 Agência / Loja / Filial</label>
+                  <label><span className="emo">🏢</span> Agência / Loja / Filial</label>
                   <select value={form.agenciaId} onChange={e=>{
                     const id=e.target.value;
                     const a=agencias.find(x=>x.id===id);
@@ -594,7 +595,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                         const enc=encodeURIComponent(`${a.endereco}, ${a.numero||""} ${a.cidade||""} ${a.uf||""}`);
                         window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");
                       }} style={{fontSize:11,color:"#185FA5",background:"none",border:"none",cursor:"pointer",padding:0,marginTop:4}}>
-                        🗺️ {a.endereco}{a.numero?`, ${a.numero}`:""} — abrir navegação
+                        <span className="emo">🗺️</span> {a.endereco}{a.numero?`, ${a.numero}`:""} — abrir navegação
                       </button>
                     ) : null;
                   })()}
@@ -609,7 +610,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             </div>
             <div className="form-group"><label>Gerenciadora</label><input value={form.gerenciadora} onChange={e=>set("gerenciadora",e.target.value)}/></div>
             <div className="form-group">
-              <label>👤 Responsável técnico (Gestor)</label>
+              <label><span className="emo">👤</span> Responsável técnico (Gestor)</label>
               <select value={form.responsavelId} onChange={e=>handleFunc("responsavelNome","responsavelId",e)}
                 style={{background:form.responsavelNome?"rgba(24,95,165,.06)":""}}>
                 <option value="">Selecione o gestor responsável...</option>
@@ -638,7 +639,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
           {/* Equipe alocada na obra */}
           <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,border:"1px solid rgba(245,200,0,.3)"}}>
-            <div style={{fontSize:12,fontWeight:700,color:"var(--afine-yellow-dk)",marginBottom:8}}>👷 Equipe alocada nesta obra</div>
+            <div style={{fontSize:12,fontWeight:700,color:"var(--afine-yellow-dk)",marginBottom:8}}><span className="emo">👷</span> Equipe alocada nesta obra</div>
             <div style={{fontSize:11,color:"#8A6000",marginBottom:10}}>
               Selecione os colaboradores responsáveis por esta obra. Eles aparecerão vinculados a ela na aba Equipe.
             </div>
@@ -683,8 +684,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
           </div>
           {form.logradouro && form.numero && (
             <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:14,border:"1px solid rgba(245,200,0,.3)"}}>
-              <div style={{fontSize:13,marginBottom:10}}>📍 {form.logradouro}, {form.numero} — {form.bairro}, {form.cidade}/{form.uf}</div>
-              <button className="btn btn-primary" onClick={abrirNavegacao}>🗺️ Abrir no mapa / Navegar</button>
+              <div style={{fontSize:13,marginBottom:10}}><span className="emo">📍</span> {form.logradouro}, {form.numero} — {form.bairro}, {form.cidade}/{form.uf}</div>
+              <button className="btn btn-primary" onClick={abrirNavegacao}><span className="emo">🗺️</span> Abrir no mapa / Navegar</button>
             </div>
           )}
         </div>
@@ -707,7 +708,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
           </div>
           {form.valorOrcamento && (
             <div style={{background:"var(--afine-yellow-lt)",borderRadius:8,padding:12,fontSize:13}}>
-              💰 Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
+              <span className="emo">💰</span> Valor do orçamento: <strong>R$ {Number(form.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</strong>
             </div>
           )}
 
@@ -771,17 +772,17 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             <div style={{background:"#1A1A1A",borderRadius:8,padding:12,color:"#fff"}}>
               <div style={{fontWeight:600,fontSize:14,color:"#F5C800"}}>{obra?.nome}</div>
               <div style={{fontSize:12,color:"rgba(255,255,255,.5)",marginTop:2}}>{obra?.cliente}{obra?.agenciaNome&&` · ${obra.agenciaNome}`}</div>
-              {obra?.logradouro&&<button onClick={abrirNavegacao} style={{background:"none",border:"none",color:"#F5C800",cursor:"pointer",fontSize:12,padding:0,marginTop:4}}>🗺️ {obra.logradouro}, {obra.numero}</button>}
+              {obra?.logradouro&&<button onClick={abrirNavegacao} style={{background:"none",border:"none",color:"#F5C800",cursor:"pointer",fontSize:12,padding:0,marginTop:4}}><span className="emo">🗺️</span> {obra.logradouro}, {obra.numero}</button>}
             </div>
           )}
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>Materiais utilizados <span style={{color:"var(--vermelho)"}}>*</span></div>
 
           {Object.keys(materiaisComprados).length>0 && (
             <div style={{background:"var(--cinza-lt)",border:"1px solid var(--border)",borderRadius:8,padding:12}}>
-              <div style={{fontSize:12,fontWeight:700,color:"#4A4A4A",marginBottom:8}}>📦 Comprado e recebido para esta obra</div>
+              <div style={{fontSize:12,fontWeight:700,color:"#4A4A4A",marginBottom:8}}><span className="emo">📦</span> Comprado e recebido para esta obra</div>
               {transferenciasObra.length>0 && (
                 <div style={{fontSize:11,color:"#7A7A7A",marginBottom:8}}>
-                  🔄 Inclui {transferenciasObra.filter(t=>t.obraDestinoId===obra.id).length>0?"materiais recebidos de outra obra":""}
+                  <span className="emo">🔄</span> Inclui {transferenciasObra.filter(t=>t.obraDestinoId===obra.id).length>0?"materiais recebidos de outra obra":""}
                   {transferenciasObra.filter(t=>t.obraDestinoId===obra.id).length>0 && transferenciasObra.filter(t=>t.obraOrigemId===obra.id).length>0?" e ":""}
                   {transferenciasObra.filter(t=>t.obraOrigemId===obra.id).length>0?"materiais já transferidos para outra obra (já descontados)":""}.
                   Veja o detalhe em Suprimentos → Materiais.
@@ -861,7 +862,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             <div className="table-wrap"><table><thead><tr><th>Material</th><th>Qtd.</th><th>Un.</th><th>Origem</th><th></th></tr></thead>
               <tbody>{form.materiais.map((m,i)=>(
                 <tr key={i}><td style={{fontWeight:500}}>{m.nome}</td><td>{m.qtd}</td><td>{m.un}</td>
-                  <td>{m.origemCompra?<span className="badge badge-green" style={{fontSize:9}}>📦 Comprado</span>:<span style={{fontSize:11,color:"#7A7A7A"}}>Avulso</span>}</td>
+                  <td>{m.origemCompra?<span className="badge badge-green" style={{fontSize:9}}><span className="emo">📦</span> Comprado</span>:<span style={{fontSize:11,color:"#7A7A7A"}}>Avulso</span>}</td>
                   <td><button className="btn btn-sm" style={{color:"var(--vermelho)"}} onClick={()=>{
                     setForm(p=>({...p,materiais:p.materiais.filter((_,j)=>j!==i)}));
                     lancarSaidaEstoque(m.nome, -m.qtd, m.un, "remocao_lancamento"); // qtd negativa = devolve ao estoque
@@ -896,7 +897,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
       {aba==="descaracterizacao" && (
         <div style={{display:"flex",flexDirection:"column",gap:20}}>
           <div className="alert alert-info" style={{fontSize:12}}>
-            📋 Checklist de descaracterização/devolução do imóvel — preencha a avaliação e anexe uma foto para cada item.
+            <span className="emo">📋</span> Checklist de descaracterização/devolução do imóvel — preencha a avaliação e anexe uma foto para cada item.
             <strong style={{marginLeft:6}}>{itensDescaractPreenchidos}/{itensDescaractTotal} itens completos.</strong>
           </div>
 
@@ -952,11 +953,11 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                         <>
                           <div style={{display:"flex",gap:6,marginBottom:8,flexWrap:"wrap"}}>
                             <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,padding:"6px 12px",border:"1px dashed var(--afine-yellow-dk)",borderRadius:6,cursor:"pointer",color:"var(--afine-yellow-dk)"}}>
-                              📷 Tirar foto
+                              <span className="emo">📷</span> Tirar foto
                               <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={e=>{adicionarFotosItem(item, e.target.files); e.target.value="";}}/>
                             </label>
                             <label style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,padding:"6px 12px",border:"1px dashed var(--border)",borderRadius:6,cursor:"pointer",color:"#7A7A7A"}}>
-                              📎 Anexar
+                              <span className="emo">📎</span> Anexar
                               <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={e=>{adicionarFotosItem(item, e.target.files); e.target.value="";}}/>
                             </label>
                             <span style={{fontSize:11,fontWeight:700,color:fotosOk?"var(--verde)":"var(--vermelho)",alignSelf:"center"}}>
@@ -1040,7 +1041,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
         <div style={{display:"flex",flexDirection:"column",gap:20}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}>
             <div className="alert alert-info" style={{fontSize:12,margin:0,flex:1}}>
-              📅 Defina as etapas da obra. As datas de início e término da obra (aba Dados) são usadas como período de referência do Gantt.
+              <span className="emo">📅</span> Defina as etapas da obra. As datas de início e término da obra (aba Dados) são usadas como período de referência do Gantt.
             </div>
             <div>
               <input type="file" accept=".xlsx,.xls" id="importar-cronograma-xlsx" style={{display:"none"}}
@@ -1062,7 +1063,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
               />
               <button className="btn btn-sm" onClick={() => document.getElementById("importar-cronograma-xlsx").click()}
                 title="Importar etapas de planilha Excel no formato AFINE">
-                📥 Importar Excel
+                <span className="emo">📥</span> Importar Excel
               </button>
             </div>
           </div>
@@ -1144,7 +1145,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                 {osDigital.modelo==="termo_recebimento"?"Termo de Recebimento assinado!":osDigital.modelo==="termo_chaves"?"Termo de Entrega de Chaves assinado!":"OS assinada!"}
               </div>
               <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:8}}>
-                <button className="btn btn-sm" onClick={()=> osDigital.modelo==="termo_recebimento" ? exportarTermoRecebimentoParaPDF(osDigital) : osDigital.modelo==="termo_chaves" ? exportarTermoChavesBradescoParaPDF(osDigital) : exportarOSParaPDF(osDigital, form)}>📄 Ver PDF</button>
+                <button className="btn btn-sm" onClick={()=> osDigital.modelo==="termo_recebimento" ? exportarTermoRecebimentoParaPDF(osDigital) : osDigital.modelo==="termo_chaves" ? exportarTermoChavesBradescoParaPDF(osDigital) : exportarOSParaPDF(osDigital, form)}><span className="emo">📄</span> Ver PDF</button>
                 <button className="btn btn-sm" onClick={()=>{setOsDigital(null);setModeloOS(null);}} style={{fontSize:11}}>Refazer assinatura</button>
               </div>
             </div>
@@ -1162,7 +1163,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                 </button>
                 <button className="btn" style={{padding:"16px",textAlign:"left",display:"flex",flexDirection:"column",gap:4,background:"var(--cinza-lt)",border:"2px solid var(--border)"}}
                   onClick={()=>setModeloOS("termo")}>
-                  <span style={{fontWeight:700,fontSize:13}}>📋 Termo de Recebimento Definitivo</span>
+                  <span style={{fontWeight:700,fontSize:13}}><span className="emo">📋</span> Termo de Recebimento Definitivo</span>
                   <span style={{fontSize:11,color:"#7A7A7A"}}>Modelo BRADESCO/AFINE — informações gerais, escopo, avaliação e assinaturas (Gerência, Construtora e Gerenciadora).</span>
                 </button>
 <button className="btn" onClick={()=>setShowOS(false)}>Cancelar</button>
@@ -1207,7 +1208,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
           {podeConcluir&&(
             <button className="btn btn-primary" style={{background:"var(--verde)",borderColor:"var(--verde)",padding:14,fontSize:14,marginTop:4}}
               onClick={()=>save("CONCLUÍDA")}>
-              🏁 Concluir obra
+              <span className="emo">🏁</span> Concluir obra
             </button>
           )}
         </div>
@@ -1277,7 +1278,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                     background:termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--cinza-lt)",
                     color:termoChavesModelo==="afine"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="afine"?"var(--afine-yellow-dk)":"var(--border)"}`}}>
-                  📄 Formato AFINE
+                  <span className="emo">📄</span> Formato AFINE
                 </button>
                 <button type="button"
                   onClick={()=>setTermoChavesModelo("bradesco")}
@@ -1285,7 +1286,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                     background:termoChavesModelo==="bradesco"?"#cc0000":"var(--cinza-lt)",
                     color:termoChavesModelo==="bradesco"?"#fff":"#333",
                     border:`1px solid ${termoChavesModelo==="bradesco"?"#cc0000":"var(--border)"}`}}>
-                  🏦 Formato BRADESCO
+                  <span className="emo">🏦</span> Formato BRADESCO
                 </button>
               </div>
 
@@ -1317,7 +1318,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                           assinatura: form.termoChaves.assinatura,
                           dataDocumento: form.termoChaves.dataDocumento,
                         })}>
-                        📄 Gerar PDF do Termo de Entrega de Chaves
+                        <span className="emo">📄</span> Gerar PDF do Termo de Entrega de Chaves
                       </button>
                       {faltam && (
                         <div style={{fontSize:11,color:"var(--vermelho)"}}>Preencha quantidade, nome, CPF, RG e assinatura para gerar o PDF.</div>
@@ -1541,19 +1542,19 @@ export default function Obras({ onObraSelect }) {
 
       {/* Sub-abas */}
       {!souCampo && (
-        <div style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
+        <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
           {[
             {id:"lista",       label:"📋 Lista completa"},
             {id:"por_cliente", label:"🏢 Por cliente"},
             {id:"concluidas",  label:`✅ Concluídas (${kpiConcluidas})`},
           ].map((a,i,arr)=>(
-            <button key={a.id} onClick={()=>setAba(a.id)}
+            <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
               style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
                 background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
                 color:aba===a.id?"#F5C800":"#4A4A4A",
                 borderRight:i<arr.length-1?"1px solid var(--border)":"none",
                 transition:"all .15s",fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-              {a.label}
+              {semEmoji(a.label)}
             </button>
           ))}
         </div>
@@ -1589,8 +1590,8 @@ export default function Obras({ onObraSelect }) {
 
                 <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
                   <span className="badge badge-gray" style={{fontSize:10}}>{o.tipo||"–"}</span>
-                  {o.responsavelNome && <span style={{fontSize:11,color:"#7A7A7A"}}>👤 {o.responsavelNome}</span>}
-                  {nomesEquipe.length>0 && <span style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}>👷 {nomesEquipe.length}</span>}
+                  {o.responsavelNome && <span style={{fontSize:11,color:"#7A7A7A"}}><span className="emo">👤</span> {o.responsavelNome}</span>}
+                  {nomesEquipe.length>0 && <span style={{fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}><span className="emo">👷</span> {nomesEquipe.length}</span>}
                 </div>
 
                 {temEndereco && (
@@ -1598,7 +1599,7 @@ export default function Obras({ onObraSelect }) {
                     const enc=encodeURIComponent(`${o.logradouro}, ${o.numero}, ${o.cidade}`);
                     window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");
                   }} style={{background:"none",border:"none",color:"var(--afine-yellow-dk)",cursor:"pointer",fontSize:12,padding:0,textAlign:"left",marginBottom:8,display:"block"}}>
-                    🗺️ {o.logradouro}, {o.numero}
+                    <span className="emo">🗺️</span> {o.logradouro}, {o.numero}
                   </button>
                 )}
 
@@ -1641,13 +1642,13 @@ export default function Obras({ onObraSelect }) {
                     <div style={{fontSize:11,color:"#7A7A7A",marginTop:2,display:"flex",gap:6,flexWrap:"wrap"}}>
                       {o.contrato&&<span>{o.contrato}</span>}
                       {o.tipo&&<span className="badge badge-gray" style={{fontSize:10}}>{o.tipo}</span>}
-                      {nomesEquipe.length>0&&<span style={{color:"var(--afine-yellow-dk)"}}>👷 {nomesEquipe.join(", ")}</span>}
+                      {nomesEquipe.length>0&&<span style={{color:"var(--afine-yellow-dk)"}}><span className="emo">👷</span> {nomesEquipe.join(", ")}</span>}
                     </div>
                   </td>
                   <td style={{fontSize:12}}>
                     {o.cliente}
-                    {o.agenciaNome&&<div style={{fontSize:10,color:"var(--afine-yellow-dk)",fontWeight:600}}>🏢 {o.agenciaNome}</div>}
-                    {temEndereco&&<div style={{fontSize:10,color:"#aaa"}}>📍 {o.logradouro}, {o.numero}</div>}
+                    {o.agenciaNome&&<div style={{fontSize:10,color:"var(--afine-yellow-dk)",fontWeight:600}}><span className="emo">🏢</span> {o.agenciaNome}</div>}
+                    {temEndereco&&<div style={{fontSize:10,color:"#aaa"}}><span className="emo">📍</span> {o.logradouro}, {o.numero}</div>}
                   </td>
                   <td style={{fontSize:12}}>
                     {o.responsavelNome ? (
@@ -1699,13 +1700,13 @@ export default function Obras({ onObraSelect }) {
                 </div>
                 <div className="card-meta">
                   {o.tipo&&<span className="badge badge-gray" style={{fontSize:10}}>{o.tipo}</span>}
-                  {o.cliente&&<span className="card-meta-item">🏢 {o.cliente}{o.agenciaNome?` · ${o.agenciaNome}`:""}</span>}
-                  {o.responsavelNome&&<span className="card-meta-item">👤 {o.responsavelNome}</span>}
-                  {nomesEquipe.length>0&&<span className="card-meta-item">👷 {nomesEquipe.join(", ")}</span>}
+                  {o.cliente&&<span className="card-meta-item"><span className="emo">🏢</span> {o.cliente}{o.agenciaNome?` · ${o.agenciaNome}`:""}</span>}
+                  {o.responsavelNome&&<span className="card-meta-item"><span className="emo">👤</span> {o.responsavelNome}</span>}
+                  {nomesEquipe.length>0&&<span className="card-meta-item"><span className="emo">👷</span> {nomesEquipe.join(", ")}</span>}
                 </div>
                 <div className="card-meta" style={{fontSize:11,color:"#7A7A7A"}}>
-                  {o.termino&&<span>🗓 Término: {fmtDate(o.conclusaoReal||o.termino)}</span>}
-                  {temEndereco&&<button onClick={()=>{const enc=encodeURIComponent(`${o.logradouro}, ${o.numero}, ${o.cidade}`);window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");}} style={{background:"none",border:"none",color:"var(--afine-yellow-dk)",cursor:"pointer",fontSize:11,padding:0}}>🗺️ {o.logradouro}, {o.numero}</button>}
+                  {o.termino&&<span><span className="emo">🗓</span> Término: {fmtDate(o.conclusaoReal||o.termino)}</span>}
+                  {temEndereco&&<button onClick={()=>{const enc=encodeURIComponent(`${o.logradouro}, ${o.numero}, ${o.cidade}`);window.open(`https://www.google.com/maps/search/?api=1&query=${enc}`,"_blank");}} style={{background:"none",border:"none",color:"var(--afine-yellow-dk)",cursor:"pointer",fontSize:11,padding:0}}><span className="emo">🗺️</span> {o.logradouro}, {o.numero}</button>}
                 </div>
                 {(o.progresso||0) > 0 && (
                   <div>
@@ -1761,7 +1762,7 @@ export default function Obras({ onObraSelect }) {
                     background:"var(--cinza-lt)",borderRadius:6,marginBottom:4,
                     display:"flex",alignItems:"center",gap:6,
                     borderLeft:"3px solid var(--afine-yellow)"}}>
-                    🏪 {ag}
+                    <span className="emo">🏪</span> {ag}
                     <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({obras.length} obra{obras.length>1?"s":""})</span>
                     <span style={{marginLeft:"auto",fontSize:11,color:"var(--verde)"}}>
                       {obras.filter(o=>o.status==="CONCLUÍDA").length} concluída{obras.filter(o=>o.status==="CONCLUÍDA").length!==1?"s":""}
@@ -1775,8 +1776,8 @@ export default function Obras({ onObraSelect }) {
                           <div style={{fontWeight:600,fontSize:13}}>{o.nome}</div>
                           <div style={{fontSize:11,color:"#7A7A7A",marginTop:2,display:"flex",gap:8,flexWrap:"wrap"}}>
                             {o.tipo&&<span>{o.tipo}</span>}
-                            {o.responsavelNome&&<span>👤 {o.responsavelNome}</span>}
-                            {o.termino&&<span>🗓 {fmtDate(o.termino)}</span>}
+                            {o.responsavelNome&&<span><span className="emo">👤</span> {o.responsavelNome}</span>}
+                            {o.termino&&<span><span className="emo">🗓</span> {fmtDate(o.termino)}</span>}
                           </div>
                           {(o.progresso||0)>0&&(
                             <div style={{marginTop:6}}>
@@ -1837,7 +1838,7 @@ export default function Obras({ onObraSelect }) {
                     background:"var(--cinza-lt)",borderRadius:6,marginBottom:4,
                     display:"flex",alignItems:"center",gap:6,
                     borderLeft:"3px solid var(--verde)"}}>
-                    🏪 {ag}
+                    <span className="emo">🏪</span> {ag}
                     <span style={{fontSize:11,fontWeight:400,color:"#7A7A7A"}}>({obras.length} obra{obras.length>1?"s":""})</span>
                   </div>
                   <div style={{marginLeft:8}}>
@@ -1849,7 +1850,7 @@ export default function Obras({ onObraSelect }) {
                             <div style={{fontWeight:600,fontSize:13}}>{o.nome}</div>
                             <div style={{fontSize:11,color:"#7A7A7A",marginTop:2,display:"flex",gap:8,flexWrap:"wrap"}}>
                               {o.tipo&&<span>{o.tipo}</span>}
-                              {o.responsavelNome&&<span>👤 {o.responsavelNome}</span>}
+                              {o.responsavelNome&&<span><span className="emo">👤</span> {o.responsavelNome}</span>}
                               {(o.conclusaoReal||o.termino)&&<span>✓ {fmtDate(o.conclusaoReal||o.termino)}</span>}
                             </div>
                           </div>
@@ -1889,7 +1890,7 @@ export default function Obras({ onObraSelect }) {
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Cliente</label>
                   <div style={{fontSize:13,fontWeight:600,color:"#1a1a1a"}}>{resumo.cliente||"–"}</div>
-                  {resumo.agenciaNome&&<div style={{fontSize:11,color:"#888",marginTop:1}}>🏢 {resumo.agenciaNome}</div>}
+                  {resumo.agenciaNome&&<div style={{fontSize:11,color:"#888",marginTop:1}}><span className="emo">🏢</span> {resumo.agenciaNome}</div>}
                 </div>
                 <div>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Responsável</label>
@@ -1935,7 +1936,7 @@ export default function Obras({ onObraSelect }) {
                     <div style={{fontSize:13,color:"#1a1a1a"}}>{end}</div>
                     <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(end)}`} target="_blank" rel="noopener noreferrer"
                       style={{fontSize:12,color:"#185FA5",textDecoration:"none",display:"inline-flex",alignItems:"center",gap:4,marginTop:4}}>
-                      🗺️ Abrir navegação
+                      <span className="emo">🗺️</span> Abrir navegação
                     </a>
                   </div>
                 );
