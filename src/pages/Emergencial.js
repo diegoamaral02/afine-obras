@@ -221,14 +221,12 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
   // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)
   const passoReal = souCampoModal ? passo + 2 : passo;
 
-  const matOk = (form.materiais||[]).length > 0 || !!form.semMaterial;
   const fotosOk = fotos.length >= 15;
   const chavesOk = (form.termoFotos||[]).length > 0 || form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
   const assinaturaOk = !!osDigital || (form.assinaturaFotos||[]).length > 0;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const enderecoIr = [form.endereco, form.endNumero, form.endCidade].filter(Boolean).join(", ");
   const passosCampo = [
-    { id: "mat",    nome: "Material",   icone: "material", ok: matOk, abrir: () => abrirPasso(1) },
     { id: "fotos",  nome: "Fotos",      icone: "camera",   ok: fotosOk, info: `${fotos.length} de 15`, abrir: () => abrirPasso(2) },
     { id: "chaves", nome: "Termo de entrega", icone: "nota",   ok: chavesOk, abrir: () => abrirPasso(3) },
     { id: "os",     nome: "Assinatura", icone: "caneta",   ok: assinaturaOk, abrir: () => abrirPasso(4) },
@@ -251,7 +249,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       {souCampoModal && noMenu && (
         <MenuPassos local={form.sintoma} endereco={enderecoIr}
           onIr={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoIr)}`, "_blank")}
-          passos={passosCampo} podeTerminar={matOk && fotosOk && assinaturaOk && !saving}
+          passos={passosCampo} podeTerminar={fotosOk && assinaturaOk && !saving}
           onTerminar={() => save({ status: "CONCLUÍDA" })} />
       )}
 

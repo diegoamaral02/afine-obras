@@ -99,7 +99,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
   const [aba, setAba] = useState(() => {
     if (!isCampoUser) return "dados";
-    return isExterno(userProfile) ? "materiais" : "custos";
+    return "fotos_checklist";
   });
   const [form, setForm] = useState({
     nome: obra?.nome||"", tipo: obra?.tipo||"", cliente: obra?.cliente||"",
@@ -402,7 +402,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
   }
 
   const fotosOk       = fotos.length>=MIN_FOTOS_OBRA;
-  const matOk         = form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
+  const matOk         = isCampoUser || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const osOk          = !!osDigital;
   const endOk         = form.logradouro&&form.numero&&form.cep;
   const descaractOk   = !isDescaracterizacao || itensDescaractPreenchidos >= itensDescaractTotal;
@@ -513,7 +513,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
   const isExternoUser = isExterno(userProfile);
   const ABAS = isCampoUser
-    ? [...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital"]
+    ? ["fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital"]
     : ["dados","endereço","financeiro","cronograma",...(!isExternoUser?["custos"]:[]),"materiais","fotos_checklist",...(isDescaracterizacao?["descaracterizacao"]:[]),"termo_chaves","os_digital",...(obra?.id?["ocorrencias","historico"]:[])];
   const LABELS = { dados:"Dados", "endereço":"Endereço", financeiro:"Financeiro", cronograma:"📅 Cronograma", custos:"💰 Custos", materiais:"Materiais", fotos_checklist:"Fotos & Checklist", os_digital:"OS Digital", descaracterizacao:"📋 Descaracterização", termo_chaves:"🔑 Termo de Chaves", ocorrencias:"⚡ Ocorrências", historico:"🕑 Histórico" };
 
@@ -1126,10 +1126,12 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
               <div style={{fontSize:18,marginBottom:2}}>{fotosOk?"✅":"📷"}</div>
               <div style={{fontWeight:600,color:fotosOk?"var(--verde)":"var(--vermelho)"}}>{fotos.length}/{MIN_FOTOS_OBRA} fotos</div>
             </div>
+            {!isCampoUser&&(
             <div style={{textAlign:"center",background:matOk?"var(--verde-lt)":"var(--vermelho-lt)",borderRadius:8,padding:8}}>
               <div style={{fontSize:18,marginBottom:2}}>{matOk?"✅":"📦"}</div>
               <div style={{fontWeight:600,color:matOk?"var(--verde)":"var(--vermelho)"}}>{form.materiais.length} mater.</div>
             </div>
+            )}
             <div style={{textAlign:"center",background:osOk?"var(--verde-lt)":"var(--cinza-lt)",borderRadius:8,padding:8}}>
               <div style={{fontSize:18,marginBottom:2}}>{osOk?"✅":"✍️"}</div>
               <div style={{fontWeight:600,color:osOk?"var(--verde)":"#7A7A7A"}}>OS {osOk?"assinada":"pendente"}</div>

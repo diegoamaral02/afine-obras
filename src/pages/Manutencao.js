@@ -278,7 +278,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const fotosOk = fotos.length>=MIN_FOTOS;
   const osOk    = !!osDigital || form.assinaturaFotos.length>0;
   const endOk   = form.logradouro&&form.numero&&form.cep;
-  const matOk   = form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
+  const matOk   = isCampo || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const podeConcluir = fotosOk&&osOk&&otOk&&matOk;
 
   // Itens obrigatórios do template não marcados
@@ -417,7 +417,6 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const chavesOk = form.termoFotos.length>0 || form.termoChaves.temChaveDevolver==="nao" || !!form.termoChaves.assinatura;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const passosCampo = [
-    {id:"mat",   nome:"Material",   icone:"material", ok:!!matOk, abrir:()=>abrirPasso(P_MAT)},
     {id:"fotos", nome:"Fotos",      icone:"camera",   ok:fotosOk&&checklistObrigatoriosOk, info:`${fotos.length} de ${MIN_FOTOS}`, abrir:()=>abrirPasso(P_FOTOS)},
     {id:"chaves",nome:"Termo de entrega", icone:"nota",   ok:chavesOk, abrir:()=>abrirPasso(P_TERMO)},
     {id:"os",    nome:"Assinatura", icone:"caneta",   ok:osOk,     abrir:()=>abrirPasso(P_OS)},
