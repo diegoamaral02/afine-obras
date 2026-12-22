@@ -282,6 +282,9 @@ function PainelDia({ diaISO, ags, funcionarios, canEdit, onEditar, onExcluir, on
             <div>{NOME_TIPO[ag.origem]} · {ag.dataInicio===ag.dataFim ? `só ${br(ag.dataInicio)}` : `${br(ag.dataInicio)} a ${br(ag.dataFim)}`}{ag.turno && ag.turno!=="integral" ? ` · ${ag.turno}` : ""}</div>
             {funcs.length>0 && <div>Equipe: {funcs.map(f=>f.nome).join(", ")}</div>}
             {ag.obs && <div className="cal-card-obs">{ag.obs}</div>}
+            {canEdit && ag.origem!=="manual" && (
+              <div className="cal-card-obs">Vem do cadastro da {ag.origem==="obra"?"obra":"manutenção"}: para sair do calendário, altere as datas lá.</div>
+            )}
             {canEdit && ag.origem==="manual" && (
               <div style={{display:"flex",gap:6,marginTop:6}}>
                 <button className="btn btn-sm" onClick={()=>onEditar(ag)}>Editar</button>
@@ -474,7 +477,7 @@ export default function Calendario() {
               const limite = vista==="semana" ? 12 : 3;
               const classes = ["cal-dia", dISO===hojeISO?"hoje":"", dISO===sel?"sel":"", dia.getDay()===0||dia.getDay()===6?"fds":""].join(" ");
               return (
-                <button type="button" key={dISO} className={classes} onClick={()=>setSel(dISO)} aria-pressed={dISO===sel}
+                <button type="button" key={dISO} className={classes} onClick={()=>{ setSel(dISO); if(window.innerWidth<=900) setTimeout(()=>document.querySelector(".cal-painel")?.scrollIntoView({behavior:"smooth",block:"nearest"}),0); }} aria-pressed={dISO===sel}
                   aria-label={`${br(dISO)}, ${ags.length} evento(s)`}>
                   <span className="cal-num">{dia.getDate()}</span>
                   {isMobile
