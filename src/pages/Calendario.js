@@ -354,7 +354,7 @@ export default function Calendario() {
       const dataFim = fimBruto >= m.dataAbertura ? fimBruto : m.dataAbertura;
       return {
         id: `manut-${m.id}`, origem: "manutencao", demandaId: m.id,
-        demandaNome: m.titulo, dataInicio: m.dataAbertura, dataFim,
+        demandaNome: [m.numeroOT ? `OT ${m.numeroOT}` : "S/OT", m.titulo].filter(Boolean).join(" — "), dataInicio: m.dataAbertura, dataFim,
         turno: "integral", funcionarios: m.alocadoIds||[], obs: m.cliente||"",
       };
     });
