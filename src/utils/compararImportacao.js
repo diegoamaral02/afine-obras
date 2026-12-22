@@ -24,6 +24,19 @@ export function valorNumero(v) {
   return n > 0 ? n : "";
 }
 
+// Valor do serviço conforme a aprovação: aguardando acompanha o orçamento,
+// aprovado mantém (valor digitado à mão não é trocado), rejeitado zera.
+export function valorServicoSugerido(status, orcamento, servico, orcamentoAnterior) {
+  const orc = Number(orcamento) || 0;
+  if (status === "Rejeitado") return "";
+  if (status === "Aguardando Aprovação") return orc || servico || "";
+  if (status === "Aprovado") {
+    const automatico = !Number(servico) || Number(servico) === Number(orcamentoAnterior);
+    return automatico ? orc || servico || "" : servico;
+  }
+  return servico || "";
+}
+
 const vazio = v => v === undefined || v === null || v === "" || v === "(sem título)";
 
 export function compararImportacao(linhas, existentes) {
@@ -43,6 +56,8 @@ export function compararImportacao(linhas, existentes) {
     const atual = porId.get(idDocumento(dados.salesforceId)) || porSf.get(dados.salesforceId);
 
     if (!atual) {
+      const servico = valorServicoSugerido(dados.statusAprovacao, dados.valorOrcamento, "", "");
+      if (servico) dados.valorServico = servico;
       return {
         tipo: "novo", id: idDocumento(dados.salesforceId), dados, mudancas: dados,
         enderecoMudou: true,
@@ -59,6 +74,13 @@ export function compararImportacao(linhas, existentes) {
     if (!vazio(dados.valorOrcamento) && dados.valorOrcamento !== Number(atual.valorOrcamento)) {
       mudancas.valorOrcamento = dados.valorOrcamento;
     }
+
+    const servico = valorServicoSugerido(
+      dados.statusAprovacao || atual.statusAprovacao,
+      mudancas.valorOrcamento ?? atual.valorOrcamento,
+      atual.valorServico, atual.valorOrcamento
+    );
+    if (Number(servico || 0) !== Number(atual.valorServico || 0)) mudancas.valorServico = servico;
 
     const mudouStatus = !!statusLido && statusLido !== atual.status;
     if (mudouStatus) mudancas.status = statusLido;

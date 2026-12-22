@@ -21,6 +21,7 @@ import { useToast } from "../hooks/useToast";
 import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
+import { valorServicoSugerido } from "../utils/compararImportacao";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
@@ -140,7 +141,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     materiais:    manut?.materiais    || [],
     semMaterial:       manut?.semMaterial       || false,
     motivoSemMaterial: manut?.motivoSemMaterial || "",
-    valorServico:     manut?.valorServico     || (manut?.statusAprovacao==="Aprovado" ? manut?.valorOrcamento : "") || "",
+    valorServico:     valorServicoSugerido(manut?.statusAprovacao, manut?.valorOrcamento, manut?.valorServico, manut?.valorOrcamento),
     inicioExecucao:   manut?.inicioExecucao   || "",
     fimExecucao:      manut?.fimExecucao      || "",
     // Financeiro

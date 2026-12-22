@@ -792,7 +792,7 @@ export default function ImportacaoSalesforce() {
                         })()}
                       </td>
                       <td style={{ ...celula, fontSize: 11 }}>
-                        {i.tipo === "novo" || i.tipo === "igual" ? "–" : Object.keys(i.mudancas).filter(c => c !== "status").map(c => CAMPOS.find(x => x.key === c)?.label.replace(" *", "") || c).join(", ") || "–"}
+                        {i.tipo === "novo" || i.tipo === "igual" ? "–" : Object.keys(i.mudancas).filter(c => c !== "status").map(c => c === "valorServico" ? "Valor do serviço" : CAMPOS.find(x => x.key === c)?.label.replace(" *", "") || c).join(", ") || "–"}
                       </td>
                     </tr>
                   ))}

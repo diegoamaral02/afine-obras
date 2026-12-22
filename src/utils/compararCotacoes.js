@@ -70,6 +70,8 @@ export function compararCotacoes(linhas, cols, existentes) {
       agencia: atual.agenciaNome || atual.agencia || atual.cliente || "",
       // só preenche a aprovação de quem está sem nenhuma
       aprovacao: atual.statusAprovacao ? "" : c.aprovacao,
+      statusAtual: atual.statusAprovacao || "",
+      servicoAtual: atual.valorServico || "",
       mudancas,
     });
   });

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { collection, doc, getDocs, writeBatch, Timestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { compararCotacoes } from "../utils/compararCotacoes";
+import { valorServicoSugerido } from "../utils/compararImportacao";
 
 const GRUPOS = [
   { tipo: "novo",     titulo: "Valor novo",     cor: "#10B981" },
@@ -31,8 +32,21 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
   if (erro && !analise) return <div style={{ color: "#dc2626" }}>⚠️ {erro} <button className="btn" onClick={onSair}>Voltar</button></div>;
   if (!analise) return <div style={{ padding: 16, fontSize: 13 }}>Comparando com o sistema…</div>;
 
+  // undefined quando o valor do serviço não muda
+  const novoServico = i => {
+    const status = i.statusAtual || (preencher ? i.aprovacao : "");
+    const v = valorServicoSugerido(status, i.valor, i.servicoAtual, i.antes);
+    return Number(v || 0) === Number(i.servicoAtual || 0) ? undefined : v;
+  };
   const paraGravar = analise.itens
-    .map(i => ({ id: i.id, dados: { ...i.mudancas, ...(preencher && i.aprovacao ? { statusAprovacao: i.aprovacao } : {}) } }))
+    .map(i => {
+      const servico = novoServico(i);
+      return { id: i.id, dados: {
+        ...i.mudancas,
+        ...(preencher && i.aprovacao ? { statusAprovacao: i.aprovacao } : {}),
+        ...(servico !== undefined ? { valorServico: servico } : {}),
+      } };
+    })
     .filter(i => Object.keys(i.dados).length > 0);
   const aprovacoes = analise.itens.filter(i => i.aprovacao).length;
   const lista = analise.itens.filter(i => i.tipo === grupo);
@@ -99,7 +113,7 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
         <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ background: "var(--cinza-lt)" }}>
-              {["OT", "Agência", "Cotação", "Valor", "Aprovação preenchida"].map(h => (
+              {["OT", "Agência", "Cotação", "Valor orçado", "Valor do serviço", "Aprovação preenchida"].map(h => (
                 <th key={h} style={{ padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--border)" }}>{h}</th>
               ))}
             </tr>
@@ -113,6 +127,9 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
                 <td style={{ ...celula, whiteSpace: "nowrap" }}>
                   {i.tipo === "alterado" && <span style={{ color: "var(--cinza-med)" }}>{fmt(i.antes)} → </span>}
                   <strong>{fmt(i.valor)}</strong>
+                </td>
+                <td style={{ ...celula, whiteSpace: "nowrap" }}>
+                  {novoServico(i) === undefined ? "sem mudança" : novoServico(i) ? fmt(novoServico(i)) : "zerado (rejeitado)"}
                 </td>
                 <td style={celula}>{preencher && i.aprovacao ? i.aprovacao : "–"}</td>
               </tr>
