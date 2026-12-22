@@ -6,57 +6,119 @@ export function paraCinza(rgba, w, h) {
   return g;
 }
 
-// Limiar de Otsu: separa a folha clara do fundo
-function limiar(g) {
-  const hist = new Array(256).fill(0);
-  g.forEach(v => hist[v]++);
-  const soma = hist.reduce((s, n, v) => s + n * v, 0);
-  let n0 = 0, s0 = 0, melhor = 0, t = 127;
-  for (let v = 0; v < 256; v++) {
-    n0 += hist[v]; s0 += v * hist[v];
-    const n1 = g.length - n0;
-    if (!n0 || !n1) continue;
-    const d = n0 * n1 * (s0 / n0 - (soma - s0) / n1) ** 2;
-    if (d > melhor) { melhor = d; t = v; }
-  }
-  return t;
-}
-
-// Cantos [supEsq, supDir, infDir, infEsq] da maior área clara; null se não parecer uma folha
+// Acha a folha pelas bordas: gradiente + Hough + melhor quadrilátero
 export function acharCantos(g, w, h) {
-  const t = limiar(g);
-  const visto = new Uint8Array(w * h);
-  const pilha = new Int32Array(w * h);
-  let melhor = null;
-  for (let ini = 0; ini < w * h; ini++) {
-    if (visto[ini] || g[ini] <= t) continue;
-    let topo = 0, area = 0;
-    const c = [null, null, null, null];
-    const ext = [Infinity, -Infinity, -Infinity, Infinity];
-    pilha[topo++] = ini; visto[ini] = 1;
-    while (topo) {
-      const p = pilha[--topo];
-      const x = p % w, y = (p - x) / w;
-      area++;
-      if (x + y < ext[0]) { ext[0] = x + y; c[0] = [x, y]; }
-      if (x - y > ext[1]) { ext[1] = x - y; c[1] = [x, y]; }
-      if (x + y > ext[2]) { ext[2] = x + y; c[2] = [x, y]; }
-      if (x - y < ext[3]) { ext[3] = x - y; c[3] = [x, y]; }
-      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
-        if (q >= 0 && q < w * h && !visto[q] && g[q] > t) { visto[q] = 1; pilha[topo++] = q; }
+  const n = w * h;
+  let s = Float32Array.from(g);
+  for (let passada = 0; passada < 2; passada++) {
+    const t = Float32Array.from(s);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const p = y * w + x;
+      s[p] = (4 * t[p] + 2 * (t[p - 1] + t[p + 1] + t[p - w] + t[p + w]) + t[p - w - 1] + t[p - w + 1] + t[p + w - 1] + t[p + w + 1]) / 16;
+    }
+  }
+  const gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x;
+    gx[p] = s[p - w + 1] + 2 * s[p + 1] + s[p + w + 1] - s[p - w - 1] - 2 * s[p - 1] - s[p + w - 1];
+    gy[p] = s[p + w - 1] + 2 * s[p + w] + s[p + w + 1] - s[p - w - 1] - 2 * s[p - w] - s[p - w + 1];
+    mag[p] = Math.hypot(gx[p], gy[p]);
+  }
+  // bordas finas, inclusive as fracas (folha branca sobre folha branca)
+  const borda = new Uint8Array(n); // 1 = horizontal, 2 = vertical
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const p = y * w + x;
+    if (mag[p] < 18) continue;
+    const horizontal = Math.abs(gy[p]) > Math.abs(gx[p]);
+    const passo = horizontal ? w : 1;
+    if (mag[p] >= mag[p - passo] && mag[p] > mag[p + passo]) borda[p] = horizontal ? 1 : 2;
+  }
+
+  const R = Math.ceil(Math.hypot(w, h));
+  function linhas(tipo) {
+    const base = tipo === 1 ? 90 : 0, angulos = 61; // -30° a +30°
+    const acc = new Float32Array(angulos * (2 * R));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (borda[p] !== tipo) continue;
+      let a = Math.atan2(gy[p], gx[p]) * 180 / Math.PI;
+      if (a < -90 + (tipo === 1 ? 90 : 0)) a += 180;
+      if (a > 90 + (tipo === 1 ? 90 : 0)) a -= 180;
+      const centro = Math.round(a - base) + 30;
+      for (let i = Math.max(0, centro - 4); i <= Math.min(angulos - 1, centro + 4); i++) {
+        const t = (base + i - 30) * Math.PI / 180;
+        acc[i * 2 * R + Math.round(x * Math.cos(t) + y * Math.sin(t)) + R]++;
       }
     }
-    if (!melhor || area > melhor.area) melhor = { area, c };
+    // linhas inclinadas dividem os votos entre posições vizinhas: soma as três
+    for (let i = 0; i < angulos; i++) {
+      let antes = 0;
+      for (let k = i * 2 * R; k < (i + 1) * 2 * R; k++) {
+        const atual = acc[k];
+        acc[k] = antes + atual + (k + 1 < (i + 1) * 2 * R ? acc[k + 1] : 0);
+        antes = atual;
+      }
+    }
+    const picos = [];
+    const minimo = (tipo === 1 ? w : h) * 0.18;
+    while (picos.length < 14) {
+      let m = 0, k = -1;
+      for (let i = 0; i < acc.length; i++) if (acc[i] > m) { m = acc[i]; k = i; }
+      if (m < minimo) break;
+      const i = Math.floor(k / (2 * R)), r = k % (2 * R);
+      for (let a = Math.max(0, i - 8); a <= Math.min(angulos - 1, i + 8); a++)
+        for (let d = Math.max(0, r - 8); d <= Math.min(2 * R - 1, r + 8); d++) acc[a * 2 * R + d] = 0;
+      const t = (base + i - 30) * Math.PI / 180;
+      picos.push({ c: Math.cos(t), s: Math.sin(t), r: r - R });
+    }
+    // a própria borda da foto vale quando a folha sai do quadro
+    picos.push(tipo === 1 ? { c: 0, s: 1, r: 1, foto: true } : { c: 1, s: 0, r: 1, foto: true });
+    picos.push(tipo === 1 ? { c: 0, s: 1, r: h - 2, foto: true } : { c: 1, s: 0, r: w - 2, foto: true });
+    const meio = l => (tipo === 1 ? (l.r - (w / 2) * l.c) / l.s : (l.r - (h / 2) * l.s) / l.c);
+    return picos.map(l => ({ ...l, pos: meio(l) }));
   }
-  if (!melhor || melhor.area < w * h * 0.2) return null;
-  const c = melhor.c;
-  const quad = Math.abs(c.reduce((s, [x, y], i) => {
-    const [x2, y2] = c[(i + 1) % 4];
-    return s + x * y2 - x2 * y;
-  }, 0)) / 2;
-  // o contorno precisa ser um quadrilátero bem preenchido
-  if (quad < w * h * 0.2 || melhor.area / quad < 0.75 || melhor.area / quad > 1.2) return null;
-  return c;
+
+  const cruzar = (a, b) => {
+    const det = a.c * b.s - a.s * b.c;
+    return [(a.r * b.s - a.s * b.r) / det, (a.c * b.r - a.r * b.c) / det];
+  };
+  // fração do lado que tem borda de verdade por baixo
+  function apoio(p1, p2, tipo) {
+    const passos = Math.max(10, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+    let ok = 0;
+    for (let i = 0; i <= passos; i++) {
+      const x = Math.round(p1[0] + (p2[0] - p1[0]) * i / passos), y = Math.round(p1[1] + (p2[1] - p1[1]) * i / passos);
+      for (let d = -2; d <= 2; d++) {
+        const xx = tipo === 1 ? x : x + d, yy = tipo === 1 ? y + d : y;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && borda[yy * w + xx] === tipo) { ok++; break; }
+      }
+    }
+    return ok / (passos + 1);
+  }
+
+  const H = linhas(1), V = linhas(2);
+  let melhor = null;
+  for (const topo of H) for (const base of H) {
+    if (base.pos - topo.pos < h * 0.35) continue;
+    for (const esq of V) for (const dir of V) {
+      if (dir.pos - esq.pos < w * 0.35) continue;
+      const c = [cruzar(topo, esq), cruzar(topo, dir), cruzar(base, dir), cruzar(base, esq)];
+      if (c.some(([x, y]) => x < -w * 0.03 || y < -h * 0.03 || x > w * 1.03 || y > h * 1.03)) continue;
+      const lados = [[topo, c[0], c[1], 1], [dir, c[1], c[2], 2], [base, c[3], c[2], 1], [esq, c[0], c[3], 2]];
+      let soma = 0, per = 0, fraco = 1, deFoto = 0;
+      for (const [linha, p1, p2, tipo] of lados) {
+        const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+        const a = linha.foto ? 0.3 : apoio(p1, p2, tipo);
+        if (linha.foto) deFoto++; else fraco = Math.min(fraco, a);
+        soma += a * len; per += len;
+      }
+      if (deFoto > 2 || fraco < 0.3) continue;
+      const area = Math.abs(c.reduce((t, [x, y], i) => t + x * c[(i + 1) % 4][1] - c[(i + 1) % 4][0] * y, 0)) / 2 / n;
+      const nota = (soma / per) * Math.sqrt(area);
+      if (!melhor || nota > melhor.nota) melhor = { nota, c };
+    }
+  }
+  return melhor && melhor.c.map(([x, y]) => [Math.min(w - 1, Math.max(0, x)), Math.min(h - 1, Math.max(0, y))]);
 }
 
 // Coeficientes que levam cada ponto do destino ao ponto correspondente na foto
@@ -125,42 +187,51 @@ function desenhar(img, lado) {
   tela.width = Math.round(img.width * escala);
   tela.height = Math.round(img.height * escala);
   const ctx = tela.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, tela.width, tela.height);
   return { w: tela.width, h: tela.height, g: paraCinza(ctx.getImageData(0, 0, tela.width, tela.height).data, tela.width, tela.height) };
 }
 
-/** Recebe a foto da câmera e devolve um Blob JPEG com cara de escaneado */
-export function escanear(arquivo) {
+function abrir(arquivo) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(arquivo);
     const img = new Image();
+    img.onload = () => resolve({ img, url });
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("foto inválida")); };
-    img.onload = () => {
-      const pequena = desenhar(img, 400);
-      let { w, h, g } = desenhar(img, 1800);
-      const cantos = acharCantos(pequena.g, pequena.w, pequena.h);
-      if (cantos) {
-        const c = cantos.map(([x, y]) => [x * w / pequena.w, y * h / pequena.h]);
-        const larg = Math.max(dist(c[0], c[1]), dist(c[3], c[2]));
-        const alt = Math.max(dist(c[0], c[3]), dist(c[1], c[2]));
-        const f = Math.min(1, 1600 / Math.max(larg, alt));
-        const W = Math.round(larg * f), H = Math.round(alt * f);
-        g = endireitar(g, w, h, c, W, H);
-        w = W; h = H;
-      }
-      const limpa = limpar(g, w, h);
-      const tela = document.createElement("canvas");
-      tela.width = w; tela.height = h;
-      const ctx = tela.getContext("2d");
-      const dados = ctx.createImageData(w, h);
-      for (let i = 0; i < limpa.length; i++) {
-        dados.data[i * 4] = dados.data[i * 4 + 1] = dados.data[i * 4 + 2] = limpa[i];
-        dados.data[i * 4 + 3] = 255;
-      }
-      ctx.putImageData(dados, 0, 0);
-      URL.revokeObjectURL(url);
-      tela.toBlob(b => (b ? resolve(b) : reject(new Error("foto inválida"))), "image/jpeg", 0.85);
-    };
     img.src = url;
   });
+}
+
+/** Abre a foto e procura a folha. Cantos em fração (0 a 1) da imagem. */
+export async function detectar(arquivo) {
+  const { img, url } = await abrir(arquivo);
+  const p = desenhar(img, 500);
+  const c = acharCantos(p.g, p.w, p.h);
+  return {
+    img, url,
+    achou: !!c,
+    cantos: c ? c.map(([x, y]) => [x / p.w, y / p.h]) : [[0.04, 0.04], [0.96, 0.04], [0.96, 0.96], [0.04, 0.96]],
+  };
+}
+
+/** Recorta pelos cantos, endireita, limpa e devolve um Blob JPEG */
+export function recortar(img, cantos) {
+  let { w, h, g } = desenhar(img, 2000);
+  const c = cantos.map(([x, y]) => [x * w, y * h]);
+  const larg = Math.max(dist(c[0], c[1]), dist(c[3], c[2]));
+  const alt = Math.max(dist(c[0], c[3]), dist(c[1], c[2]));
+  const f = Math.min(1, 1600 / Math.max(larg, alt));
+  const W = Math.round(larg * f), H = Math.round(alt * f);
+  const limpa = limpar(endireitar(g, w, h, c, W, H), W, H);
+  const tela = document.createElement("canvas");
+  tela.width = W; tela.height = H;
+  const ctx = tela.getContext("2d");
+  const dados = ctx.createImageData(W, H);
+  for (let i = 0; i < limpa.length; i++) {
+    dados.data[i * 4] = dados.data[i * 4 + 1] = dados.data[i * 4 + 2] = limpa[i];
+    dados.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(dados, 0, 0);
+  return new Promise((resolve, reject) =>
+    tela.toBlob(b => (b ? resolve(b) : reject(new Error("foto inválida"))), "image/jpeg", 0.85));
 }
