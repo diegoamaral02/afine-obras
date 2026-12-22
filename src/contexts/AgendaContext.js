@@ -59,7 +59,7 @@ export function AgendaProvider({ children }) {
     const u2 = onSnapshot(collection(db,"obras"), snap => setObras(snap.docs.map(d=>({id:d.id,...d.data()}))), ()=>{});
 
     // Manutenções: onSnapshot para atualizações em tempo real
-    const u3 = onSnapshot(query(collection(db,"manutencoes"), limit(100)),
+    const u3 = onSnapshot(query(collection(db,"manutencoes"), limit(2000)),
       snap => setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))),
       ()=>{}
     );

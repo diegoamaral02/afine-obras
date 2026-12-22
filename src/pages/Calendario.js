@@ -347,14 +347,13 @@ export default function Calendario() {
       };
     });
 
+  // Cada manutenção aparece só na data prevista
   const eventosDerivadosManut = manutencoes
-    .filter(m => m.dataAbertura)
+    .filter(m => m.dataPrevista)
     .map(m => {
-      const fimBruto = m.dataConclusao || m.dataPrevista || m.dataAbertura;
-      const dataFim = fimBruto >= m.dataAbertura ? fimBruto : m.dataAbertura;
       return {
         id: `manut-${m.id}`, origem: "manutencao", demandaId: m.id,
-        demandaNome: [m.numeroOT ? `OT ${m.numeroOT}` : "S/OT", m.titulo].filter(Boolean).join(" — "), dataInicio: m.dataAbertura, dataFim,
+        demandaNome: [m.numeroOT ? `OT ${m.numeroOT}` : "S/OT", m.titulo].filter(Boolean).join(" — "), dataInicio: m.dataPrevista, dataFim: m.dataPrevista,
         turno: "integral", funcionarios: m.alocadoIds||[], obs: m.cliente||"",
       };
     });
