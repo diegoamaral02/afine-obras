@@ -1,0 +1,61 @@
+// Compara as linhas do CSV do Salesforce com as demandas já gravadas.
+
+const CAMPOS_COMPARADOS = [
+  "titulo", "cliente", "logradouro", "endereco", "numero", "cidade", "uf", "cep", "bairro",
+  "enderecoCompleto", "sintoma", "tipoServico", "descricao", "descExtra", "dataPrevista",
+  "dataCriacao", "dataLimiteAtendimento", "criadoPorSalesforce", "statusAprovacao",
+  "cpcAtendido", "cpaAtendido", "slaAtendimento", "slaConclusao",
+];
+
+const CAMPOS_ENDERECO = ["logradouro", "numero", "bairro", "cidade", "uf", "cep"];
+export const STATUS_FINAIS = ["CONCLUÍDA", "CONCLUÍDO", "CANCELADA", "CANCELADO"];
+
+export function idDocumento(salesforceId) {
+  return "sf_" + salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
+}
+
+const vazio = v => v === undefined || v === null || v === "" || v === "(sem título)";
+
+export function compararImportacao(linhas, existentes) {
+  const porId = new Map(existentes.map(d => [d.id, d]));
+  const porSf = new Map(existentes.filter(d => d.salesforceId).map(d => [d.salesforceId, d]));
+
+  const unicas = new Map();
+  let ignoradas = 0;
+  linhas.forEach(l => {
+    const sfId = (l.salesforceId || "").trim();
+    if (!/^\d{5,20}$/.test(sfId)) { ignoradas++; return; }
+    unicas.set(sfId, { ...l, salesforceId: sfId });
+  });
+
+  const itens = [...unicas.values()].map(linha => {
+    const { statusLido, prioridadeLida, ...dados } = linha;
+    const atual = porId.get(idDocumento(dados.salesforceId)) || porSf.get(dados.salesforceId);
+
+    if (!atual) {
+      return {
+        tipo: "novo", id: idDocumento(dados.salesforceId), dados, mudancas: dados,
+        enderecoMudou: true,
+      };
+    }
+
+    const mudancas = {};
+    CAMPOS_COMPARADOS.forEach(c => {
+      if (!vazio(dados[c]) && String(dados[c]) !== String(atual[c] ?? "")) mudancas[c] = dados[c];
+    });
+    if (prioridadeLida && prioridadeLida !== atual.prioridade) mudancas.prioridade = prioridadeLida;
+    if (!atual.dataAbertura && dados.dataCriacao) mudancas.dataAbertura = dados.dataCriacao;
+
+    const mudouStatus = !!statusLido && statusLido !== atual.status;
+    if (mudouStatus) mudancas.status = statusLido;
+
+    return {
+      tipo: mudouStatus ? "status" : Object.keys(mudancas).length ? "dados" : "igual",
+      reabre: mudouStatus && STATUS_FINAIS.includes(atual.status) && !STATUS_FINAIS.includes(statusLido),
+      id: atual.id, dados, atual, mudancas,
+      enderecoMudou: CAMPOS_ENDERECO.some(c => c in mudancas),
+    };
+  });
+
+  return { itens, ignoradas };
+}

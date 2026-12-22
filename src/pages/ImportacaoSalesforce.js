@@ -1,10 +1,19 @@
 // src/pages/ImportacaoSalesforce.js
 import React, { useState, useRef, useEffect } from "react";
-import { collection, writeBatch, doc, Timestamp, getDocs, getDoc, query, where, updateDoc, setDoc } from "firebase/firestore";
+import { collection, writeBatch, doc, Timestamp, getDocs, updateDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
 import { geocodificar } from "../utils/cep";
+import { compararImportacao, STATUS_FINAIS } from "../utils/compararImportacao";
+
+const CHAVE_PREF = "afine-import-sf";
+const GRUPOS = [
+  { tipo: "novo",   titulo: "Novas",                cor: "#10B981" },
+  { tipo: "status", titulo: "Mudaram de status",    cor: "#F59E0B" },
+  { tipo: "dados",  titulo: "Outros dados mudaram", cor: "#3B82F6" },
+  { tipo: "igual",  titulo: "Sem mudança",          cor: "#6B7280" },
+];
 
 function podeImportar(userProfile) {
   const dep = getDepartamentoEfetivo(userProfile);
@@ -173,6 +182,8 @@ function normalizarLinha(row, mapa) {
     bairro:     endManual.bairro     || "",
     enderecoCompleto,
     status: mapStatus(statusRaw) || "ABERTA",
+    statusLido: mapStatus(statusRaw),
+    prioridadeLida: PRIORIDADE_MAP[prioRaw] || null,
     prioridade: PRIORIDADE_MAP[prioRaw] || "normal",
     sintoma: sintomaRaw || get("tipoServico"),
     tipoServico: get("tipoServico") || sintomaRaw,
@@ -302,7 +313,10 @@ export default function ImportacaoSalesforce() {
   const [headers, setHeaders]   = useState([]);
   const [rows, setRows]         = useState([]);
   const [mapa, setMapa]         = useState({});
-  const [preview, setPreview]   = useState([]);
+  const [analise, setAnalise]   = useState(null); // { itens, ignoradas }
+  const [grupo, setGrupo]       = useState("novo");
+  const [reabrir, setReabrir]   = useState(false);
+  const [analisando, setAnalisando] = useState(false);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
   const [geo, setGeo]           = useState(null); // { total, feito, erros } — progresso geocodificação
@@ -343,8 +357,17 @@ export default function ImportacaoSalesforce() {
         }
         setHeaders(hs);
         setRows(rs);
-        setMapa(sugerirMapa(hs));
-        setEtapa("mapeamento");
+        let pref = null;
+        try { pref = JSON.parse(localStorage.getItem(CHAVE_PREF)); } catch {}
+        const mapaSalvo = pref?.mapa?.salesforceId && Object.values(pref.mapa).every(c => !c || hs.includes(c));
+        if (mapaSalvo && pref.clienteSel) {
+          setMapa(pref.mapa);
+          setClienteSel(pref.clienteSel);
+          analisar(rs, pref.mapa);
+        } else {
+          setMapa(sugerirMapa(hs));
+          setEtapa("mapeamento");
+        }
       };
       reader.readAsText(file, encoding);
     };
@@ -361,9 +384,37 @@ export default function ImportacaoSalesforce() {
       setErro("Selecione ou informe o nome do cliente (banco/empresa).");
       return;
     }
+    analisar(rows, mapa);
+  }
+
+  async function analisar(linhas, mapaUsado) {
     setErro("");
-    setPreview(rows.map(r => normalizarLinha(r, mapa)));
-    setEtapa("preview");
+    setAnalisando(true);
+    try {
+      const snap = await getDocs(collection(db, "manutencoes"));
+      const res = compararImportacao(
+        linhas.map(r => normalizarLinha(r, mapaUsado)),
+        snap.docs.map(d => ({ ...d.data(), id: d.id }))
+      );
+      setAnalise(res);
+      setGrupo(GRUPOS.find(g => res.itens.some(i => i.tipo === g.tipo))?.tipo || "novo");
+      setReabrir(false);
+      setEtapa("preview");
+    } catch (err) {
+      setErro("Erro ao comparar com o sistema: " + err.message);
+      setEtapa("mapeamento");
+    } finally {
+      setAnalisando(false);
+    }
+  }
+
+  // O que será gravado: tudo menos "sem mudança"; reabertura só se autorizada
+  function paraGravar() {
+    return (analise?.itens || []).map(i => {
+      if (!i.reabre || reabrir) return i;
+      const { status, ...mudancas } = i.mudancas;
+      return { ...i, mudancas };
+    }).filter(i => i.tipo !== "igual" && Object.keys(i.mudancas).length > 0);
   }
 
   // ── Etapa 3: Preview e confirmação ──────────────────────────────────────────
@@ -371,7 +422,8 @@ export default function ImportacaoSalesforce() {
     setEtapa("importando");
     try {
       const agora = Timestamp.now();
-      const validos = preview.filter(d => d.salesforceId && /^\d{5,20}$/.test(d.salesforceId.trim()));
+      const validos = analise.itens.map(i => i.dados);
+      const gravar = paraGravar();
 
       // ── 1. Upsert cliente selecionado + agências ─────────────────────────────
       // Coleta agências únicas do CSV (campo "cliente" = "Nome da conta" = nome da agência)
@@ -435,52 +487,48 @@ export default function ImportacaoSalesforce() {
       // Atualiza/cria o documento do cliente com todas as agências (garante razaoSocial e nome)
       await updateDoc(doc(db, "clientes", clienteId), { razaoSocial: clienteNomeStr, nome: clienteNomeStr, agencias: todasAgencias, updatedAt: agora });
 
-      // ── 2. Upsert manutenções ────────────────────────────────────────────────
+      // ── 2. Grava só o que é novo ou mudou ────────────────────────────────────
       const LOTE = 450;
-      for (let i = 0; i < validos.length; i += LOTE) {
-        const lote = validos.slice(i, i + LOTE);
+      for (let i = 0; i < gravar.length; i += LOTE) {
         const batch = writeBatch(db);
-        lote.forEach(dados => {
-          const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
-          const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
+        gravar.slice(i, i + LOTE).forEach(({ tipo, id, dados, atual, mudancas }) => {
           const agenciaNome = (dados.cliente || "").trim();
-          batch.set(ref, {
-            ...dados,
-            clienteId,
-            clienteNome: clienteNomeStr,
-            agenciaId: agenciaNomeParaId[agenciaNome] || "",
-            agenciaNome,
-            origem: "salesforce",
-            createdAt: agora,
-            updatedAt: agora,
-            importadoEm: agora,
-          }, { merge: true });
+          const vinculo = { agenciaId: agenciaNomeParaId[agenciaNome] || "", agenciaNome };
+          batch.set(doc(db, "manutencoes", id), tipo === "novo"
+            ? {
+                ...dados, ...vinculo, clienteId, clienteNome: clienteNomeStr,
+                dataAbertura: dados.dataCriacao || new Date().toLocaleDateString("sv-SE"),
+                origem: "salesforce", createdAt: agora, updatedAt: agora, importadoEm: agora,
+              }
+            : {
+                ...mudancas,
+                ...("cliente" in mudancas ? vinculo : {}),
+                ...(atual.clienteId ? {} : { clienteId, clienteNome: clienteNomeStr }),
+                updatedAt: agora, importadoEm: agora,
+              }, { merge: true });
         });
         await batch.commit();
       }
 
-      setResultado({ criadas: validos.length, atualizadas: 0, total: validos.length, agencias: novasAgencias.length });
+      try { localStorage.setItem(CHAVE_PREF, JSON.stringify({ mapa, clienteSel: clienteId })); } catch {}
+
+      const criadas = gravar.filter(i => i.tipo === "novo").length;
+      setResultado({ criadas, atualizadas: gravar.length - criadas, total: validos.length, agencias: novasAgencias.length, cliente: clienteNomeStr });
       setEtapa("resultado");
 
-      // ── 3. Geocodificação em background (pós-importação) ─────────────────────
-      // Filtra: com endereço, não concluídas
-      const STATUS_CONCLUIDO = ["CONCLUÍDA","CONCLUÍDO","CANCELADA","CANCELADO"];
-      const paraGeocodificar = validos.filter(d =>
-        (d.logradouro || d.cidade) && !STATUS_CONCLUIDO.includes(d.status)
+      // ── 3. Geocodificação em background (só sem coordenada ou endereço novo) ──
+      const paraGeocodificar = analise.itens.filter(i =>
+        (i.dados.logradouro || i.dados.cidade) && !STATUS_FINAIS.includes(i.dados.status)
+        && (i.enderecoMudou || !i.atual?.lat)
       );
       if (paraGeocodificar.length > 0) {
         setGeo({ total: paraGeocodificar.length, feito: 0, erros: 0 });
         (async () => {
           let feito = 0, erros = 0;
-          for (const dados of paraGeocodificar) {
-            const idLimpo = dados.salesforceId.replace(/[\/\\.]/g, "-").replace(/\s+/g, "_").substring(0, 100);
-            const ref = doc(db, "manutencoes", `sf_${idLimpo}`);
+          for (const { id, dados } of paraGeocodificar) {
             try {
-              // Pula se já geocodificado anteriormente
-              const snap = await getDoc(ref);
-              if (snap.exists() && snap.data().lat) { feito++; setGeo({ total: paraGeocodificar.length, feito, erros }); continue; }
               const coords = await geocodificar(dados.logradouro, dados.numero, dados.bairro, dados.cidade, dados.uf);
-              if (coords) await updateDoc(ref, { lat: coords.lat, lng: coords.lng });
+              if (coords) await updateDoc(doc(db, "manutencoes", id), { lat: coords.lat, lng: coords.lng });
               else erros++;
             } catch { erros++; }
             feito++;
@@ -497,7 +545,7 @@ export default function ImportacaoSalesforce() {
 
   function reiniciar() {
     setEtapa("upload");
-    setHeaders([]); setRows([]); setMapa({}); setPreview([]); setResultado(null); setErro(""); setClienteSel(""); setNovoClienteNome("");
+    setHeaders([]); setRows([]); setMapa({}); setAnalise(null); setGeo(null); setResultado(null); setErro(""); setClienteSel(""); setNovoClienteNome("");
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -655,72 +703,83 @@ export default function ImportacaoSalesforce() {
         </div>
       )}
 
-      {/* ── Etapa 3: Preview ── */}
-      {etapa === "preview" && (
-        <div>
-          <div style={{ marginBottom: 16, fontSize: 13 }}>
-            <strong>{preview.length} registros</strong> prontos para importar.
-            O sistema fará <strong>upsert pelo ID do caso</strong>: registros novos serão criados, existentes serão atualizados.
-          </div>
-          {/* Debug: contagem por status */}
-          {(() => {
-            const contagem = {};
-            preview.forEach(d => { contagem[d.status] = (contagem[d.status] || 0) + 1; });
-            return (
-              <div style={{ marginBottom: 12, background: "#f8f8f8", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", fontSize: 12 }}>
-                <strong>Distribuição de status no CSV:</strong>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 4 }}>
-                  {Object.entries(contagem).sort((a,b)=>b[1]-a[1]).map(([s,n]) => (
-                    <span key={s}><span style={{ fontWeight: 600 }}>{s}</span>: {n}</span>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-
-          <div style={{ overflowX: "auto", marginBottom: 20 }}>
-            <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ background: "var(--cinza-lt)" }}>
-                  {["ID Caso","Título","Cliente","Status","Prioridade","Cidade","Data Prevista","Responsável"].map(h => (
-                    <th key={h} style={{ padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.slice(0, 50).map((d, i) => (
-                  <tr key={i} style={{ borderBottom: "1px solid var(--border)" }}>
-                    <td style={{ padding: "5px 10px", fontFamily: "monospace", fontSize: 11 }}>{d.salesforceId}</td>
-                    <td style={{ padding: "5px 10px", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.titulo}</td>
-                    <td style={{ padding: "5px 10px" }}>{d.cliente}</td>
-                    <td style={{ padding: "5px 10px" }}>
-                      <span style={{ background: STATUS_COR[d.status] + "22", color: STATUS_COR[d.status], borderRadius: 4, padding: "2px 6px", fontSize: 11, fontWeight: 600 }}>
-                        {d.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: "5px 10px" }}>{d.prioridade}</td>
-                    <td style={{ padding: "5px 10px" }}>{d.cidade}</td>
-                    <td style={{ padding: "5px 10px" }}>{d.dataPrevista}</td>
-                    <td style={{ padding: "5px 10px" }}>{d.responsavelNome}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {preview.length > 50 && (
-              <div style={{ textAlign: "center", fontSize: 12, color: "var(--cinza-med)", padding: "8px 0" }}>
-                … e mais {preview.length - 50} registros
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn" onClick={() => setEtapa("mapeamento")}>← Voltar</button>
-            <button className="btn btn-primary" onClick={confirmarImportacao}>
-              ✅ Confirmar e importar {preview.length} registros
-            </button>
-          </div>
-        </div>
+      {analisando && (
+        <div style={{ textAlign: "center", padding: "12px 0", fontSize: 13 }}>Comparando com o sistema…</div>
       )}
+
+      {/* ── Etapa 3: Revisão ── */}
+      {etapa === "preview" && analise && (() => {
+        const lista = analise.itens.filter(i => i.tipo === grupo);
+        const reaberturas = analise.itens.filter(i => i.reabre).length;
+        const total = paraGravar().length;
+        const celula = { padding: "5px 10px", borderBottom: "1px solid var(--border)" };
+        return (
+          <div>
+            <div style={{ fontSize: 12, color: "var(--cinza-med)", marginBottom: 10 }}>
+              Cliente: <strong>{clientes.find(c => c.id === clienteSel)?.nome || novoClienteNome}</strong>
+              {analise.ignoradas > 0 && ` · ${analise.ignoradas} linha(s) sem número de OT válido serão ignoradas`}
+            </div>
+
+            <div className="kpi-row">
+              {GRUPOS.map(g => (
+                <div key={g.tipo} className="kpi-card" onClick={() => setGrupo(g.tipo)}
+                  style={{ borderLeftColor: g.cor, cursor: "pointer", boxShadow: grupo === g.tipo ? `0 0 0 2px ${g.cor}` : "none" }}>
+                  <div className="kpi-label">{g.titulo}</div>
+                  <div className="kpi-value">{analise.itens.filter(i => i.tipo === g.tipo).length}</div>
+                </div>
+              ))}
+            </div>
+
+            {reaberturas > 0 && (
+              <label style={{ display: "flex", gap: 8, alignItems: "flex-start", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 12, cursor: "pointer" }}>
+                <input type="checkbox" checked={reabrir} onChange={e => setReabrir(e.target.checked)} style={{ width: 15, height: 15 }} />
+                <span><strong>{reaberturas} demanda(s)</strong> estão concluídas ou canceladas no sistema, mas abertas no Salesforce. Marque para reabrir; desmarcado, o status do sistema é mantido.</span>
+              </label>
+            )}
+
+            <div style={{ overflowX: "auto", marginBottom: 20 }}>
+              <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ background: "var(--cinza-lt)" }}>
+                    {["OT", "Título", "Agência", "Status", "Campos alterados"].map(h => (
+                      <th key={h} style={{ padding: "7px 10px", textAlign: "left", borderBottom: "1px solid var(--border)" }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.slice(0, 100).map(i => (
+                    <tr key={i.id}>
+                      <td style={{ ...celula, fontFamily: "monospace", fontSize: 11 }}>{i.dados.salesforceId}</td>
+                      <td style={{ ...celula, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.dados.titulo}</td>
+                      <td style={celula}>{i.dados.cliente}</td>
+                      <td style={{ ...celula, whiteSpace: "nowrap" }}>
+                        {i.tipo === "status" && <span style={{ color: "var(--cinza-med)" }}>{i.atual.status} → </span>}
+                        {(() => {
+                          const st = i.tipo === "novo" || i.tipo === "status" ? i.dados.status : i.atual.status;
+                          return <span style={{ color: STATUS_COR[st], fontWeight: 600 }}>{st}</span>;
+                        })()}
+                      </td>
+                      <td style={{ ...celula, fontSize: 11 }}>
+                        {i.tipo === "novo" || i.tipo === "igual" ? "–" : Object.keys(i.mudancas).filter(c => c !== "status").map(c => CAMPOS.find(x => x.key === c)?.label.replace(" *", "") || c).join(", ") || "–"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {lista.length === 0 && <div style={{ textAlign: "center", padding: 16, fontSize: 12, color: "var(--cinza-med)" }}>Nenhuma demanda neste grupo</div>}
+              {lista.length > 100 && <div style={{ textAlign: "center", padding: 8, fontSize: 12, color: "var(--cinza-med)" }}>… e mais {lista.length - 100}</div>}
+            </div>
+
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button className="btn" onClick={reiniciar}>Cancelar</button>
+              <button className="btn" onClick={() => setEtapa("mapeamento")}>Ajustar colunas / cliente</button>
+              <button className="btn btn-primary" onClick={confirmarImportacao} disabled={total === 0}>
+                {total === 0 ? "Nada a gravar" : `Confirmar e gravar ${total} demanda(s)`}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Importando ── */}
       {etapa === "importando" && (
@@ -770,7 +829,7 @@ export default function ImportacaoSalesforce() {
           </div>
 
           <div style={{ background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 8, padding: "14px 16px", marginBottom: 20, fontSize: 13 }}>
-            ✅ Importação concluída! Demandas disponíveis em <strong>Manutenção</strong> e agências cadastradas em <strong>Clientes → BRADESCO</strong>.
+            ✅ Importação concluída! Demandas disponíveis em <strong>Manutenção</strong> e agências cadastradas em <strong>Clientes → {resultado.cliente}</strong>.
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
