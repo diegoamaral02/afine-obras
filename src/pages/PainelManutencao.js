@@ -8,6 +8,8 @@ import { fmtDate } from "../utils/helpers";
 
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
 
+const prio = m => String(m.prioridade || "").toLowerCase();
+
 // ── Status helpers ────────────────────────────────────────────────────────────
 const STATUS_COR = {
   "ABERTA":       "#F5C800",
@@ -280,21 +282,22 @@ export default function PainelManutencao() {
     const emAndamento   = manuts.filter(m => m.status === "EM ANDAMENTO");
     const concluidas    = manuts.filter(m => m.status === "CONCLUÍDA");
     const canceladas    = manuts.filter(m => m.status === "CANCELADA");
-    const ativas        = [...abertas, ...emAndamento];
+    // mesma regra da tela Manutenções: tudo que não foi concluído nem cancelado
+    const ativas        = manuts.filter(m => m.status !== "CONCLUÍDA" && m.status !== "CANCELADA");
 
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
     const em3ISO  = em3dias.toISOString().split("T")[0];
     const atrasadas     = ativas.filter(m => m.dataPrevista && m.dataPrevista < hoje);
     const aVencer       = ativas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO);
 
-    const urgentes      = ativas.filter(m => m.prioridade === "URGENTE" || m.prioridade === "ALTA");
+    const urgentes      = ativas.filter(m => ["urgente","alta"].includes(prio(m)));
     const valorServicos = concluidas.reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
-    const valorTotal    = manuts.reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
+    const valorTotal    = manuts.filter(m => m.status !== "CANCELADA").reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
 
     // por prioridade
-    const porPrioridade = ["URGENTE","ALTA","MÉDIA","BAIXA"].map(p => ({
+    const porPrioridade = ["URGENTE","ALTA","NORMAL","BAIXA"].map(p => ({
       label: p.slice(0, 3),
-      valor: ativas.filter(m => m.prioridade === p).length,
+      valor: ativas.filter(m => prio(m) === p.toLowerCase()).length,
     }));
 
     // por mês (últimos 6 meses)
@@ -365,7 +368,7 @@ export default function PainelManutencao() {
     colunas: [
       ...colBase.slice(0, 4),
       { key: "dataPrevista", label: "Prev.", render: r => fmtDate(r.dataPrevista), cor: () => "var(--vermelho)" },
-      { key: "prioridade",   label: "Prioridade", cor: r => PRIORIDADE_COR[r.prioridade] || "#1A1A1A" },
+      { key: "prioridade",   label: "Prioridade", cor: r => PRIORIDADE_COR[prio(r).toUpperCase()] || "#1A1A1A" },
     ],
     linhas: stats.atrasadas.sort((a, b) => (a.dataPrevista || "").localeCompare(b.dataPrevista || "")),
   }), [stats.atrasadas]);
@@ -376,7 +379,7 @@ export default function PainelManutencao() {
       { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
       { key: "cliente",        label: "Cliente" },
       { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
-      { key: "prioridade",     label: "Prioridade", cor: r => PRIORIDADE_COR[r.prioridade] || "#1A1A1A" },
+      { key: "prioridade",     label: "Prioridade", cor: r => PRIORIDADE_COR[prio(r).toUpperCase()] || "#1A1A1A" },
       { key: "dataPrevista",   label: "Previsão", render: r => fmtDate(r.dataPrevista) },
       { key: "status",         label: "Status", render: r => rotuloStatus(r.status) },
     ],
@@ -419,7 +422,7 @@ export default function PainelManutencao() {
         <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
         <KPICard label="Valor faturado"  valor={fmt(stats.valorServicos)}   icon="💰" cor="var(--verde)"       sub="serviços concluídos" />
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
-        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="todos os serviços" onClick={() => setDrill({ titulo:"📊 Manutenções com valor", colunas: colBase, linhas: manuts.filter(m => Number(m.valorServico) > 0) })} />
+        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="sem canceladas" onClick={() => setDrill({ titulo:"📊 Manutenções com valor", colunas: colBase, linhas: manuts.filter(m => m.status !== "CANCELADA" && Number(m.valorServico) > 0) })} />
       </div>
 
       {/* Alertas */}
