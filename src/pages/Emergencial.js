@@ -9,6 +9,7 @@ import { fmtDate } from "../utils/helpers";
 import { geocodificar } from "../utils/cep";
 import Modal from "../components/Modal";
 import MenuPassos from "../components/MenuPassos";
+import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import { useToast } from "../hooks/useToast";
@@ -222,14 +223,15 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
   const matOk = (form.materiais||[]).length > 0 || !!form.semMaterial;
   const fotosOk = fotos.length >= 15;
-  const chavesOk = form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
+  const chavesOk = (form.termoFotos||[]).length > 0 || form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
+  const assinaturaOk = !!osDigital || (form.assinaturaFotos||[]).length > 0;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const enderecoIr = [form.endereco, form.endNumero, form.endCidade].filter(Boolean).join(", ");
   const passosCampo = [
     { id: "mat",    nome: "Material",   icone: "material", ok: matOk, abrir: () => abrirPasso(1) },
     { id: "fotos",  nome: "Fotos",      icone: "camera",   ok: fotosOk, info: `${fotos.length} de 15`, abrir: () => abrirPasso(2) },
-    { id: "chaves", nome: "Chaves",     icone: "chaves",   ok: chavesOk, abrir: () => abrirPasso(3) },
-    { id: "os",     nome: "Assinatura", icone: "caneta",   ok: !!osDigital, abrir: () => abrirPasso(4) },
+    { id: "chaves", nome: "Termo de entrega", icone: "nota",   ok: chavesOk, abrir: () => abrirPasso(3) },
+    { id: "os",     nome: "Assinatura", icone: "caneta",   ok: assinaturaOk, abrir: () => abrirPasso(4) },
   ];
 
   return (
@@ -249,7 +251,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       {souCampoModal && noMenu && (
         <MenuPassos local={form.sintoma} endereco={enderecoIr}
           onIr={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoIr)}`, "_blank")}
-          passos={passosCampo} podeTerminar={matOk && fotosOk && !!osDigital && !saving}
+          passos={passosCampo} podeTerminar={matOk && fotosOk && assinaturaOk && !saving}
           onTerminar={() => save({ status: "CONCLUÍDA" })} />
       )}
 
@@ -528,6 +530,17 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
       {/* PASSO 5 — TERMO DE CHAVES */}
       {!noMenu && passoReal === 5 && (
+        <div style={{marginBottom:14}}>
+          <FotoDocumento titulo="Foto do termo de entrega" pasta={item?.id||currentUser?.uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
+          {souCampoModal && !(form.termoFotos||[]).length && (
+            <button type="button" className={`campo-btn${form.termoChaves?.temChaveDevolver==="nao"?" azul":""}`} style={{marginTop:12}}
+              onClick={()=>setTermoChaves("temChaveDevolver",form.termoChaves?.temChaveDevolver==="nao"?"":"nao")}>
+              <IconeCampo nome="chaves"/> Não tem chave
+            </button>
+          )}
+        </div>
+      )}
+      {!souCampoModal && passoReal === 5 && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="form-group">
             <label className="required">Tem chave a ser devolvida?</label>
@@ -622,6 +635,11 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
       {/* PASSO 6 — OS DIGITAL */}
       {!noMenu && passoReal === 6 && (
+        <div style={{marginBottom:14}}>
+          <FotoDocumento titulo="Foto da assinatura" pasta={item?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+        </div>
+      )}
+      {!souCampoModal && passoReal === 6 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {!osDigital
             ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>✍️ Assinar OS digital</button>

@@ -10,6 +10,7 @@ import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
 import MenuPassos from "../components/MenuPassos";
+import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
@@ -144,6 +145,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       temChaveDevolver: "", quantidadeChaves: "", nomeRecebeu: "", cpf: "", rg: "", assinatura: "", dataDocumento: "",
     },
     materiais:    manut?.materiais    || [],
+    termoFotos:      manut?.termoFotos      || [],
+    assinaturaFotos: manut?.assinaturaFotos || [],
     semMaterial:       manut?.semMaterial       || false,
     motivoSemMaterial: manut?.motivoSemMaterial || "",
     valorServico:     valorServicoSugerido(manut?.statusAprovacao, manut?.valorOrcamento, manut?.valorServico, manut?.valorOrcamento),
@@ -273,7 +276,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     || form.clienteNome?.toLowerCase().includes("itaú")||form.clienteNome?.toLowerCase().includes("itau");
   const otOk   = !isItau||form.semOT||form.numeroOT.trim();
   const fotosOk = fotos.length>=MIN_FOTOS;
-  const osOk    = !!osDigital;
+  const osOk    = !!osDigital || form.assinaturaFotos.length>0;
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const podeConcluir = fotosOk&&osOk&&otOk&&matOk;
@@ -411,12 +414,12 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const P_TERMO  = PASSO_BASE + PASSOS.indexOf("Termo de Chaves");
   const P_OS     = PASSO_BASE + PASSOS.indexOf("OS Digital");
 
-  const chavesOk = form.termoChaves.temChaveDevolver==="nao" || !!form.termoChaves.assinatura;
+  const chavesOk = form.termoFotos.length>0 || form.termoChaves.temChaveDevolver==="nao" || !!form.termoChaves.assinatura;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const passosCampo = [
     {id:"mat",   nome:"Material",   icone:"material", ok:!!matOk, abrir:()=>abrirPasso(P_MAT)},
     {id:"fotos", nome:"Fotos",      icone:"camera",   ok:fotosOk&&checklistObrigatoriosOk, info:`${fotos.length} de ${MIN_FOTOS}`, abrir:()=>abrirPasso(P_FOTOS)},
-    {id:"chaves",nome:"Chaves",     icone:"chaves",   ok:chavesOk, abrir:()=>abrirPasso(P_TERMO)},
+    {id:"chaves",nome:"Termo de entrega", icone:"nota",   ok:chavesOk, abrir:()=>abrirPasso(P_TERMO)},
     {id:"os",    nome:"Assinatura", icone:"caneta",   ok:osOk,     abrir:()=>abrirPasso(P_OS)},
   ];
 
@@ -902,6 +905,11 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
 
       {/* ── PASSO OS DIGITAL ────────────────────────── */}
       {!noMenu && passo===P_OS && (
+        <div style={{marginBottom:14}}>
+          <FotoDocumento titulo="Foto da assinatura" pasta={manut?.id||uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+        </div>
+      )}
+      {!isCampo && passo===P_OS && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           {/* Resumo para o técnico */}
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,fontSize:11}}>
@@ -967,6 +975,17 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
 
       {/* ── PASSO TERMO — TERMO DE ENTREGA DE CHAVES ──────────── */}
       {!noMenu && passo===P_TERMO && (
+        <div style={{marginBottom:14}}>
+          <FotoDocumento titulo="Foto do termo de entrega" pasta={manut?.id||uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
+          {isCampo && !(form.termoFotos||[]).length && (
+            <button type="button" className={`campo-btn${form.termoChaves?.temChaveDevolver==="nao"?" azul":""}`} style={{marginTop:12}}
+              onClick={()=>setTermoChaves("temChaveDevolver",form.termoChaves?.temChaveDevolver==="nao"?"":"nao")}>
+              <IconeCampo nome="chaves"/> Não tem chave
+            </button>
+          )}
+        </div>
+      )}
+      {!isCampo && passo===P_TERMO && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="form-group">
             <label className="required">Tem chave a ser devolvida?</label>
