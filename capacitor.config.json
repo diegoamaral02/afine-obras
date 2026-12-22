@@ -2,5 +2,6 @@
   "appId": "br.com.afine.campo",
   "appName": "AFINE Campo",
   "webDir": "build",
+  "server": { "url": "https://afine-obras-ashen.vercel.app" },
   "android": { "useLegacyBridge": true }
 }

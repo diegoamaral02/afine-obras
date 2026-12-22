@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["src/**", "public/**", "android/**", "capacitor.config.json", "package.json", ".github/workflows/apk.yml"]
+    paths: ["android/**", "capacitor.config.json", "package.json", "package-lock.json", ".github/workflows/apk.yml"]
 
 permissions:
   contents: read
@@ -27,8 +27,17 @@ jobs:
         env:
           CI: "false"
       - run: npx cap sync android
+      - name: Preparar assinatura
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/afine.p12"
+          test -s "$RUNNER_TEMP/afine.p12"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       - run: chmod +x gradlew && ./gradlew assembleDebug
         working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/afine.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: afine-campo-apk
