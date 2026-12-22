@@ -5,6 +5,8 @@ import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
 import { geocodificar } from "../utils/cep";
+import { colunasCotacao } from "../utils/compararCotacoes";
+import RevisaoCotacoes from "../components/RevisaoCotacoes";
 import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
 
 const CHAVE_PREF = "afine-import-sf";
@@ -320,6 +322,7 @@ export default function ImportacaoSalesforce() {
   const [grupo, setGrupo]       = useState("novo");
   const [reabrir, setReabrir]   = useState(false);
   const [analisando, setAnalisando] = useState(false);
+  const [cotacoes, setCotacoes] = useState(null); // { linhas, colunas }
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
   const [geo, setGeo]           = useState(null); // { total, feito, erros } — progresso geocodificação
@@ -358,6 +361,8 @@ export default function ImportacaoSalesforce() {
           setErro("Arquivo inválido: nenhuma linha encontrada.");
           return;
         }
+        const colunas = colunasCotacao(hs);
+        if (colunas) { setCotacoes({ linhas: rs, colunas }); return; }
         setHeaders(hs);
         setRows(rs);
         let pref = null;
@@ -554,6 +559,15 @@ export default function ImportacaoSalesforce() {
   }
 
   // ── Render ───────────────────────────────────────────────────────────────────
+  if (cotacoes) {
+    return (
+      <div>
+        <div className="panel-header"><div className="panel-title">🔄 Importação Salesforce · Cotações</div></div>
+        <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={() => setCotacoes(null)} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="panel-header">
@@ -604,7 +618,7 @@ export default function ImportacaoSalesforce() {
             <div style={{ fontSize: 36, marginBottom: 12 }}>📁</div>
             <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione o arquivo CSV do Salesforce</div>
             <div style={{ fontSize: 12, color: "var(--cinza-med)", marginBottom: 16 }}>
-              Exporte o relatório de demandas do Salesforce em formato CSV
+              Relatório de ordens de trabalho ou de cotações, em formato CSV
             </div>
             <input ref={fileRef} type="file" accept=".csv,.txt" onChange={handleArquivo}
               style={{ display: "none" }} id="sf-csv-input" />
