@@ -13,12 +13,34 @@ import { isCampo, isGestorOuAdm, isNivelIntermediario, getDepartamentoEfetivo } 
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { enviarNotificacao } from "../hooks/useNotificacoes";
 import { exportarExcel } from "../utils/exportExcel";
+import { STATUS_ABERTOS } from "../constants/manutencao";
 
 // Formatador de moeda — definido fora dos componentes para reuso
 const fmt = v => `R$ ${Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}`;
 
+const ROTULO_DEMANDA = { obra: "obra", manutencao: "manutenção", emergencial: "emergencial" };
+const ICONE_DEMANDA = { obra: "🏗️", manutencao: "🔧", emergencial: "🚨" };
+
+// Manutenção: número da OT + agência; emergencial: processo + agência
+function nomeDemanda(tipo, d) {
+  if (!d) return "";
+  if (tipo === "manutencao") {
+    const ot = d.numeroOT ? `OT ${d.numeroOT}` : "S/OT";
+    return [ot, d.agenciaNome || d.agencia || d.titulo].filter(Boolean).join(" — ");
+  }
+  if (tipo === "emergencial") {
+    const agencia = d.agencias?.[0]?.agenciaNome || "";
+    return [d.processo, agencia].filter(Boolean).join(" — ") || d.sintoma || d.id;
+  }
+  return d.nome || d.titulo || d.id;
+}
+
+// A busca também acha pelo título ou sintoma
+const combina = (tipo, d, texto) =>
+  `${nomeDemanda(tipo, d)} ${d.titulo || ""} ${d.sintoma || ""}`.toLowerCase().includes(texto.toLowerCase());
+
 // Modal de movimentação (entrada ou saída)
-function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }) {
+function MovimentacaoModal({ item, tipo, obras, manutencoes, emergenciais, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
   const [form, setForm] = useState({
     quantidade: "",
@@ -57,7 +79,7 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
     }).catch(() => {});
   }, []);
 
-  const demandas = form.demandaTipo === "obra" ? obras : manutencoes;
+  const demandas = { obra: obras, manutencao: manutencoes, emergencial: emergenciais }[form.demandaTipo] || [];
 
   const usuariosFiltrados = usuarios.filter(u =>
     u.nome.toLowerCase().includes(buscaColab.toLowerCase())
@@ -79,7 +101,7 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
       custoUnitario: custoUnitarioMov || null,
       demandaTipo: form.demandaTipo,
       demandaId: form.demandaId,
-      demandaNome: demandas.find(d=>d.id===form.demandaId)?.nome || demandas.find(d=>d.id===form.demandaId)?.titulo || "",
+      demandaNome: nomeDemanda(form.demandaTipo, demandas.find(d=>d.id===form.demandaId)),
       colaboradorNome: form.colaboradorNome || "",
       obs: form.obs,
       data: form.data,
@@ -217,18 +239,19 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
             <select value={form.demandaTipo} onChange={e=>{set("demandaTipo",e.target.value);set("demandaId","");setBuscaDemanda("");}}>
               <option value="obra">Obra</option>
               <option value="manutencao">Manutenção</option>
+              <option value="emergencial">Emergencial</option>
               <option value="estoque">Estoque local (sem demanda)</option>
             </select>
           </div>
           {form.demandaTipo !== "estoque" && (
             <div className="form-group" style={{position:"relative"}}>
-              <label>Qual {form.demandaTipo==="obra"?"obra":"manutenção"}?</label>
+              <label>Qual {ROTULO_DEMANDA[form.demandaTipo]}?</label>
               <div style={{position:"relative"}}>
                 <input type="text" value={buscaDemanda}
                   onChange={e=>{ setBuscaDemanda(e.target.value); set("demandaId",""); setDropDemanda(true); }}
                   onFocus={()=>setDropDemanda(true)}
                   onBlur={()=>setTimeout(()=>setDropDemanda(false),150)}
-                  placeholder={`🔍 Buscar ${form.demandaTipo==="obra"?"obra":"manutenção"}...`}
+                  placeholder={form.demandaTipo==="manutencao" ? "🔍 Buscar por OT ou agência..." : `🔍 Buscar ${ROTULO_DEMANDA[form.demandaTipo]}...`}
                   autoComplete="off"
                   style={{width:"100%",boxSizing:"border-box",
                     borderColor: form.demandaId ? "var(--verde)" : undefined}}
@@ -243,17 +266,17 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, onClose, addToast }
                 <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:50,
                   background:"#fff",border:"1px solid #ddd",borderRadius:8,
                   boxShadow:"0 8px 24px rgba(0,0,0,.12)",maxHeight:180,overflowY:"auto",marginTop:2}}>
-                  {demandas.filter(d=>(d.nome||d.titulo||"").toLowerCase().includes(buscaDemanda.toLowerCase())).length === 0
+                  {demandas.filter(d=>combina(form.demandaTipo,d,buscaDemanda)).length === 0
                     ? <div style={{padding:"12px 14px",fontSize:13,color:"#aaa"}}>Nenhum resultado.</div>
-                    : demandas.filter(d=>(d.nome||d.titulo||"").toLowerCase().includes(buscaDemanda.toLowerCase())).map(d=>(
+                    : demandas.filter(d=>combina(form.demandaTipo,d,buscaDemanda)).map(d=>(
                       <div key={d.id}
-                        onMouseDown={()=>{ set("demandaId",d.id); setBuscaDemanda(d.nome||d.titulo||""); setDropDemanda(false); }}
+                        onMouseDown={()=>{ set("demandaId",d.id); setBuscaDemanda(nomeDemanda(form.demandaTipo,d)); setDropDemanda(false); }}
                         style={{padding:"9px 14px",fontSize:13,cursor:"pointer",borderBottom:"1px solid #f0f0f0",
                           fontWeight: d.id===form.demandaId?600:400}}
                         onMouseEnter={e=>e.currentTarget.style.background="#f8f7f4"}
                         onMouseLeave={e=>e.currentTarget.style.background="transparent"}
                       >
-                        {form.demandaTipo==="obra"?"🏗️":"🔧"} {d.nome||d.titulo}
+                        {ICONE_DEMANDA[form.demandaTipo]} {nomeDemanda(form.demandaTipo,d)}
                       </div>
                     ))
                   }
@@ -335,8 +358,8 @@ function BuscaDestino({ tipo, lista, destinoId, onChange }) {
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState(false);
 
-  const getNome = (d) => tipo === "obra" ? d.nome : (d.titulo || d.descricao || d.id);
-  const filtrados = lista.filter(d => getNome(d).toLowerCase().includes(busca.toLowerCase()));
+  const getNome = (d) => nomeDemanda(tipo, d);
+  const filtrados = lista.filter(d => combina(tipo, d, busca));
   const selecionado = lista.find(d => d.id === destinoId);
 
   function selecionar(d) {
@@ -349,7 +372,7 @@ function BuscaDestino({ tipo, lista, destinoId, onChange }) {
   return (
     <div className="form-group" style={{ position: "relative" }}>
       <label className="required">
-        {tipo === "obra" ? "Obra de destino" : "Manutenção de destino"}
+        {tipo === "obra" ? "Obra de destino" : tipo === "manutencao" ? "Manutenção de destino" : "Emergencial de destino"}
       </label>
       <div style={{ position: "relative" }}>
         <input
@@ -358,7 +381,7 @@ function BuscaDestino({ tipo, lista, destinoId, onChange }) {
           onChange={e => { setBusca(e.target.value); onChange(""); setAberto(true); }}
           onFocus={() => setAberto(true)}
           onBlur={handleBlur}
-          placeholder={`🔍 Buscar ${tipo === "obra" ? "obra" : "manutenção"}...`}
+          placeholder={tipo === "manutencao" ? "🔍 Buscar por OT ou agência..." : `🔍 Buscar ${ROTULO_DEMANDA[tipo]}...`}
           style={{ width:"100%", boxSizing:"border-box", borderColor: selecionado ? "var(--verde)" : undefined }}
           autoComplete="off"
         />
@@ -387,7 +410,7 @@ function BuscaDestino({ tipo, lista, destinoId, onChange }) {
                 onMouseEnter={e => e.currentTarget.style.background="#f8f7f4"}
                 onMouseLeave={e => e.currentTarget.style.background = d.id===destinoId?"#fffbea":"transparent"}
               >
-                {tipo === "obra" ? "🏗️" : "🔧"} {getNome(d)}
+                {ICONE_DEMANDA[tipo]} {getNome(d)}
                 {tipo === "manutencao" && d.cliente && (
                   <span style={{ fontSize:11, color:"#aaa", marginLeft:6 }}>— {d.cliente}</span>
                 )}
@@ -397,13 +420,13 @@ function BuscaDestino({ tipo, lista, destinoId, onChange }) {
         </div>
       )}
       {selecionado && <span style={{ fontSize:11, color:"var(--verde)", fontWeight:600 }}>✓ {getNome(selecionado)}</span>}
-      {lista.length === 0 && <span style={{ fontSize:11, color:"var(--vermelho)" }}>Nenhuma {tipo==="obra"?"obra":"manutenção em aberto"} disponível.</span>}
+      {lista.length === 0 && <span style={{ fontSize:11, color:"var(--vermelho)" }}>Nenhuma demanda de {ROTULO_DEMANDA[tipo]} em aberto.</span>}
     </div>
   );
 }
 
 // Modal de transferência de saldo — Obra → Obra | Manutenção | Estoque
-function TransferenciaModal({ origem, material, obras, manutencoes, onClose, addToast }) {
+function TransferenciaModal({ origem, material, obras, manutencoes, emergenciais, onClose, addToast }) {
   const { userProfile, currentUser } = useAuth();
   const [tipoDestino, setTipoDestino] = useState("obra");   // "obra" | "manutencao" | "estoque"
   const [destinoId,   setDestinoId]   = useState("");
@@ -418,18 +441,21 @@ function TransferenciaModal({ origem, material, obras, manutencoes, onClose, add
     ? obras.filter(o => o.id !== origem.obraId)
     : tipoDestino === "manutencao"
       ? (manutencoes || []).filter(m => !["CONCLUÍDA","CANCELADA"].includes(m.status))
-      : []; // estoque não precisa de destino específico
+      : tipoDestino === "emergencial"
+        ? emergenciais || []
+        : []; // estoque não precisa de destino específico
 
   // Label e ícone por tipo
   const TIPOS = [
     { id:"obra",       label:"🏗️ Obra",       placeholder:"Selecione a obra..." },
     { id:"manutencao", label:"🔧 Manutenção",  placeholder:"Selecione a manutenção..." },
+    { id:"emergencial", label:"🚨 Emergencial", placeholder:"Selecione o emergencial..." },
     { id:"estoque",    label:"📦 Estoque",     placeholder:null },
   ];
 
   async function salvar() {
     if (tipoDestino !== "estoque" && !destinoId) {
-      addToast(`Selecione a ${tipoDestino === "obra" ? "obra" : "manutenção"} de destino.`,"error"); return;
+      addToast(`Selecione o destino (${ROTULO_DEMANDA[tipoDestino]}).`,"error"); return;
     }
     if (!qtd || Number(qtd) <= 0) { addToast("Informe uma quantidade válida.","error"); return; }
     if (Number(qtd) > saldo) { addToast(`Saldo disponível é de apenas ${saldo} ${material.un}.`,"error"); return; }
@@ -441,7 +467,9 @@ function TransferenciaModal({ origem, material, obras, manutencoes, onClose, add
         destinoNome = obras.find(o => o.id === destinoId)?.nome || destinoId;
       } else if (tipoDestino === "manutencao") {
         const m = (manutencoes||[]).find(m => m.id === destinoId);
-        destinoNome = m?.titulo || m?.descricao || destinoId;
+        destinoNome = nomeDemanda("manutencao", m) || destinoId;
+      } else if (tipoDestino === "emergencial") {
+        destinoNome = nomeDemanda("emergencial", (emergenciais||[]).find(e => e.id === destinoId)) || destinoId;
       }
 
       // Para transferências "obra→estoque", credita saldo no materiais_estoque
@@ -876,6 +904,7 @@ export default function MateriaisGlobal() {
   const [materiais,  setMateriais]  = useState([]);
   const [movs,       setMovs]       = useState([]);
   const [manut,      setManut]      = useState([]);
+  const [emergenciais, setEmergenciais] = useState([]);
   const [compras,    setCompras]    = useState([]);
   const [transferencias, setTransferencias] = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -924,10 +953,12 @@ export default function MateriaisGlobal() {
       const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setMovs(data);
     });
-    const u3 = onSnapshot(query(collection(db,"manutencoes"),limit(500)), snap => setManut(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const u3 = onSnapshot(query(collection(db,"manutencoes"), where("status","in",STATUS_ABERTOS)), snap => setManut(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const uEmerg = onSnapshot(query(collection(db,"emergenciais"),limit(500)), snap => setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(e => !["CONCLUÍDA","CONCLUÍDO","CANCELADA","CANCELADO"].includes(e.status))));
     const u4 = onSnapshot(query(collection(db,"compras"), where("demandaTipo","==","obra")), snap => setCompras(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u5 = onSnapshot(query(collection(db,"transferencias_material"),limit(1000)), snap => setTransferencias(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    return ()=>{ u1(); u2(); u3(); u4(); u5(); };
+    return ()=>{ u1(); u2(); u3(); uEmerg(); u4(); u5(); };
   }, []);
 
   // ── Estoque por Compras: o que foi comprado/recebido (conferido) em cada
@@ -1521,11 +1552,11 @@ export default function MateriaisGlobal() {
 
       {modalTransf && (
         <TransferenciaModal origem={modalTransf.origem} material={modalTransf.material}
-          obras={obras} manutencoes={manut}
+          obras={obras} manutencoes={manut} emergenciais={emergenciais}
           onClose={()=>setModalTransf(null)} addToast={addToast}/>
       )}
 
-      {modalMov  && <MovimentacaoModal item={modalMov.item} tipo={modalMov.tipo} obras={obras} manutencoes={manut} onClose={()=>setModalMov(null)} addToast={addToast}/>}
+      {modalMov  && <MovimentacaoModal item={modalMov.item} tipo={modalMov.tipo} obras={obras} manutencoes={manut} emergenciais={emergenciais} onClose={()=>setModalMov(null)} addToast={addToast}/>}
       {modalNovo && <NovoMaterialModal onClose={()=>setModalNovo(false)} addToast={addToast}/>}
       {modalEdit && <NovoMaterialModal material={modalEdit} onClose={()=>setModalEdit(null)} addToast={addToast}/>}
       {modalExtrato && <ExtratoModal item={modalExtrato} movs={movs} onClose={()=>setModalExtrato(null)}/>}
