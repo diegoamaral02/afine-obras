@@ -1,4 +1,5 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
+import IconeMenu from "./components/IconeMenu";
 import { STATUS_ABERTOS } from "./constants/manutencao";
 import React, { useEffect, useState, useCallback, memo } from "react";
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -120,7 +121,7 @@ const AccordionGroup = memo(({ group, perfil, departamento, podeAprovar, badges,
 
   return (
     <div>
-      <button onClick={toggle} style={{
+      <button onClick={toggle} className={`nav-group${hasActive?" active":""}`} style={{
         width:"100%", display:"flex", alignItems:"center", justifyContent:"space-between",
         padding:"7px 16px", background: hasActive?"rgba(245,200,0,.08)":"none",
         border:"none", cursor:"pointer",
@@ -138,6 +139,7 @@ const AccordionGroup = memo(({ group, perfil, departamento, podeAprovar, badges,
             className={({isActive})=>`nav-item${isActive?" active":""}`}
             style={{paddingLeft:24}}>
             <span className="nav-icon">{item.icon}</span>
+            <IconeMenu rota={item.to}/>
             {item.label}
             {badge>0 && <span className={`nav-badge ${badge.type||"red"}`}>{badge.count}</span>}
           </NavLink>
@@ -426,7 +428,7 @@ function AppShell() {
                 onChange={e=>{setBusca(e.target.value);setShowBusca(true);}}
                 onFocus={()=>setShowBusca(true)}
                 onBlur={()=>setTimeout(()=>setShowBusca(false),150)}
-                placeholder="🔍 Buscar obra ou cliente..."
+                placeholder="Buscar obra ou cliente..."
                 style={{width:"100%",padding:"6px 12px",border:"1px solid var(--border)",borderRadius:20,
                   background:"var(--cinza-lt)",fontSize:13,outline:"none",boxSizing:"border-box",
                   color:"var(--text)"}}

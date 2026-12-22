@@ -612,3 +612,71 @@ textarea { resize: vertical; min-height: 80px; }
 [data-theme="dark"] .alert-danger  { background: rgba(189,56,56,.15);  color: #F28080; border-color: rgba(189,56,56,.2); }
 [data-theme="dark"] .alert-success { background: rgba(42,107,63,.15);  color: #6DD991; border-color: rgba(42,107,63,.2); }
 [data-theme="dark"] .alert-info    { background: rgba(245,196,0,.1);   color: #F5C46A; border-color: rgba(245,196,0,.2); }
+
+/* ══ Computador: visual sóbrio ═══════════════════════════════
+   Vale só acima de 768px; o celular não muda.
+   Os !important vencem estilos inline das páginas. */
+.nav-svg { display: none; }
+
+@media (min-width: 769px) {
+  :root { --acao: #1f4e8c; --acao-forte: #173c6d; }
+  body { background: #f5f6f8; font-size: 13.5px; }
+  [data-theme="dark"] body, body[data-theme="dark"] { background: var(--n-100); }
+
+  /* Menu */
+  .sidebar      { width: 216px; background: #1f2937; }
+  .main-content { margin-left: 216px; }
+  .nav-item     { font-size: 13px; padding-top: 7px; padding-bottom: 7px; color: #c3cad5; }
+  .nav-item:hover  { border-left-color: transparent; }
+  .nav-item.active { background: #2c3747; color: #fff; border-left-color: var(--afine-yellow); }
+  .nav-item .nav-icon { display: none; }
+  .nav-svg      { display: block; width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-group    { background: none !important; color: #7f8a9b !important; padding-top: 12px !important; }
+  .nav-group.active { color: #c3cad5 !important; }
+  .sidebar-logo img { width: 40px; box-shadow: none; }
+  .sidebar-logo-text p { color: #9aa5b5; }
+
+  /* Cabeçalho e botões */
+  .topbar       { padding: 9px 20px; }
+  .page         { padding: 18px 20px; }
+  .panel-title  { font-size: 19px; font-weight: 600; }
+  .btn          { font-weight: 600; }
+  .btn-primary, .btn-primary:hover { background: var(--acao); border-color: var(--acao); color: #fff; box-shadow: none; }
+  .btn-primary:hover { background: var(--acao-forte); border-color: var(--acao-forte); }
+
+  /* Indicadores */
+  .card, .metric, .kpi-card { border-radius: 8px; box-shadow: none; }
+  .metric       { padding: 11px 14px; }
+  .metric:hover { box-shadow: none; }
+  .metric-label, .kpi-label { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; }
+  .metric-value { font-size: 22px; font-weight: 600; }
+  .kpi-card     { border-left-width: 1px; border-left-color: var(--border); }
+  .kpi-value    { font-weight: 600; }
+
+  /* Faixa única de indicadores (Manutenções) */
+  .faixa-kpi { gap: 1px !important; padding: 1px; }
+  .faixa-kpi .metric { border: 0 !important; border-radius: 0; outline: 1px solid var(--border); display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .faixa-kpi .metric-value { color: var(--afine-black); }
+  .faixa-kpi .metric-value.red { color: var(--vermelho); }
+  .faixa-kpi .metric[style*="0 0 0 2px"] { box-shadow: inset 0 -3px var(--acao) !important; }
+
+  /* Sub-abas sublinhadas */
+  .sub-abas { border: 0 !important; border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; gap: 22px !important; }
+  .sub-abas button { flex: 0 0 auto !important; background: none !important; border-right: 0 !important; border-bottom: 2px solid transparent !important; color: var(--cinza-med) !important; font-size: 13px !important; padding: 8px 0 !important; }
+  .sub-abas button.ativa { color: var(--acao) !important; border-bottom-color: var(--acao) !important; }
+  .tab.active { color: var(--acao); border-bottom-color: var(--acao); }
+
+  /* Tabelas */
+  .table-wrap      { border-radius: 8px; box-shadow: none; }
+  thead tr         { background: var(--n-50); }
+  thead th         { color: var(--cinza-med); font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(even) { background: transparent; }
+  tbody tr:hover   { background: rgba(31,78,140,.06); }
+
+  /* Status e aprovação: ponto colorido + texto */
+  .table-wrap .badge, .table-wrap .selo-orc { background: none !important; padding: 0 !important; font-weight: 600 !important; font-size: 12px !important; display: inline-flex; align-items: center; gap: 7px; }
+  .table-wrap .badge::before, .table-wrap .selo-orc::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  [data-theme="dark"] { --acao: #3b74bd; --acao-forte: #2f61a2; }
+  [data-theme="dark"] .sub-abas button.ativa, [data-theme="dark"] .tab.active { color: #8fb8ee !important; }
+}

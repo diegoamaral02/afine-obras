@@ -1081,7 +1081,7 @@ function SeloOrcamento({ m }) {
     :                                                ["Não orçado",        "#666",    "#EEEDEA"];
   return (
     <div>
-      <span style={{fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:10,whiteSpace:"nowrap",color:cor,background:fundo}}>{texto}</span>
+      <span className="selo-orc" style={{fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:10,whiteSpace:"nowrap",color:cor,background:fundo}}>{texto}</span>
       {Number(m.valorOrcamento) > 0 && <div style={{fontSize:11,color:"#555",marginTop:3}}>R$ {Number(m.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>}
     </div>
   );
@@ -1359,7 +1359,7 @@ export default function Manutencao({ obraAtual }) {
       </div>
 
       {/* KPIs clicáveis */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
+      <div className="faixa-kpi" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
         {[
           {id:"abertas",   label:"Novo",    val:abertas,     color:"var(--vermelho)", cls:"red"},
           {id:"andamento", label:"Em andamento", val:emAndamento, color:"var(--azul)",     cls:""},
@@ -1386,7 +1386,7 @@ export default function Manutencao({ obraAtual }) {
       {!isCampo && (
         <div style={{marginBottom:16}}>
           <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Novo",andamento:"Em andamento",pausado:"Pausado",pendencias:"Pendências",validacao:"Aguardando validação",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
+          <div className="faixa-kpi" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
             {[
               {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
               {val:"Aguardando Aprovação",label:"Aguard. Aprovação",  count:aguardandoAprov, color:"var(--afine-yellow-dk)",     cls:"yellow"},
@@ -1410,9 +1410,9 @@ export default function Manutencao({ obraAtual }) {
       )}
 
       {/* Sub-abas */}
-      <div style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
+      <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
         {ABAS.map((a,i)=>(
-          <button key={a.id} onClick={()=>setAba(a.id)}
+          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
             style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
               background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
               color:aba===a.id?"#F5C800":"#4A4A4A",
