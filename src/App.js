@@ -1,4 +1,5 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
+import { STATUS_ABERTOS } from "./constants/manutencao";
 import React, { useEffect, useState, useCallback, memo } from "react";
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
@@ -375,7 +376,7 @@ function AppShell() {
   const agsHoje = agendamentosDodia(hoje).length;
 
   useEffect(()=>{
-    const u1=onSnapshot(query(collection(db,"manutencoes"),where("status","in",["ABERTA","EM ANDAMENTO"])),snap=>setManutAbertas(snap.size));
+    const u1=onSnapshot(query(collection(db,"manutencoes"),where("status","in",STATUS_ABERTOS)),snap=>setManutAbertas(snap.size));
     const u2=onSnapshot(query(collection(db,"compras"),where("status","in",["SOLICITAÇÃO","COTAÇÃO"])),snap=>setComprasPend(snap.size));
     return()=>{u1();u2();};
   },[]);

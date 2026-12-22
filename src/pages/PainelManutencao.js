@@ -11,6 +11,9 @@ const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionD
 const STATUS_COR = {
   "ABERTA":       "#F5C800",
   "EM ANDAMENTO": "#1A6B8A",
+  "PAUSADO":      "#8B5CF6",
+  "PENDÊNCIAS":   "#EA580C",
+  "AGUARDANDO VALIDAÇÃO": "#0E7490",
   "CONCLUÍDA":    "#2E7D32",
   "CANCELADA":    "#B0B0B0",
   "AGUARDANDO":   "#E65100",
@@ -108,6 +111,9 @@ function StatusBar({ manuts }) {
   const grupos = [
     { label: "Aberta",       cor: STATUS_COR["ABERTA"],        count: manuts.filter(m => m.status === "ABERTA").length },
     { label: "Em andamento", cor: STATUS_COR["EM ANDAMENTO"],  count: manuts.filter(m => m.status === "EM ANDAMENTO").length },
+    { label: "Pausado",      cor: STATUS_COR["PAUSADO"],       count: manuts.filter(m => m.status === "PAUSADO").length },
+    { label: "Pendências",   cor: STATUS_COR["PENDÊNCIAS"],    count: manuts.filter(m => m.status === "PENDÊNCIAS").length },
+    { label: "Aguardando validação", cor: STATUS_COR["AGUARDANDO VALIDAÇÃO"], count: manuts.filter(m => m.status === "AGUARDANDO VALIDAÇÃO").length },
     { label: "Concluída",    cor: STATUS_COR["CONCLUÍDA"],      count: manuts.filter(m => m.status === "CONCLUÍDA").length },
     { label: "Cancelada",    cor: STATUS_COR["CANCELADA"],      count: manuts.filter(m => m.status === "CANCELADA").length },
   ].filter(g => g.count > 0);
@@ -192,6 +198,9 @@ function ComparativoManuts({ manuts }) {
             <option value="todas">Todas</option>
             <option value="ABERTA">Abertas</option>
             <option value="EM ANDAMENTO">Em andamento</option>
+            <option value="PAUSADO">Pausado</option>
+            <option value="PENDÊNCIAS">Pendências</option>
+            <option value="AGUARDANDO VALIDAÇÃO">Aguardando validação</option>
             <option value="CONCLUÍDA">Concluídas</option>
           </select>
         </div>

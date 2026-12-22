@@ -1,4 +1,5 @@
 // src/pages/PontoEletronico.js — Ponto Eletrônico de Campo
+import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import {
@@ -1485,7 +1486,7 @@ export default function PontoEletronico() {
 
   // Carrega manutenções ativas
   useEffect(() => {
-    const q = query(collection(db, "manutencoes"), where("status", "in", ["ABERTA", "EM ANDAMENTO"]));
+    const q = query(collection(db, "manutencoes"), where("status", "in", STATUS_ABERTOS));
     const unsub = onSnapshot(q, snap => {
       setManutencoes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     });
@@ -1495,7 +1496,7 @@ export default function PontoEletronico() {
   // Carrega emergenciais ativos (filtro no client para evitar índice composto)
   useEffect(() => {
     const unsub = onSnapshot(query(collection(db, "emergenciais"), limit(500)), snap => {
-      const ATIVOS = ["ABERTA", "EM ANDAMENTO"];
+      const ATIVOS = STATUS_ABERTOS;
       setEmergenciais(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => ATIVOS.includes(e.status)));
     });
     return unsub;

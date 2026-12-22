@@ -1,4 +1,5 @@
 // src/pages/DRE.js — v2: "Resultados" com 6 sub-abas completas e indicadores corretos
+import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, getDocs, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -303,7 +304,7 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
 
   const clientesLista = useMemo(()=>[...new Set([...obras,...manuts].map(o=>o.cliente).filter(Boolean))].sort(),[obras,manuts]);
   const statusObraLista = ["EM ANDAMENTO","CONCLUÍDA","PLANEJAMENTO","PARALISADA"];
-  const statusManutLista = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA"];
+  const statusManutLista = [...STATUS_ABERTOS,"CONCLUÍDA","CANCELADA"];
 
   // Unifica obras e manutenções em uma lista com campos comuns
   const todasDemandas = useMemo(()=>[
@@ -611,7 +612,7 @@ function AbaIndicadores({ lancs, obras, compras, manuts }) {
     const txInadim  = aRecTot>0?pctN(inadimVal,aRecTot):0;
     const obrasAtivas=obrasF.filter(o=>o.status==="EM ANDAMENTO");
     const progMedio  =obrasAtivas.length>0?Math.round(obrasAtivas.reduce((s,o)=>s+(o.progresso||0),0)/obrasAtivas.length):0;
-    const manutAbertas=manutF.filter(m=>["ABERTA","EM ANDAMENTO"].includes(m.status)).length;
+    const manutAbertas=manutF.filter(m=>STATUS_ABERTOS.includes(m.status)).length;
     const manutConcl=manutF.filter(m=>m.status==="CONCLUÍDA").length;
     const txConcl   =manutF.length>0?pctN(manutConcl,manutF.length):0;
     const compAbertos=comprasF.filter(c=>["SOLICITAÇÃO","COTAÇÃO"].includes(c.status)).length;

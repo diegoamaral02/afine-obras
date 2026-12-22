@@ -18,7 +18,9 @@ export const DESCRITIVOS_PRONTOS = [
   "Pintura corretiva","Rejunte e silicone em banheiros","Revisão geral preventiva",
 ];
 
-export const STATUS_MANUTENCAO = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA","AGUARDANDO PEÇAS"];
+export const STATUS_MANUTENCAO = ["ABERTA","EM ANDAMENTO","PAUSADO","PENDÊNCIAS","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","CANCELADA","AGUARDANDO PEÇAS"];
+// Demandas ainda não encerradas (contam como "em aberto")
+export const STATUS_ABERTOS = ["ABERTA","EM ANDAMENTO","PAUSADO","PENDÊNCIAS","AGUARDANDO VALIDAÇÃO"];
 export const TIPOS_MANUTENCAO  = ["corretiva","preventiva","preditiva","emergencial"];
 export const PRIORIDADES       = ["baixa","normal","alta","urgente"];
 

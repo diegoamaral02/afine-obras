@@ -39,9 +39,10 @@ const STATUS_MAP_RAW = {
   "andamento": "EM ANDAMENTO", "em processo": "EM ANDAMENTO",
   "escalonado": "EM ANDAMENTO", "escalado": "EM ANDAMENTO", "escalated": "EM ANDAMENTO",
   // Em pausa / Aguardando
-  "on hold": "EM PAUSA", "em pausa": "EM PAUSA", "paused": "EM PAUSA",
-  "aguardando": "EM PAUSA", "aguardando cliente": "EM PAUSA", "waiting": "EM PAUSA",
-  "em espera": "EM PAUSA", "pendente": "EM PAUSA",
+  "pausado": "PAUSADO", "pausada": "PAUSADO", "on hold": "PAUSADO", "em pausa": "PAUSADO", "paused": "PAUSADO",
+  "aguardando": "PAUSADO", "aguardando cliente": "PAUSADO", "waiting": "PAUSADO", "em espera": "PAUSADO",
+  "pendencias": "PENDÊNCIAS", "pendencia": "PENDÊNCIAS", "pendente": "PENDÊNCIAS",
+  "aguardando validacao": "AGUARDANDO VALIDAÇÃO",
   // Concluída — Salesforce exporta "Concluído" (masc.) ou "Concluída" (fem.)
   "closed": "CONCLUÍDA", "concluida": "CONCLUÍDA", "concluido": "CONCLUÍDA",
   "resolved": "CONCLUÍDA", "resolvido": "CONCLUÍDA", "resolvida": "CONCLUÍDA",
@@ -68,7 +69,7 @@ const PRIORIDADE_MAP = {
 
 const STATUS_COR = {
   "ABERTA": "#3B82F6", "EM ANDAMENTO": "#F59E0B",
-  "EM PAUSA": "#8B5CF6", "CONCLUÍDA": "#10B981", "CANCELADA": "#6B7280",
+  "PAUSADO": "#8B5CF6", "PENDÊNCIAS": "#EA580C", "AGUARDANDO VALIDAÇÃO": "#0E7490", "CONCLUÍDA": "#10B981", "CANCELADA": "#6B7280",
 };
 
 // ── Parser CSV robusto — suporta campos multi-linha dentro de aspas ───────────

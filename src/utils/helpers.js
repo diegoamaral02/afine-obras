@@ -13,6 +13,9 @@ export function statusBadge(status) {
     // Manutenção
     "ABERTA":               "badge-red",
     "EM TRATAMENTO":        "badge-amber",
+    "PAUSADO":              "badge-gray",
+    "PENDÊNCIAS":           "badge-amber",
+    "AGUARDANDO VALIDAÇÃO": "badge-blue",
     "AGUARDANDO PEÇAS":     "badge-amber",
     "CANCELADA":            "badge-gray",
     // Funcionários

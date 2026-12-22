@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import { STATUS_MANUTENCAO, STATUS_ABERTOS } from "../constants/manutencao";
 import { buscarCEP, geocodificar } from "../utils/cep";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
@@ -500,7 +501,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             <div className="form-group"><label>Status</label>
               <select value={form.status} onChange={e=>set("status",e.target.value)}
                 style={{background:form.status==="CONCLUÍDA"?"var(--verde-lt)":form.status==="ABERTA"?"var(--afine-yellow-lt)":""}}>
-                {["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA","AGUARDANDO PEÇAS"].map(s=><option key={s}>{s}</option>)}
+                {STATUS_MANUTENCAO.map(s=><option key={s}>{s}</option>)}
               </select></div>
           </div>
 
@@ -1260,6 +1261,9 @@ export default function Manutencao({ obraAtual }) {
       const mKpi = !kpiFiltro ? true
         : kpiFiltro==="abertas"    ? m.status==="ABERTA"
         : kpiFiltro==="andamento"  ? m.status==="EM ANDAMENTO"
+        : kpiFiltro==="pausado"    ? m.status==="PAUSADO"
+        : kpiFiltro==="pendencias" ? m.status==="PENDÊNCIAS"
+        : kpiFiltro==="validacao"  ? m.status==="AGUARDANDO VALIDAÇÃO"
         : kpiFiltro==="concluidas" ? true
         : kpiFiltro==="garantia"   ? m.garantia==="SIM"
         : kpiFiltro==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
@@ -1280,6 +1284,10 @@ export default function Manutencao({ obraAtual }) {
   const abertas    = manuts.filter(m=>m.status==="ABERTA").length;
   const emAndamento = manuts.filter(m=>m.status==="EM ANDAMENTO").length;
   const concl      = manuts.filter(m=>m.status==="CONCLUÍDA").length;
+  const emAberto   = manuts.filter(m=>STATUS_ABERTOS.includes(m.status)).length;
+  const pausados   = manuts.filter(m=>m.status==="PAUSADO").length;
+  const pendencias = manuts.filter(m=>m.status==="PENDÊNCIAS").length;
+  const validacao  = manuts.filter(m=>m.status==="AGUARDANDO VALIDAÇÃO").length;
   const garantia   = manuts.filter(m=>m.garantia==="SIM").length;
   const semOT      = manuts.filter(m=>m.semOT).length;
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
@@ -1316,7 +1324,7 @@ export default function Manutencao({ obraAtual }) {
     ...(!isCampo?[{id:"concluidas",label:`✅ Concluídas (${concl})`}]:[]),
   ];
 
-  const STATUS_MANUT = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA","AGUARDANDO PEÇAS"];
+  const STATUS_MANUT = STATUS_MANUTENCAO;
   const clientesNomes = [...new Set(manuts.map(m=>m.cliente).filter(Boolean))].sort();
   const responsaveisList = funcionarios.filter(f=>isGestorOuAdm(f));
   const camposFiltroManut = [
@@ -1345,7 +1353,7 @@ export default function Manutencao({ obraAtual }) {
       <div className="panel-header">
         <div>
           <div className="panel-title">Manutenções</div>
-          <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {abertas + emAndamento} em aberto</div>
+          <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {emAberto} em aberto</div>
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
@@ -1355,6 +1363,9 @@ export default function Manutencao({ obraAtual }) {
         {[
           {id:"abertas",   label:"Em aberto",    val:abertas,     color:"var(--vermelho)", cls:"red"},
           {id:"andamento", label:"Em andamento", val:emAndamento, color:"var(--azul)",     cls:""},
+          {id:"pausado",   label:"Pausado",              val:pausados,   color:"#8B5CF6", cls:""},
+          {id:"pendencias",label:"Pendências",           val:pendencias, color:"#EA580C", cls:""},
+          {id:"validacao", label:"Aguardando validação", val:validacao,  color:"#0E7490", cls:""},
           {id:"concluidas",label:"Concluídas",   val:concl,       color:"var(--verde)",   cls:"green"},
           {id:"garantia",  label:"Em garantia",  val:garantia, color:"var(--azul)",    cls:""},
           ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)",cls:"amber"}]:[]),
@@ -1374,7 +1385,7 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs de Aprovação — Em Andamento */}
       {!isCampo && (
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Em aberto",andamento:"Em andamento",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
+          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Em aberto",andamento:"Em andamento",pausado:"Pausado",pendencias:"Pendências",validacao:"Aguardando validação",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
             {[
               {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},

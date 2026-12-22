@@ -1,4 +1,5 @@
 // src/pages/Dashboard.js — Dashboard executivo com KPIs, pipeline, gráficos
+import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
@@ -32,7 +33,7 @@ export default function Dashboard({ obraAtual }) {
   const [mantsObra,   setMantsObra]   = useState([]);
 
   useEffect(()=>{
-    const u1=onSnapshot(query(collection(db,"manutencoes"),where("status","in",["ABERTA","EM ANDAMENTO"])),snap=>setManuts(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const u1=onSnapshot(query(collection(db,"manutencoes"),where("status","in",STATUS_ABERTOS)),snap=>setManuts(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u2=onSnapshot(query(collection(db,"financeiro"),limit(500)),snap=>setLancs(snap.docs.map(d=>({id:d.id,...d.data()}))));
     const u3=onSnapshot(query(collection(db,"compras"),where("status","in",["SOLICITAÇÃO","COTAÇÃO","APROVADA"])),snap=>setCompras(snap.docs.map(d=>({id:d.id,...d.data()}))));
     // Compras já aprovadas/em andamento de recebimento — representam valor
@@ -83,7 +84,7 @@ export default function Dashboard({ obraAtual }) {
   const obraGasto = obraLancs.filter(l=>l.tipo==="PAGAR"&&l.status==="PAGO").reduce((s,l)=>s+(l.valor||0),0);
   const obraOrcamento = Number(obraObj?.valorOrcamento||0);
   const obraComprasPend = comprasObra.filter(c=>["SOLICITAÇÃO","COTAÇÃO"].includes(c.status)).length;
-  const obraMantsAbertas = mantsObra.filter(m=>["ABERTA","EM ANDAMENTO"].includes(m.status)).length;
+  const obraMantsAbertas = mantsObra.filter(m=>STATUS_ABERTOS.includes(m.status)).length;
 
   return (
     <div>

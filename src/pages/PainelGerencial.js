@@ -1,4 +1,5 @@
 // src/pages/PainelGerencial.js — v3: drag & drop + drill-down + comparativo multi-obra
+import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -289,7 +290,7 @@ export default function PainelGerencial() {
   const manutsStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
     const em3ISO  = em3dias.toISOString().split("T")[0];
-    const abertas = manuts.filter(m => ["ABERTA","EM ANDAMENTO"].includes(m.status));
+    const abertas = manuts.filter(m => STATUS_ABERTOS.includes(m.status));
     return {
       abertas,
       concluidas: manuts.filter(m => m.status === "CONCLUÍDA"),
