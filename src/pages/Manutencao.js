@@ -9,6 +9,8 @@ import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import MenuPassos from "../components/MenuPassos";
+import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
 import OSDigital from "../components/OSDigital";
@@ -91,7 +93,7 @@ function NovoDescritivo({ onAdicionar }) {
 }
 
 // ── Modal da manutenção ───────────────────────────────────────────────────────
-function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onClose, addToast, todasManuts }) {
+export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onClose, addToast, todasManuts }) {
   const { userProfile, currentUser } = useAuth();
   const isCampo = isCampoHelper(userProfile);
   const isExternoUser = (userProfile?.departamento==="empreiteiro"||userProfile?.departamento==="terceiro"||userProfile?.departamento==="campo"||userProfile?.perfil==="campo");
@@ -99,6 +101,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   const nomeUser= userProfile?.nome || currentUser?.email || "–";
 
   const [passo, setPasso] = useState(isCampo ? 3 : 1); // campo começa em Materiais (Custos ocultado)
+  const [noMenu, setNoMenu] = useState(isCampo);        // campo entra pelos botões grandes
 
   const [form, setForm] = useState({
     titulo:       manut?.titulo       || "",
@@ -289,9 +292,12 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     setPasso(p=>p+1);
   }
 
-  async function save() {
-    if(!form.titulo||!form.cliente){alert("Título e cliente são obrigatórios.");return;}
-    if(form.status==="CONCLUÍDA"&&!podeConcluir){
+  // opts.status força o status (Terminar); opts.fechar=false guarda sem sair
+  async function save(opts={}) {
+    const statusFinal = opts.status || form.status;
+    const fechar = opts.fechar !== false;
+    if(!(isCampo&&manut?.id)&&(!form.titulo||!form.cliente)){alert("Título e cliente são obrigatórios.");return;}
+    if(statusFinal==="CONCLUÍDA"&&!podeConcluir){
       const msgs=[];
       if(!fotosOk) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
       if(!osOk)    msgs.push("• OS digital assinada");
@@ -301,10 +307,10 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     }
     setSaving(true);
     const agora=new Date().toISOString();
-    const dataConclusao=form.status==="CONCLUÍDA"&&!form.dataConclusao?agora.split("T")[0]:form.dataConclusao;
+    const dataConclusao=statusFinal==="CONCLUÍDA"&&!form.dataConclusao?agora.split("T")[0]:form.dataConclusao;
     const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
     const payload={
-      ...form, dataConclusao, checklist, fotos, osDigital:osDigital||null,
+      ...form, status:statusFinal, dataConclusao, checklist, fotos, osDigital:osDigital||null,
       obraId:obraId||null, updatedAt:agora,
       impostoPercent: impostoPercent||"",
       ultimoAtor: nomeUser, ultimoAtorId: uid,
@@ -317,7 +323,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       payload.criadoPorId=criadoPor?.uid||uid;
     }
     // Ao concluir, remove da visão do campo automaticamente
-    if(form.status==="CONCLUÍDA") payload.concluidaEm=agora;
+    if(statusFinal==="CONCLUÍDA") payload.concluidaEm=agora;
     try {
       const resultado = await salvarComFallbackOffline(
         manut?.id ? "manutencao:update" : "manutencao:create",
@@ -328,7 +334,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
         }
       );
       if (resultado.ok) {
-        addToast(manut?.id ? "✓ Manutenção atualizada!" : "✓ Manutenção criada!");
+        addToast(isCampo ? "✓ Guardado!" : manut?.id ? "✓ Manutenção atualizada!" : "✓ Manutenção criada!");
         // Notifica alocados quando é uma nova manutenção
         if (!manut?.id) {
           (form.alocadoIds||[]).forEach(alocId => {
@@ -336,7 +342,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           });
         }
         // Notifica responsável quando status muda para CONCLUÍDA
-        if (manut?.id && form.status==="CONCLUÍDA" && form.responsavelId && form.responsavelId !== uid) {
+        if (manut?.id && statusFinal==="CONCLUÍDA" && form.responsavelId && form.responsavelId !== uid) {
           enviarNotificacao(form.responsavelId, { titulo:"✅ Manutenção concluída", corpo:`${form.titulo||"Atendimento"} foi finalizado`, tipo:"success", link:"/manutencao" });
         }
         // Notifica fiscal quando manutenção Itaú salva como S/OT
@@ -346,7 +352,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             .catch(()=>{});
         }
         // Manutenção CONCLUÍDA: upsert do lançamento A RECEBER no Financeiro
-        if (form.status === "CONCLUÍDA" && manut?.id) {
+        if (statusFinal === "CONCLUÍDA" && manut?.id) {
           const mesAtual = new Date().toISOString().slice(0,7);
           const proxMes  = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
           const venc15   = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
@@ -376,10 +382,10 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             addToast("Aviso: erro ao sincronizar Financeiro: " + e.message, "warning");
           }
         }
-        onClose();
+        if (fechar) onClose(); else setSaving(false);
       } else if (resultado.enfileirado) {
         addToast("📡 Sem conexão — salvo no dispositivo. Será enviado automaticamente quando a internet voltar.", "warning");
-        onClose();
+        if (fechar) onClose(); else setSaving(false);
       } else if (resultado.erroOriginal) {
         const code = resultado.erroOriginal?.code || "";
         if (code === "permission-denied" || code === "unauthenticated") {
@@ -393,21 +399,34 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   }
 
   const PASSOS = isCampo
-    ? [...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"]
+    ? ["Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"]
     : ["Dados","Financeiro",...(!isExternoUser?["Custos"]:[]),"Materiais","Fotos & Checklist","Termo de Chaves","OS Digital"];
   const PASSO_BASE = isCampo ? 3 : 1;
   const passoVisual = passo - PASSO_BASE + 1;
   const totalPassos = PASSOS.length;
   const P_FIN    = !isCampo ? (PASSO_BASE + PASSOS.indexOf("Financeiro")) : -1;
-  const P_CUSTOS = !isExternoUser ? (PASSO_BASE + PASSOS.indexOf("Custos")) : -1;
+  const P_CUSTOS = (!isCampo && !isExternoUser) ? (PASSO_BASE + PASSOS.indexOf("Custos")) : -1;
   const P_MAT    = PASSO_BASE + PASSOS.indexOf("Materiais");
   const P_FOTOS  = PASSO_BASE + PASSOS.indexOf("Fotos & Checklist");
   const P_TERMO  = PASSO_BASE + PASSOS.indexOf("Termo de Chaves");
   const P_OS     = PASSO_BASE + PASSOS.indexOf("OS Digital");
 
+  const chavesOk = form.termoChaves.temChaveDevolver==="nao" || !!form.termoChaves.assinatura;
+  const abrirPasso = p => { setPasso(p); setNoMenu(false); };
+  const passosCampo = [
+    {id:"mat",   nome:"Material",   icone:"material", ok:!!matOk, abrir:()=>abrirPasso(P_MAT)},
+    {id:"fotos", nome:"Fotos",      icone:"camera",   ok:fotosOk&&checklistObrigatoriosOk, info:`${fotos.length} de ${MIN_FOTOS}`, abrir:()=>abrirPasso(P_FOTOS)},
+    {id:"chaves",nome:"Chaves",     icone:"chaves",   ok:chavesOk, abrir:()=>abrirPasso(P_TERMO)},
+    {id:"os",    nome:"Assinatura", icone:"caneta",   ok:osOk,     abrir:()=>abrirPasso(P_OS)},
+  ];
+
   return (
-    <Modal title={manut?.id?"Editar manutenção":"Nova manutenção"} onClose={onClose}
-      footer={
+    <Modal title={isCampo?(form.agencia||form.cliente||"Serviço"):manut?.id?"Editar manutenção":"Nova manutenção"} onClose={isCampo?()=>save():onClose}
+      footer={isCampo ? (
+        noMenu
+          ? <button type="button" className="campo-btn" onClick={()=>save()} disabled={saving}><IconeCampo nome="volta"/> {saving?"Guardando...":"Guardar e sair"}</button>
+          : <button type="button" className="campo-btn azul" onClick={()=>{setNoMenu(true);save({fechar:false});}} disabled={saving}><IconeCampo nome="certo"/> Pronto</button>
+      ) : (
         <>
           <button className="btn" onClick={onClose}>Fechar</button>
           {passo>PASSO_BASE&&<button className="btn" onClick={()=>setPasso(p=>p-1)}>← Anterior</button>}
@@ -416,10 +435,17 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           }
           <button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"💾 Salvar"}</button>
         </>
-      }>
+      )}>
+
+      {isCampo && noMenu && (
+        <MenuPassos local={form.titulo} endereco={enderecoCompleto()} onIr={abrirNavegacao}
+          passos={passosCampo} podeTerminar={podeConcluir&&checklistObrigatoriosOk&&!saving}
+          onTerminar={()=>save({status:"CONCLUÍDA"})}
+          aviso={!otOk?"Avise o escritório: falta o número da OT":""}/>
+      )}
 
       {/* Stepper */}
-      <div className="etapas" style={{display:"flex",gap:3,marginBottom:16}}>
+      {!isCampo && <div className="etapas" style={{display:"flex",gap:3,marginBottom:16}}>
         {PASSOS.map((label,i)=>(
           <div key={i} onClick={()=>setPasso(PASSO_BASE+i)} className={passoVisual===i+1?"atual":passoVisual>i+1?"feita":""} style={{flex:1,padding:"5px 4px",textAlign:"center",fontSize:10,fontWeight:500,borderRadius:6,cursor:"pointer",
               background:passoVisual===i+1?"#1A1A1A":passoVisual>i+1?"var(--verde-lt)":"var(--cinza-lt)",
@@ -427,7 +453,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
             {passoVisual>i+1?"✓ ":""}{label}
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* ── PASSO 1 — DADOS ─────────────────────────────── */}
       {passo===1 && (
@@ -742,7 +768,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       )}
 
       {/* ── PASSO MATERIAIS ─────────────────────────── */}
-      {passo===P_MAT && (
+      {!noMenu && passo===P_MAT && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           {isCampo&&(
             <div style={{background:"#1A1A1A",borderRadius:8,padding:12,color:"#fff"}}>
@@ -810,9 +836,9 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       )}
 
       {/* ── PASSO FOTOS — FOTOS & CHECKLIST ─────────────────── */}
-      {passo===P_FOTOS && (
+      {!noMenu && passo===P_FOTOS && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS} storagePath="fotos/manutencoes"/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS} storagePath="fotos/manutencoes" grande={isCampo}/>
 
           {/* Badge de template carregado */}
           {templateInfo && (
@@ -875,7 +901,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       )}
 
       {/* ── PASSO OS DIGITAL ────────────────────────── */}
-      {passo===P_OS && (
+      {!noMenu && passo===P_OS && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           {/* Resumo para o técnico */}
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,fontSize:11}}>
@@ -921,7 +947,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
           {/* Botão concluir manutenção */}
           {podeConcluir&&(
             <button className="btn btn-primary" style={{background:"var(--verde)",borderColor:"var(--verde)",padding:14,fontSize:14,marginTop:4}}
-              onClick={()=>{set("status","CONCLUÍDA");setTimeout(save,100);}}>
+              onClick={()=>save({status:"CONCLUÍDA"})}>
               <span className="emo">🏁</span> Concluir manutenção
             </button>
           )}
@@ -940,7 +966,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
       )}
 
       {/* ── PASSO TERMO — TERMO DE ENTREGA DE CHAVES ──────────── */}
-      {passo===P_TERMO && (
+      {!noMenu && passo===P_TERMO && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="form-group">
             <label className="required">Tem chave a ser devolvida?</label>
@@ -1058,7 +1084,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
         </div>
       )}
 
-      {manut?.id && (
+      {!isCampo && manut?.id && (
         <div style={{padding:"12px 0 4px"}}>
           <div className="divider" style={{marginBottom:12}} />
           <HistoricoAlteracoes colecao="manutencoes" docId={manut.id} />

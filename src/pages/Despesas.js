@@ -789,6 +789,12 @@ export default function Despesas() {
                   </span>
                 </div>
               </div>
+              {(resumo.tipoCombustivel||resumo.kmAtual)&&(
+                <div style={{fontSize:13}}>{[resumo.tipoCombustivel, resumo.kmAtual&&`KM ${resumo.kmAtual}`].filter(Boolean).join(" · ")}</div>
+              )}
+              {[["Painel do veículo",resumo.fotoKm],["Bomba de combustível",resumo.fotoBomba]].filter(([,f])=>f).map(([rotulo,f])=>(
+                <button key={rotulo} className="btn btn-sm" onClick={()=>setPreview({tipo:"imagem",data:f,nome:rotulo})} style={{fontSize:12}}>Ver foto: {rotulo}</button>
+              ))}
               {resumo.comprovante&&(
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Comprovante</label>
                   <button className="btn btn-sm" onClick={()=>setPreview(resumo.comprovante)} style={{fontSize:12}}><span className="emo">🧾</span> Ver comprovante</button>

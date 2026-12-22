@@ -2,6 +2,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
+import IconeCampo from "./IconeCampo";
 
 const DEFAULT_MIN = 15;
 
@@ -195,7 +196,7 @@ function Lightbox({ fotos, startIdx, onClose }) {
   );
 }
 
-export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly }) {
+export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande }) {
   const MIN = minFotos !== undefined ? minFotos : DEFAULT_MIN;
   const cameraRef  = useRef();
   const galeriaRef = useRef();
@@ -366,6 +367,25 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
             {foto.caption || "+ descrição"}
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (grande && onChange) {
+    return (
+      <div className="campo-fotos">
+        <button type="button" className="campo-tirar" onClick={() => cameraRef.current.click()} disabled={loading}>
+          <IconeCampo nome="camera" tam={76} />{loading ? "Enviando..." : "TIRAR FOTO"}
+        </button>
+        <div className="campo-contador">{count} <small>de {MIN}</small></div>
+        <div className="campo-barra"><i style={{ width: `${Math.min(100, MIN ? count / MIN * 100 : 100)}%` }} /></div>
+        <div className="photo-grid">{fotos.map((f, i) => renderThumb(f, i))}</div>
+        <button type="button" className="campo-btn" onClick={() => galeriaRef.current.click()} disabled={loading}>
+          <IconeCampo nome="foto" /> Galeria
+        </button>
+        <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
+        <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
+        {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
       </div>
     );
   }

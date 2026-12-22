@@ -1,5 +1,6 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
 import IconeMenu from "./components/IconeMenu";
+import CampoShell from "./components/CampoShell";
 import { STATUS_ABERTOS } from "./constants/manutencao";
 import React, { useEffect, useState, useCallback, memo } from "react";
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -395,6 +396,11 @@ function AppShell() {
     "/compras":     comprasPend>0   ? {count:comprasPend,   type:"amber"}  : 0,
     "/calendario":  agsHoje>0       ? {count:agsHoje,       type:"yellow"} : 0,
   };
+
+  // Campo, terceiros e empreiteiros têm uma tela própria e simples
+  if (userProfile && isCampoUser) {
+    return <CampoShell filaOffline={filaOffline} online={isOnline} onObraSelect={setObraAtual}/>;
+  }
 
   return (
     <div className="app-shell" style={mobileView ? {background:"#1a1a2e",display:"flex",alignItems:"flex-start",justifyContent:"center",minHeight:"100vh",padding:"20px 0"} : {}}>

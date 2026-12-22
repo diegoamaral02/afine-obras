@@ -8,6 +8,8 @@ import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../serv
 import { fmtDate } from "../utils/helpers";
 import { geocodificar } from "../utils/cep";
 import Modal from "../components/Modal";
+import MenuPassos from "../components/MenuPassos";
+import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import { useToast } from "../hooks/useToast";
 import PhotoUploader from "../components/PhotoUploader";
@@ -48,7 +50,7 @@ function fmtMoeda(v) {
 }
 
 // ── Modal de edição ──────────────────────────────────────────────────────────
-function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
+export function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const { currentUser, userProfile } = useAuth();
   const isEdicao = !!item?.id;
 
@@ -95,6 +97,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
   const [impostoPercent, setImpostoPercent] = useState(item?.impostoPercent || "");
   const nomeUser = userProfile?.nome || currentUser?.email || "–";
   const souCampoModal = isCampoHelper(userProfile);
+  const [noMenu, setNoMenu] = useState(souCampoModal);
   const [termoChavesModelo, setTermoChavesModelo] = useState("afine");
   function setTermoChaves(campo, v) { setForm(p => ({ ...p, termoChaves: { ...p.termoChaves, [campo]: v } })); }
 
@@ -180,9 +183,14 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
     });
   }
 
-  async function save() {
-    if (!form.processo.trim()) { alert("Informe o número do processo."); return; }
-    if (!form.sintoma) { alert("Informe o sintoma."); return; }
+  async function save(opts = {}) {
+    const fechar = opts.fechar !== false;
+    if (!(souCampoModal && isEdicao)) {
+      if (!form.processo.trim()) { alert("Informe o número do processo."); return; }
+      if (!form.sintoma) { alert("Informe o sintoma."); return; }
+    }
+    // número já gravado fica como está; texto digitado é convertido
+    const numero = v => !v ? null : typeof v === "number" ? v : Number(String(v).replace(/[^0-9,]/g,"").replace(",","."));
     setSaving(true);
     const geo = await geocodificar(form.endereco, form.endNumero, null, form.endCidade, form.endUf);
     const payload = {
@@ -190,38 +198,63 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       fotos,
       osDigital,
       impostoPercent,
-      gastos: form.gastos ? Number(String(form.gastos).replace(/[^0-9,]/g,"").replace(",",".")) : null,
-      valorOrc: form.valorOrc ? Number(String(form.valorOrc).replace(/[^0-9,]/g,"").replace(",",".")) : null,
+      gastos: numero(form.gastos),
+      valorOrc: numero(form.valorOrc),
+      ...(opts.status ? { status: opts.status, conclusaoReal: form.conclusaoReal || new Date().toLocaleDateString("en-CA") } : {}),
       updatedAt: new Date().toISOString(),
       ...(geo ? { lat: geo.lat, lng: geo.lng } : {}),
     };
     try {
       if (isEdicao) {
         await updateComAuditoria("emergenciais", item.id, payload, currentUser?.uid, userProfile?.nome);
-        addToast("✓ Emergencial atualizado!");
+        addToast(souCampoModal ? "✓ Guardado!" : "✓ Emergencial atualizado!");
       } else {
         await addComAuditoria("emergenciais", payload, currentUser?.uid, userProfile?.nome);
         addToast("✓ Emergencial cadastrado!");
       }
-      onClose();
-    } catch (err) { addToast("Erro: " + err.message, "error"); }
+      if (fechar) onClose(); else setSaving(false);
+    } catch (err) { addToast("Erro: " + err.message, "error"); setSaving(false); }
     setSaving(false);
   }
 
   // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)
   const passoReal = souCampoModal ? passo + 2 : passo;
 
+  const matOk = (form.materiais||[]).length > 0 || !!form.semMaterial;
+  const fotosOk = fotos.length >= 15;
+  const chavesOk = form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
+  const abrirPasso = p => { setPasso(p); setNoMenu(false); };
+  const enderecoIr = [form.endereco, form.endNumero, form.endCidade].filter(Boolean).join(", ");
+  const passosCampo = [
+    { id: "mat",    nome: "Material",   icone: "material", ok: matOk, abrir: () => abrirPasso(1) },
+    { id: "fotos",  nome: "Fotos",      icone: "camera",   ok: fotosOk, info: `${fotos.length} de 15`, abrir: () => abrirPasso(2) },
+    { id: "chaves", nome: "Chaves",     icone: "chaves",   ok: chavesOk, abrir: () => abrirPasso(3) },
+    { id: "os",     nome: "Assinatura", icone: "caneta",   ok: !!osDigital, abrir: () => abrirPasso(4) },
+  ];
+
   return (
-    <Modal title={isEdicao ? "Editar Emergencial" : "Novo Emergencial"} onClose={onClose}
-      footer={<>
+    <Modal title={souCampoModal ? (form.agencias?.[0]?.agenciaNome || "Emergencial") : isEdicao ? "Editar Emergencial" : "Novo Emergencial"}
+      onClose={souCampoModal ? () => save() : onClose}
+      footer={souCampoModal ? (
+        noMenu
+          ? <button type="button" className="campo-btn" onClick={() => save()} disabled={saving}><IconeCampo nome="volta"/> {saving ? "Guardando..." : "Guardar e sair"}</button>
+          : <button type="button" className="campo-btn azul" onClick={() => { setNoMenu(true); save({ fechar: false }); }} disabled={saving}><IconeCampo nome="certo"/> Pronto</button>
+      ) : (<>
         <button className="btn" onClick={onClose}>Fechar</button>
         {passo > 1 && <button className="btn" onClick={() => setPasso(p => p - 1)}>← Anterior</button>}
         {passo < PASSOS.length && <button className="btn" onClick={() => setPasso(p => p + 1)}>Próximo →</button>}
         <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Salvando..." : "💾 Salvar"}</button>
-      </>}>
+      </>)}>
+
+      {souCampoModal && noMenu && (
+        <MenuPassos local={form.sintoma} endereco={enderecoIr}
+          onIr={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoIr)}`, "_blank")}
+          passos={passosCampo} podeTerminar={matOk && fotosOk && !!osDigital && !saving}
+          onTerminar={() => save({ status: "CONCLUÍDA" })} />
+      )}
 
       {/* Stepper */}
-      <div className="etapas" style={{ display: "flex", gap: 3, marginBottom: 16 }}>
+      {!souCampoModal && <div className="etapas" style={{ display: "flex", gap: 3, marginBottom: 16 }}>
         {PASSOS.map((label, i) => (
           <div key={i} onClick={() => setPasso(i + 1)} className={passo===i+1?"atual":passo>i+1?"feita":""} style={{
             flex: 1, padding: "5px 4px", textAlign: "center", fontSize: 10, fontWeight: 500, borderRadius: 6, cursor: "pointer",
@@ -231,7 +264,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
             {passo > i+1 ? "✓ " : ""}{label}
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* PASSO 1 — DADOS */}
       {passoReal === 1 && (
@@ -458,7 +491,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 3 — MATERIAIS */}
-      {passoReal === 3 && (
+      {!noMenu && passoReal === 3 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
             <div className="form-group" style={{ flex: 2 }}><label>Material</label><input value={matNome} onChange={e => setMatNome(e.target.value)} placeholder="Ex: Cabo UTP Cat.6" /></div>
@@ -489,12 +522,12 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 4 — FOTOS */}
-      {passoReal === 4 && (
-        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={15} storagePath="fotos/emergenciais" />
+      {!noMenu && passoReal === 4 && (
+        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={15} storagePath="fotos/emergenciais" grande={souCampoModal} />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}
-      {passoReal === 5 && (
+      {!noMenu && passoReal === 5 && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
           <div className="form-group">
             <label className="required">Tem chave a ser devolvida?</label>
@@ -588,7 +621,7 @@ function EmergencialModal({ item, clientes, funcionarios, onClose, addToast }) {
       )}
 
       {/* PASSO 6 — OS DIGITAL */}
-      {passoReal === 6 && (
+      {!noMenu && passoReal === 6 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {!osDigital
             ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>✍️ Assinar OS digital</button>
