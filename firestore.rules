@@ -56,6 +56,13 @@ service cloud.firestore {
     match /localizacoes/{id} {
       allow read:  if isAuth() && (isAdmUser() || dep() in ['adm','gestao','gestor','financeiro','comercial','fiscal','compras']);
       allow write: if isCampoDept() && uid() == id;
+      // Trajeto por dia: mesma regra de leitura; só se apaga o que passou de 89 dias
+      match /dias/{dia} {
+        allow read:  if isAuth() && (isAdmUser() || dep() in ['adm','gestao','gestor','financeiro','comercial','fiscal','compras']);
+        allow create, update: if isCampoDept() && uid() == id;
+        allow delete: if isAuth() && (isAdmUser() || dep() in ['adm','gestao','gestor','financeiro','comercial','fiscal','compras'])
+          && request.time > timestamp.date(int(dia[0:4]), int(dia[5:7]), int(dia[8:10])) + duration.value(89, 'd');
+      }
     }
 
     // ── Obras ────────────────────────────────────────────────────

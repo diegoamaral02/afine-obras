@@ -41,6 +41,39 @@ async function enviar(uid, campos) {
   if (r.status !== 200) throw new Error("envio " + r.status);
 }
 
+// Trilha do dia: fica guardada no celular até ser enviada, para não haver buracos sem internet
+const chaveTrilha = uid => `afine-trilha-${uid}`;
+const lerTrilha = uid => { try { return JSON.parse(localStorage.getItem(chaveTrilha(uid))) || []; } catch { return []; } };
+const gravarTrilha = (uid, lista) => localStorage.setItem(chaveTrilha(uid), JSON.stringify(lista.slice(-2000)));
+
+let enviandoTrilha = false;
+async function enviarTrilha(uid) {
+  if (enviandoTrilha) return;
+  enviandoTrilha = true;
+  try {
+    const porDia = {};
+    lerTrilha(uid).forEach(p => (porDia[new Date(p.t).toLocaleDateString("en-CA")] ||= []).push(p));
+    const base = `projects/${app.options.projectId}/databases/(default)/documents`;
+    for (const [dia, pontos] of Object.entries(porDia)) {
+      const r = await CapacitorHttp.post({
+        url: `https://firestore.googleapis.com/v1/${base}:commit`,
+        headers: { Authorization: `Bearer ${await obterToken()}`, "Content-Type": "application/json" },
+        data: { writes: [{ transform: {
+          document: `${base}/localizacoes/${uid}/dias/${dia}`,
+          fieldTransforms: [{ fieldPath: "pontos", appendMissingElements: { values: pontos.map(p => ({ mapValue: { fields: {
+            t: { stringValue: p.t }, lat: { doubleValue: p.lat }, lng: { doubleValue: p.lng }, p: { doubleValue: p.p },
+          } } })) } }],
+        } }] },
+      });
+      if (r.status !== 200) throw new Error("trilha " + r.status);
+      const enviados = new Set(pontos.map(p => p.t));
+      gravarTrilha(uid, lerTrilha(uid).filter(p => !enviados.has(p.t)));
+    }
+  } finally {
+    enviandoTrilha = false;
+  }
+}
+
 /** Devolve null fora do app/expediente, ou a situação do rastreio */
 export default function useRastreio() {
   const { currentUser, userProfile } = useAuth();
@@ -81,9 +114,12 @@ export default function useRastreio() {
           }
           if (parado || Date.now() - ultimo < INTERVALO_MS) return;
           ultimo = Date.now();
+          const agora = new Date().toISOString();
+          gravarTrilha(uid, [...lerTrilha(uid), { t: agora, lat: p.latitude, lng: p.longitude, p: Math.round(p.accuracy) }]);
+          enviarTrilha(uid).catch(() => {});
           enviar(uid, {
             nome, local, ativo: true, lat: p.latitude, lng: p.longitude,
-            precisao: Math.round(p.accuracy), atualizado: new Date().toISOString(),
+            precisao: Math.round(p.accuracy), atualizado: agora,
           }).then(() => setSituacao("ok")).catch(() => { ultimo = 0; setSituacao("erro"); });
         }
       );
@@ -95,6 +131,7 @@ export default function useRastreio() {
       setSituacao(null);
       if (id) BackgroundGeolocation.removeWatcher({ id });
       // saiu para almoço, encerrou o dia ou saiu do sistema
+      enviarTrilha(uid).catch(() => {});
       enviar(uid, { ativo: false, atualizado: new Date().toISOString() }).catch(() => {});
     };
   }, [trabalhando, uid, nome, local]);

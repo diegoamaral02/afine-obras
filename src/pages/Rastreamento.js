@@ -2,10 +2,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, deleteDoc, documentId, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
+import { diaDeCorte } from "../utils/trajeto";
+import RastreamentoHistorico from "./RastreamentoHistorico";
 
 export const DEPS_RASTREIO = ["adm", "gestao", "financeiro", "comercial", "fiscal", "compras"];
 const SEM_SINAL_MIN = 10;
@@ -31,6 +33,18 @@ export default function Rastreamento() {
   const mapa = useRef(null);
   const camada = useRef(null);
   const enquadrado = useRef(false);
+  const [aba, setAba] = useState("vivo");
+  const limpos = useRef(new Set());
+
+  // Apaga o que passou de 90 dias sempre que alguém abre a tela
+  useEffect(() => {
+    pessoas.filter(p => !limpos.current.has(p.id)).forEach(p => {
+      limpos.current.add(p.id);
+      getDocs(query(collection(db, "localizacoes", p.id, "dias"), where(documentId(), "<", diaDeCorte())))
+        .then(s => Promise.all(s.docs.map(d => deleteDoc(d.ref))))
+        .catch(() => {});
+    });
+  }, [pessoas]);
 
   useEffect(() => {
     if (!permitido) return;
@@ -45,14 +59,14 @@ export default function Rastreamento() {
   }, []);
 
   useEffect(() => {
-    if (!permitido) return;
+    if (!permitido || aba !== "vivo") return;
     mapa.current = L.map(divMapa.current).setView([-23.55, -46.63], 11);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: "&copy; OpenStreetMap",
     }).addTo(mapa.current);
     camada.current = L.layerGroup().addTo(mapa.current);
     return () => { mapa.current.remove(); mapa.current = null; enquadrado.current = false; };
-  }, [permitido]);
+  }, [permitido, aba]);
 
   useEffect(() => {
     if (!mapa.current) return;
@@ -70,7 +84,7 @@ export default function Rastreamento() {
       mapa.current.fitBounds(pontos, { padding: [40, 40], maxZoom: 15 });
       enquadrado.current = true;
     }
-  }, [pessoas, agora]);
+  }, [pessoas, agora, aba]);
 
   if (!permitido) return <div className="card">Seu departamento não tem acesso ao rastreamento.</div>;
 
@@ -83,6 +97,11 @@ export default function Rastreamento() {
     <div>
       <div className="panel-header"><div className="panel-title">Rastreamento da equipe de campo</div></div>
       {erro && <div className="card" style={{ color: "var(--vermelho)", marginBottom: 12 }}>{erro}</div>}
+      <div className="tabs" style={{ marginBottom: 12 }}>
+        <button className={`tab${aba === "vivo" ? " active" : ""}`} onClick={() => setAba("vivo")}>Ao vivo</button>
+        <button className={`tab${aba === "historico" ? " active" : ""}`} onClick={() => setAba("historico")}>Histórico por dia</button>
+      </div>
+      {aba === "historico" ? <RastreamentoHistorico pessoas={pessoas} /> : <>
       <div className="rastreio-resumo">
         <div className="card"><b>{total("ativo")}</b>Ativos agora</div>
         <div className="card"><b>{total("semSinal")}</b>Sem sinal há {SEM_SINAL_MIN} min</div>
@@ -102,6 +121,7 @@ export default function Rastreamento() {
           {linhas.length === 0 && <div className="card">Ninguém enviou localização ainda.</div>}
         </div>
       </div>
+      </>}
     </div>
   );
 }
