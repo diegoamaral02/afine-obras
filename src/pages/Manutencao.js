@@ -1066,6 +1066,25 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
   );
 }
 
+// ── Situação de orçamento / aprovação ─────────────────────────────────────────
+const foiOrcado = m => !!m.statusAprovacao || m.orcamentoEnviado === "SIM" || Number(m.valorOrcamento) > 0;
+
+function SeloOrcamento({ m }) {
+  const [texto, cor, fundo] =
+      m.statusAprovacao === "Aprovado"             ? ["✓ Aprovado",        "#2D6A1F", "#E8F5E3"]
+    : m.statusAprovacao === "Aguardando Aprovação" ? ["⏳ Aguard. aprovação", "#8A5A00", "#FFF3CD"]
+    : m.statusAprovacao === "Rejeitado"            ? ["✕ Rejeitado",       "#B83232", "#FCEAEA"]
+    : m.statusAprovacao                            ? [m.statusAprovacao,   "#185FA5", "#E8F1FB"]
+    : foiOrcado(m)                                 ? ["Orçado",            "#185FA5", "#E8F1FB"]
+    :                                                ["Não orçado",        "#666",    "#EEEDEA"];
+  return (
+    <div>
+      <span style={{fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:10,whiteSpace:"nowrap",color:cor,background:fundo}}>{texto}</span>
+      {Number(m.valorOrcamento) > 0 && <div style={{fontSize:11,color:"#555",marginTop:3}}>R$ {Number(m.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:2})}</div>}
+    </div>
+  );
+}
+
 // ── Subcomponente card de histórico ───────────────────────────────────────────
 function HistoricoCard({ manut, onEdit, onResumo }) {
   return (
@@ -1232,7 +1251,7 @@ export default function Manutencao({ obraAtual }) {
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
       const mAprov = !filtros.processoAprovacao ? true
         : filtros.processoAprovacao==="__sem_orcamento__"
-          ? !m.statusAprovacao
+          ? !foiOrcado(m)
           : m.statusAprovacao===filtros.processoAprovacao;
       const mKpi = !kpiFiltro ? true
         : kpiFiltro==="abertas"    ? m.status==="ABERTA"
@@ -1261,7 +1280,7 @@ export default function Manutencao({ obraAtual }) {
   const aprovados        = ativas.filter(m=>m.statusAprovacao==="Aprovado").length;
   const aguardandoAprov  = ativas.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
   const rejeitados       = ativas.filter(m=>m.statusAprovacao==="Rejeitado").length;
-  const semOrcamento     = ativas.filter(m=>!m.statusAprovacao).length;
+  const semOrcamento     = ativas.filter(m=>!foiOrcado(m)).length;
 
   const porAgencia = useMemo(()=>{
     return manuts.reduce((acc,m)=>{
@@ -1453,18 +1472,16 @@ export default function Manutencao({ obraAtual }) {
                   <th style={{minWidth:160}}>Agência</th>
                   <th style={{minWidth:120}}>Sintoma</th>
                   <th style={{minWidth:100}}>Status</th>
+                  <th style={{minWidth:140}}>Orçamento / Aprovação</th>
                   <th style={{minWidth:90}}>Entrada</th>
                   <th style={{minWidth:140}}>Data Limite 1º Atend.</th>
                   <th style={{minWidth:100}}>Limite Conclusão</th>
                   <th style={{minWidth:120}}>Gestor Afine</th>
-                  <th style={{minWidth:90,textAlign:"right"}}>Valor Orç.</th>
-                  <th style={{minWidth:80,textAlign:"center"}}>Ag. Orç.</th>
                   <th style={{width:80}}></th>
                 </tr></thead>
                 <tbody>
                   {filtered.map(m=>{
                     const atrasada = m.dataPrevista && m.dataPrevista < hoje && !["CONCLUÍDA","CANCELADA"].includes(m.status);
-                    const aguardandoOrc = m.orcamentoEnviado === "NÃO" || (!m.orcamentoEnviado && !m.valorOrcamento);
                     return (
                     <tr key={m.id} onClick={(e)=>setResumo({...m,_px:e.clientX,_py:e.clientY})} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
                       <td>
@@ -1477,6 +1494,7 @@ export default function Manutencao({ obraAtual }) {
                       </td>
                       <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
                       <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{m.status}</span></td>
+                      <td><SeloOrcamento m={m}/></td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
@@ -1484,14 +1502,6 @@ export default function Manutencao({ obraAtual }) {
                         {atrasada&&<span style={{fontSize:10,display:"block",color:"var(--vermelho)"}}>⚠ atrasada</span>}
                       </td>
                       <td style={{fontSize:12}}>{m.responsavelNome||"–"}</td>
-                      <td style={{fontSize:12,textAlign:"right"}}>
-                        {m.valorOrcamento ? `R$ ${Number(m.valorOrcamento).toLocaleString("pt-BR",{minimumFractionDigits:0})}` : "–"}
-                      </td>
-                      <td style={{textAlign:"center"}}>
-                        {aguardandoOrc
-                          ? <span style={{fontSize:10,background:"#FFF3E0",color:"#E65100",padding:"2px 6px",borderRadius:8,fontWeight:600}}>Sim</span>
-                          : <span style={{fontSize:10,color:"#7A7A7A"}}>Não</span>}
-                      </td>
                       <td/>
                     </tr>
                   )})}
@@ -1506,6 +1516,7 @@ export default function Manutencao({ obraAtual }) {
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div className="card-title">{m.titulo}</div>
+                      <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
                       {m.agencia&&<div className="card-sub">📍 {m.agencia}</div>}
                     </div>
                     <span className={`badge ${statusBadge(m.status)}`} style={{flexShrink:0}}>{m.status}</span>
