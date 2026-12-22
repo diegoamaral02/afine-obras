@@ -323,6 +323,7 @@ export default function ImportacaoSalesforce() {
   const [reabrir, setReabrir]   = useState(false);
   const [analisando, setAnalisando] = useState(false);
   const [cotacoes, setCotacoes] = useState(null); // { linhas, colunas }
+  const [verCotacoes, setVerCotacoes] = useState(false); // false enquanto revisa as OTs
   const [resultado, setResultado] = useState(null);
   const [erro, setErro]         = useState("");
   const [geo, setGeo]           = useState(null); // { total, feito, erros } — progresso geocodificação
@@ -341,46 +342,58 @@ export default function ImportacaoSalesforce() {
   }
 
   // ── Etapa 1: Upload do arquivo ───────────────────────────────────────────────
-  function handleArquivo(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setErro("");
-    // Lê os primeiros bytes para detectar se tem BOM UTF-8
-    const sniffer = new FileReader();
-    sniffer.onload = ev => {
-      const bytes = new Uint8Array(ev.target.result);
-      // BOM UTF-8: EF BB BF
-      const isUtf8Bom = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
-      // Heurística: se tem BOM ou não tem bytes acima de 0x9F seguidos de padrão Latin-1, usa UTF-8
-      const encoding = isUtf8Bom ? "UTF-8" : "windows-1252";
+  // UTF-8 quando há BOM; senão windows-1252
+  async function lerCsv(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const utf8 = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+    return parseCSV(new TextDecoder(utf8 ? "utf-8" : "windows-1252").decode(bytes));
+  }
 
-      const reader = new FileReader();
-      reader.onload = ev2 => {
-        const { headers: hs, rows: rs } = parseCSV(ev2.target.result);
-        if (hs.length === 0 || rs.length === 0) {
-          setErro("Arquivo inválido: nenhuma linha encontrada.");
-          return;
-        }
-        const colunas = colunasCotacao(hs);
-        if (colunas) { setCotacoes({ linhas: rs, colunas }); return; }
-        setHeaders(hs);
-        setRows(rs);
-        let pref = null;
-        try { pref = JSON.parse(localStorage.getItem(CHAVE_PREF)); } catch {}
-        const mapaSalvo = pref?.mapa?.salesforceId && Object.values(pref.mapa).every(c => !c || hs.includes(c));
-        if (mapaSalvo && pref.clienteSel) {
-          const salvo = { ...pref.mapa, valorOrcamento: pref.mapa.valorOrcamento || sugerirMapa(hs).valorOrcamento };
-          setMapa(salvo);
-          setClienteSel(pref.clienteSel);
-          analisar(rs, salvo);
-        } else {
-          setMapa(sugerirMapa(hs));
-          setEtapa("mapeamento");
-        }
-      };
-      reader.readAsText(file, encoding);
-    };
-    sniffer.readAsArrayBuffer(file.slice(0, 3));
+  async function handleArquivo(e) {
+    const files = [...(e.target.files || [])];
+    e.target.value = "";
+    if (!files.length) return;
+    setErro("");
+    let lidos;
+    try {
+      lidos = await Promise.all(files.map(lerCsv));
+    } catch (err) {
+      setErro("Não foi possível ler o arquivo: " + err.message);
+      return;
+    }
+    if (lidos.some(a => !a.headers.length || !a.rows.length)) {
+      setErro("Arquivo inválido: nenhuma linha encontrada.");
+      return;
+    }
+    const deCotacao = lidos.filter(a => colunasCotacao(a.headers));
+    const deOt = lidos.filter(a => !colunasCotacao(a.headers));
+    if (deCotacao.length > 1 || deOt.length > 1) {
+      setErro("Selecione no máximo um arquivo de ordens de trabalho e um de cotações.");
+      return;
+    }
+    if (deCotacao.length) {
+      setCotacoes({ linhas: deCotacao[0].rows, colunas: colunasCotacao(deCotacao[0].headers) });
+      setVerCotacoes(!deOt.length);
+    } else {
+      setCotacoes(null);
+    }
+    if (!deOt.length) return;
+
+    const { headers: hs, rows: rs } = deOt[0];
+    setHeaders(hs);
+    setRows(rs);
+    let pref = null;
+    try { pref = JSON.parse(localStorage.getItem(CHAVE_PREF)); } catch {}
+    const mapaSalvo = pref?.mapa?.salesforceId && Object.values(pref.mapa).every(c => !c || hs.includes(c));
+    if (mapaSalvo && pref.clienteSel) {
+      const salvo = { ...pref.mapa, valorOrcamento: pref.mapa.valorOrcamento || sugerirMapa(hs).valorOrcamento };
+      setMapa(salvo);
+      setClienteSel(pref.clienteSel);
+      analisar(rs, salvo);
+    } else {
+      setMapa(sugerirMapa(hs));
+      setEtapa("mapeamento");
+    }
   }
 
   // ── Etapa 2: Mapeamento ──────────────────────────────────────────────────────
@@ -553,17 +566,18 @@ export default function ImportacaoSalesforce() {
   }
 
   function reiniciar() {
+    setCotacoes(null); setVerCotacoes(false);
     setEtapa("upload");
     setHeaders([]); setRows([]); setMapa({}); setAnalise(null); setGeo(null); setResultado(null); setErro(""); setClienteSel(""); setNovoClienteNome("");
     if (fileRef.current) fileRef.current.value = "";
   }
 
   // ── Render ───────────────────────────────────────────────────────────────────
-  if (cotacoes) {
+  if (cotacoes && verCotacoes) {
     return (
       <div>
         <div className="panel-header"><div className="panel-title">🔄 Importação Salesforce · Cotações</div></div>
-        <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={() => setCotacoes(null)} />
+        <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={reiniciar} />
       </div>
     );
   }
@@ -616,14 +630,14 @@ export default function ImportacaoSalesforce() {
         <div style={{ maxWidth: 480 }}>
           <div style={{ background: "var(--cinza-lt)", borderRadius: 12, border: "2px dashed var(--border)", padding: "36px 24px", textAlign: "center", marginBottom: 20 }}>
             <div style={{ fontSize: 36, marginBottom: 12 }}>📁</div>
-            <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione o arquivo CSV do Salesforce</div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione os arquivos CSV do Salesforce</div>
             <div style={{ fontSize: 12, color: "var(--cinza-med)", marginBottom: 16 }}>
-              Relatório de ordens de trabalho ou de cotações, em formato CSV
+              Ordens de trabalho e cotações: selecione os dois juntos (Ctrl + clique) ou apenas um
             </div>
-            <input ref={fileRef} type="file" accept=".csv,.txt" onChange={handleArquivo}
+            <input ref={fileRef} type="file" accept=".csv,.txt" multiple onChange={handleArquivo}
               style={{ display: "none" }} id="sf-csv-input" />
             <label htmlFor="sf-csv-input" className="btn btn-primary" style={{ cursor: "pointer" }}>
-              Escolher arquivo CSV
+              Escolher arquivos CSV
             </label>
           </div>
 
@@ -788,8 +802,12 @@ export default function ImportacaoSalesforce() {
               {lista.length > 100 && <div style={{ textAlign: "center", padding: 8, fontSize: 12, color: "var(--cinza-med)" }}>… e mais {lista.length - 100}</div>}
             </div>
 
+            {cotacoes && (
+              <div style={{ fontSize: 12, marginBottom: 10 }}>📎 O arquivo de cotações será revisado em seguida.</div>
+            )}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button className="btn" onClick={reiniciar}>Cancelar</button>
+              {cotacoes && <button className="btn" onClick={() => setVerCotacoes(true)}>Pular para cotações</button>}
               <button className="btn" onClick={() => setEtapa("mapeamento")}>Ajustar colunas / cliente</button>
               <button className="btn btn-primary" onClick={confirmarImportacao} disabled={total === 0}>
                 {total === 0 ? "Nada a gravar" : `Confirmar e gravar ${total} demanda(s)`}
@@ -851,7 +869,9 @@ export default function ImportacaoSalesforce() {
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-primary" onClick={reiniciar}>+ Nova importação</button>
+            {cotacoes
+              ? <button className="btn btn-primary" onClick={() => setVerCotacoes(true)}>Continuar → Cotações</button>
+              : <button className="btn btn-primary" onClick={reiniciar}>+ Nova importação</button>}
           </div>
         </div>
       )}
