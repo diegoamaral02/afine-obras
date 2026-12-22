@@ -21,7 +21,7 @@ import TermoChaves from "../components/TermoChaves";
 import AssinaturaDigital from "../components/AssinaturaDigital";
 import { exportarTermoChavesParaPDF } from "../utils/exportPDF";
 
-const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","CONCLUÍDA","CANCELADA"];
+const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","CANCELADA"];
 const STATUS_ORC_OPTS = ["Pendente","Aprovado","Reprovado","Aguardando"];
 const RECEBIMENTO_OPTS = ["–","FATURAMENTO OK","FATURAMENTO PENDENTE","NF EMITIDA","A FATURAR"];
 const RELATORIO_OPTS = ["–","ENVIADO","PENDENTE","NÃO ENVIADO"];
@@ -201,14 +201,15 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       impostoPercent,
       gastos: numero(form.gastos),
       valorOrc: numero(form.valorOrc),
-      ...(opts.status ? { status: opts.status, conclusaoReal: form.conclusaoReal || new Date().toLocaleDateString("en-CA") } : {}),
+      ...(opts.entrega ? { status: "AGUARDANDO VALIDAÇÃO" } : {}),
+      ...(opts.entrega?{concluidoCampoEm:new Date().toISOString(), concluidoCampoPor:userProfile?.nome||currentUser?.email||""}:{}),
       updatedAt: new Date().toISOString(),
       ...(geo ? { lat: geo.lat, lng: geo.lng } : {}),
     };
     try {
       if (isEdicao) {
         await updateComAuditoria("emergenciais", item.id, payload, currentUser?.uid, userProfile?.nome);
-        addToast(souCampoModal ? "✓ Guardado!" : "✓ Emergencial atualizado!");
+        addToast(opts.entrega ? "✓ Enviado para o escritório!" : souCampoModal ? "✓ Guardado!" : "✓ Emergencial atualizado!");
       } else {
         await addComAuditoria("emergenciais", payload, currentUser?.uid, userProfile?.nome);
         addToast("✓ Emergencial cadastrado!");
@@ -250,7 +251,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
         <MenuPassos local={form.sintoma} endereco={enderecoIr}
           onIr={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoIr)}`, "_blank")}
           passos={passosCampo} podeTerminar={fotosOk && assinaturaOk && !saving}
-          onTerminar={() => save({ status: "CONCLUÍDA" })} />
+          onTerminar={() => save({ entrega: true })} />
       )}
 
       {/* Stepper */}

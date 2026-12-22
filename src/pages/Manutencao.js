@@ -297,7 +297,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
 
   // opts.status força o status (Terminar); opts.fechar=false guarda sem sair
   async function save(opts={}) {
-    const statusFinal = opts.status || form.status;
+    const statusFinal = opts.entrega ? "AGUARDANDO VALIDAÇÃO" : opts.status || form.status;
+    if(opts.entrega&&!(fotosOk&&osOk&&matOk&&checklistObrigatoriosOk)){alert("Ainda faltam itens do serviço.");return;}
     const fechar = opts.fechar !== false;
     if(!(isCampo&&manut?.id)&&(!form.titulo||!form.cliente)){alert("Título e cliente são obrigatórios.");return;}
     if(statusFinal==="CONCLUÍDA"&&!podeConcluir){
@@ -313,7 +314,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     const dataConclusao=statusFinal==="CONCLUÍDA"&&!form.dataConclusao?agora.split("T")[0]:form.dataConclusao;
     const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
     const payload={
-      ...form, status:statusFinal, dataConclusao, checklist, fotos, osDigital:osDigital||null,
+      ...form, status:statusFinal, dataConclusao, ...(opts.entrega?{concluidoCampoEm:new Date().toISOString(), concluidoCampoPor:userProfile?.nome||currentUser?.email||""}:{}), checklist, fotos, osDigital:osDigital||null,
       obraId:obraId||null, updatedAt:agora,
       impostoPercent: impostoPercent||"",
       ultimoAtor: nomeUser, ultimoAtorId: uid,
@@ -337,7 +338,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
         }
       );
       if (resultado.ok) {
-        addToast(isCampo ? "✓ Guardado!" : manut?.id ? "✓ Manutenção atualizada!" : "✓ Manutenção criada!");
+        addToast(opts.entrega ? "✓ Enviado para o escritório!" : isCampo ? "✓ Guardado!" : manut?.id ? "✓ Manutenção atualizada!" : "✓ Manutenção criada!");
         // Notifica alocados quando é uma nova manutenção
         if (!manut?.id) {
           (form.alocadoIds||[]).forEach(alocId => {
@@ -441,9 +442,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
 
       {isCampo && noMenu && (
         <MenuPassos local={form.titulo} endereco={enderecoCompleto()} onIr={abrirNavegacao}
-          passos={passosCampo} podeTerminar={podeConcluir&&checklistObrigatoriosOk&&!saving}
-          onTerminar={()=>save({status:"CONCLUÍDA"})}
-          aviso={!otOk?"Avise o escritório: falta o número da OT":""}/>
+          passos={passosCampo} podeTerminar={fotosOk&&osOk&&matOk&&checklistObrigatoriosOk&&!saving}
+          onTerminar={()=>save({entrega:true})}/>
       )}
 
       {/* Stepper */}

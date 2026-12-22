@@ -411,7 +411,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
   async function save(statusOverride) {
     const statusFinal = statusOverride ?? form.status;
     if (!form.nome||!form.cliente) { alert("Nome e cliente são obrigatórios."); return; }
-    if (statusFinal==="CONCLUÍDA"&&!podeConcluir) {
+    const entregaCampo = isCampoUser && statusFinal==="AGUARDANDO VALIDAÇÃO";
+    if ((statusFinal==="CONCLUÍDA"||entregaCampo)&&!podeConcluir) {
       const msgs=[];
       if(!fotosOk)     msgs.push(`• ${MIN_FOTOS_OBRA} fotos (você tem ${fotos.length})`);
       if(!matOk)       msgs.push("• Materiais utilizados (ou justificar ausência)");
@@ -424,7 +425,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     setSaving(true);
     const agora = new Date().toISOString();
     const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
-    const payload = { ...form, status: statusFinal, progresso: Number(form.progresso)||0, fotos, checklist, checklistDescaract, osDigital: osDigital||null, updatedAt: agora, ...(geo ? { lat: geo.lat, lng: geo.lng } : {}) };
+    const payload = { ...form, ...(entregaCampo?{concluidoCampoEm:agora, concluidoCampoPor:nomeUser}:{}), status: statusFinal, progresso: Number(form.progresso)||0, fotos, checklist, checklistDescaract, osDigital: osDigital||null, updatedAt: agora, ...(geo ? { lat: geo.lat, lng: geo.lng } : {}) };
 
     const resultado = await salvarComFallbackOffline(
       obra?.id ? "obra:update" : "obra:create",
@@ -630,7 +631,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             <div className="form-group"><label>Conclusão real</label><input type="date" value={form.conclusaoReal} onChange={e=>set("conclusaoReal",e.target.value)}/></div>
             <div className="form-group"><label>Status</label>
               <select value={form.status} onChange={e=>set("status",e.target.value)}>
-                {["EM ANDAMENTO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"].map(s=><option key={s}>{s}</option>)}
+                {["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"].map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
             <div className="form-group"><label>Progresso (%)</label><input type="number" min="0" max="100" value={form.progresso} onChange={e=>set("progresso",e.target.value)}/></div>
@@ -1209,8 +1210,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
           {podeConcluir&&(
             <button className="btn btn-primary" style={{background:"var(--verde)",borderColor:"var(--verde)",padding:14,fontSize:14,marginTop:4}}
-              onClick={()=>save("CONCLUÍDA")}>
-              <span className="emo">🏁</span> Concluir obra
+              onClick={()=>save(isCampoUser?"AGUARDANDO VALIDAÇÃO":"CONCLUÍDA")}>
+              <span className="emo">🏁</span> {isCampoUser?"Terminar serviço":"Concluir obra"}
             </button>
           )}
         </div>
@@ -1430,7 +1431,7 @@ export default function Obras({ onObraSelect }) {
 
   // Campo só vê as obras em que está alocado (via equipeIds[])
   const obrasVisiveis = souCampo
-    ? obras.filter(o => (o.equipeIds||[]).includes(currentUser?.uid))
+    ? obras.filter(o => (o.equipeIds||[]).includes(currentUser?.uid) && o.status!=="AGUARDANDO VALIDAÇÃO")
     : obras;
 
   // Separa ativas x concluídas
@@ -1470,7 +1471,7 @@ export default function Obras({ onObraSelect }) {
     return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
   });
 
-  const statusList=["EM ANDAMENTO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"];
+  const statusList=["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"];
 
   // KPIs
   const kpiEmAndamento    = obrasVisiveis.filter(o=>o.status==="EM ANDAMENTO").length;

@@ -8,7 +8,8 @@ export const hojeLocal = () => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
 };
 
-const ENCERRADO = ["CONCLUÍDA", "CONCLUÍDO", "CANCELADA", "CANCELADO"];
+// "AGUARDANDO VALIDAÇÃO" sai da lista do campo: já foi entregue ao escritório
+const ENCERRADO = ["AGUARDANDO VALIDAÇÃO", "CONCLUÍDA", "CONCLUÍDO", "CANCELADA", "CANCELADO"];
 const endereco = (...partes) => (partes[0] ? partes.filter(Boolean).join(", ") : "");
 
 const FONTES = [
