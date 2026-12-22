@@ -140,7 +140,7 @@ function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoPor, onC
     materiais:    manut?.materiais    || [],
     semMaterial:       manut?.semMaterial       || false,
     motivoSemMaterial: manut?.motivoSemMaterial || "",
-    valorServico:     manut?.valorServico     || "",
+    valorServico:     manut?.valorServico     || (manut?.statusAprovacao==="Aprovado" ? manut?.valorOrcamento : "") || "",
     inicioExecucao:   manut?.inicioExecucao   || "",
     fimExecucao:      manut?.fimExecucao      || "",
     // Financeiro
