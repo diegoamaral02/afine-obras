@@ -50,6 +50,14 @@ service cloud.firestore {
       }
     }
 
+    // ── Localização em tempo real (app de campo) ─────────────────
+    // Cada um grava só a própria posição; campo, empreiteiro, terceiro
+    // e estoquista não leem a de ninguém.
+    match /localizacoes/{id} {
+      allow read:  if isAuth() && (isAdmUser() || dep() in ['adm','gestao','gestor','financeiro','comercial','fiscal','compras']);
+      allow write: if isCampoDept() && uid() == id;
+    }
+
     // ── Obras ────────────────────────────────────────────────────
     match /obras/{id} {
       allow read:   if isAuth();

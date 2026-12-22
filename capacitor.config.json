@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.afine.campo",
+  "appName": "AFINE Campo",
+  "webDir": "build",
+  "android": { "useLegacyBridge": true }
+}

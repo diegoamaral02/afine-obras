@@ -3,6 +3,7 @@ import React from "react";
 import { Routes, Route, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import IconeCampo from "./IconeCampo";
+import useRastreio from "../hooks/useRastreio";
 import Servicos from "../pages/campo/Servicos";
 import Custos from "../pages/campo/Custos";
 import Obras from "../pages/Obras";
@@ -10,6 +11,7 @@ import PontoEletronico from "../pages/PontoEletronico";
 
 export default function CampoShell({ filaOffline, online, onObraSelect }) {
   const { userProfile, logout } = useAuth();
+  const rastreio = useRastreio();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // Terceiros e empreiteiros não têm ponto
@@ -32,6 +34,11 @@ export default function CampoShell({ filaOffline, online, onObraSelect }) {
             disabled={filaOffline.sincronizando || !online}>
             {filaOffline.sincronizando ? "Enviando..." : `Enviar (${filaOffline.pendentes})`}
           </button>
+        )}
+        {rastreio && (
+          <span className={`campo-gps ${rastreio}`}>
+            {rastreio === "ok" ? "Localização ativa" : rastreio === "erro" ? "Localização falhou" : "Localizando..."}
+          </span>
         )}
         <button type="button" className="campo-sair" onClick={sair} aria-label="Sair"><IconeCampo nome="sair" /></button>
       </div>

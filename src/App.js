@@ -1,5 +1,6 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
 import IconeMenu from "./components/IconeMenu";
+import Rastreamento from "./pages/Rastreamento";
 import CampoShell from "./components/CampoShell";
 import { STATUS_ABERTOS } from "./constants/manutencao";
 import React, { useEffect, useState, useCallback, memo } from "react";
@@ -60,6 +61,7 @@ const MENU = [
     { to:"/",                    icon:"🏠", label:"Painel",               roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor","encarregado"], hideDepts:["financeiro","comercial","estoquista","encarregado"] },
+    { to:"/rastreamento",        icon:"📍", label:"Rastreamento",         roles:["gestor","encarregado"], onlyDepts:["adm","gestao","gestor","financeiro","comercial","fiscal","compras"] },
     { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
   ]},
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
@@ -543,6 +545,7 @@ function AppShell() {
             <Route path="/ferramentas"        element={<Ferramentas/>}/>
             <Route path="/checklist-templates"    element={<ChecklistTemplates/>}/>
             <Route path="/ponto"             element={<PontoEletronico/>}/>
+            <Route path="/rastreamento"       element={<Rastreamento/>}/>
             <Route path="/garantias"         element={<Garantias/>}/>
             <Route path="/bi"               element={<BITendencias/>}/>
             <Route path="/analistas"         element={<AnalistasContatos/>}/>
