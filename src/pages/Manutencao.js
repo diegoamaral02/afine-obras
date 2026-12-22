@@ -1240,7 +1240,8 @@ export default function Manutencao({ obraAtual }) {
   const porCliente           = useMemo(()=>buildPorCliente(manutsAtivas),    [manutsAtivas]);
   const porClienteConcluidas = useMemo(()=>buildPorCliente(manutsConcluidas),[manutsConcluidas]);
 
-  const filtered = useMemo(()=>{
+  // Todos os filtros menos o de aprovação (base dos cards de aprovação)
+  const semFiltroAprov = useMemo(()=>{
     const q=search.toLowerCase();
     const base = kpiFiltro==="concluidas" ? manutsConcluidas : manutsAtivas;
     return base.filter(m=>{
@@ -1249,10 +1250,6 @@ export default function Manutencao({ obraAtual }) {
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
-      const mAprov = !filtros.processoAprovacao ? true
-        : filtros.processoAprovacao==="__sem_orcamento__"
-          ? !foiOrcado(m)
-          : m.statusAprovacao===filtros.processoAprovacao;
       const mKpi = !kpiFiltro ? true
         : kpiFiltro==="abertas"    ? m.status==="ABERTA"
         : kpiFiltro==="andamento"  ? m.status==="EM ANDAMENTO"
@@ -1262,9 +1259,15 @@ export default function Manutencao({ obraAtual }) {
         : kpiFiltro==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
         : kpiFiltro==="semOT"      ? !!m.semOT
         : true;
-      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi && mAprov;
+      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
     });
   },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro]);
+
+  const filtered = useMemo(()=>{
+    const f = filtros.processoAprovacao;
+    if(!f) return semFiltroAprov;
+    return semFiltroAprov.filter(m=> f==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===f);
+  },[semFiltroAprov,filtros.processoAprovacao]);
 
   // KPIs
   const abertas    = manuts.filter(m=>m.status==="ABERTA").length;
@@ -1275,12 +1278,11 @@ export default function Manutencao({ obraAtual }) {
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
   const atrasadas  = manuts.filter(m=>m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
 
-  // KPIs de Aprovação (todos os registros ativos, igual ao filtro)
-  const ativas = [...manutsAtivas];
-  const aprovados        = ativas.filter(m=>m.statusAprovacao==="Aprovado").length;
-  const aguardandoAprov  = ativas.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
-  const rejeitados       = ativas.filter(m=>m.statusAprovacao==="Rejeitado").length;
-  const semOrcamento     = ativas.filter(m=>!foiOrcado(m)).length;
+  // KPIs de Aprovação: acompanham os filtros ativos
+  const aprovados        = semFiltroAprov.filter(m=>m.statusAprovacao==="Aprovado").length;
+  const aguardandoAprov  = semFiltroAprov.filter(m=>m.statusAprovacao==="Aguardando Aprovação").length;
+  const rejeitados       = semFiltroAprov.filter(m=>m.statusAprovacao==="Rejeitado").length;
+  const semOrcamento     = semFiltroAprov.filter(m=>!foiOrcado(m)).length;
 
   const porAgencia = useMemo(()=>{
     return manuts.reduce((acc,m)=>{
@@ -1365,7 +1367,7 @@ export default function Manutencao({ obraAtual }) {
       {/* KPIs de Aprovação — Em Andamento */}
       {!isCampo && (
         <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · Em aberto ({abertas + emAndamento})</div>
+          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Em aberto",andamento:"Em andamento",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
             {[
               {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
