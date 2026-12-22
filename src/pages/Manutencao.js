@@ -1156,8 +1156,14 @@ export default function Manutencao({ obraAtual }) {
   const { toasts, addToast } = useToast();
   const location = useLocation();
   const abrirIdHandled = useRef(false);
-  const [manuts,       setManuts]       = useState([]);
+  const [manutsBrutas, setManuts]       = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);
+  // Importações antigas apagavam o nome do gestor e mantinham o responsavelId
+  const manuts = useMemo(()=>manutsBrutas.map(m=>{
+    if(m.responsavelNome||!m.responsavelId) return m;
+    const f = funcionarios.find(x=>x.id===m.responsavelId||x.uid===m.responsavelId);
+    return f ? {...m, responsavelNome:f.nome} : m;
+  }),[manutsBrutas,funcionarios]);
   const [clientes,     setClientes]     = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [aba,          setAba]          = useState("minhas");
