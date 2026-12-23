@@ -823,7 +823,7 @@ export default function DRE() {
       check("obras",200,snap); setObras(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
     });
     getDocs(query(collection(db,"materiais_estoque"),limit(500))).then(snap=>setMats(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    getDocs(query(collection(db,"movimentacoes"),limit(1000))).then(snap=>setMovs(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    getDocs(query(collection(db,"movimentacoes"),limit(1000))).then(snap=>setMovs(snap.docs.map(d=>({id:d.id,...d.data()})).map(m=>({...m, materialId:m.materialId||m.itemId, materialNome:m.materialNome||m.itemNome}))));
     getDocs(query(collection(db,"manutencoes"),limit(500))).then(snap=>setManuts(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"transferencias_material"),limit(1000))).then(snap=>setTransferencias(snap.docs.map(d=>({id:d.id,...d.data()}))));
     return()=>{u2();u5();u7();};

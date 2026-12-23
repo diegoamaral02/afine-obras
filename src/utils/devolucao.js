@@ -16,6 +16,13 @@ export function pendentes(movs, demandaId) {
 
 export const totalSaidas = (movs, demandaId) => movs.filter(m => m.demandaId === demandaId && m.tipo === "saida").length;
 
-// Pendente: cancelada, com saldo, e sem decisão sobre as saídas atuais
+export const concluida = d => /^CONCLU[ÍI]D/i.test(d?.status || "");
+export const encerrada = d => cancelada(d) || concluida(d);
+
+// A sobra de concluídas vale para saídas feitas a partir da criação deste aviso
+export const INICIO_SOBRA = "2026-12-23";
+
+// Pendente: encerrada, com saldo, e sem decisão sobre as saídas atuais
 export const aDevolver = (demandas, movs) => demandas.filter(d =>
-  cancelada(d) && pendentes(movs, d.id).length > 0 && totalSaidas(movs, d.id) > (d.devolucaoVista || 0));
+  (cancelada(d) || (concluida(d) && movs.some(m => m.demandaId === d.id && m.tipo === "saida" && String(m.createdAt || "") >= INICIO_SOBRA)))
+  && pendentes(movs, d.id).length > 0 && totalSaidas(movs, d.id) > (d.devolucaoVista || 0));

@@ -950,7 +950,7 @@ export default function MateriaisGlobal() {
       setLoading(false);
     });
     const u2 = onSnapshot(query(collection(db,"movimentacoes"),limit(1000)), snap => {
-      const data = snap.docs.map(d=>({id:d.id,...d.data()}));
+      const data = snap.docs.map(d=>({id:d.id,...d.data()})).map(m=>({...m, materialId:m.materialId||m.itemId, materialNome:m.materialNome||m.itemNome}));
       const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setMovs(data);
     });

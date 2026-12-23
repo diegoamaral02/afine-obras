@@ -2,7 +2,7 @@
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import ReactDOM from "react-dom";
-import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, query, limit, where } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, increment, query, limit, where } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
@@ -13,6 +13,7 @@ import { getAcesso, isCampo, isGestorOuAdm } from "../constants/departamentos";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
+import DividirRecebimento from "../components/DividirRecebimento";
 import ModalCatalogoItens from "../components/ModalCatalogoItens";
 import { parseNFe } from "../utils/nfe";
 
@@ -795,6 +796,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [modalRecusa,    setModalRecusa]     = useState(null); // null | "recusa" | "revisao"
   const [motivoRecusa,   setMotivoRecusa]    = useState("");
   const [saving,         setSaving]          = useState(false);
+  const [dividir,        setDividir]         = useState(null); // status aguardando a divisão do recebimento
   // Itens
   const [itemNome,       setItemNome]        = useState("");
   const [itemQtd,        setItemQtd]         = useState("");
@@ -971,22 +973,22 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   // Disparado uma única vez, exatamente no momento em que o recebimento é
   // confirmado como "conforme" (transição RECEBIDO → AGUARD. NF). Cria/atualiza
   // o item no estoque central (materiais_estoque) e registra a entrada.
-  async function lancarEntradaEstoque() {
+  async function lancarEntradaEstoque(paraDemanda = []) {
     const snap = await getDocs(collection(db,"materiais_estoque"));
     const existentes = snap.docs.map(d=>({id:d.id,...d.data()}));
     const demandaNomeAtual = demandaTipo==="geral" ? "" : (demandas.find(d=>d.id===demandaId)?.nome || demandas.find(d=>d.id===demandaId)?.titulo || "");
     const batch = writeBatch(db);
 
-    for (const it of itens) {
+    for (const [indice, it] of itens.entries()) {
       const nomeNorm = it.nome.trim().toLowerCase();
       let found = existentes.find(m => m.nome.trim().toLowerCase()===nomeNorm && m.un===it.un);
-      let itemId, saldoAnterior, entradasAnt;
+      let itemId;
 
       if (found) {
-        itemId = found.id; saldoAnterior = found.saldo||0; entradasAnt = found.totalEntradas||0;
+        itemId = found.id;
       } else {
         const novoRef = doc(collection(db,"materiais_estoque"));
-        itemId = novoRef.id; saldoAnterior = 0; entradasAnt = 0;
+        itemId = novoRef.id;
         const novo = { nome: it.nome, un: it.un, categoria: "", saldo: 0, estoqueMin: 0, totalEntradas: 0, totalSaidas: 0, criadoAutomaticamente: true, createdAt: agora() };
         batch.set(novoRef, novo);
         existentes.push({ id: itemId, ...novo }); // evita duplicar item se houver 2 linhas iguais na mesma compra
@@ -994,22 +996,32 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 
       const movRef = doc(collection(db,"movimentacoes"));
       batch.set(movRef, {
-        itemId, itemNome: it.nome, tipo: "entrada", quantidade: Number(it.qtd)||0,
+        materialId: itemId, materialNome: it.nome, tipo: "entrada", quantidade: Number(it.qtd)||0,
         data: hojeBrasilia(),
         demandaTipo, demandaId: demandaTipo==="geral"?"":demandaId, demandaNome: demandaNomeAtual,
         origem: "compra", compraId: compra.id, usuario: nomeUser, createdAt: agora(),
         obs: `Recebido conforme — compra "${titulo}"`,
       });
+      // a parte da demanda sai na hora; a sobra fica no saldo
+      const qtd = Number(it.qtd)||0;
+      const vai = Math.min(Math.max(Number(paraDemanda[indice])||0, 0), qtd);
+      if (vai > 0) batch.set(doc(collection(db,"movimentacoes")), {
+        materialId: itemId, materialNome: it.nome, tipo: "saida", quantidade: vai,
+        data: hojeBrasilia(), demandaTipo, demandaId, demandaNome: demandaNomeAtual,
+        origem: "compra", compraId: compra.id, usuario: nomeUser, createdAt: agora(),
+        colaboradorNome: "", obs: `Para a demanda no recebimento — compra "${titulo}"`,
+      });
       batch.update(doc(db,"materiais_estoque",itemId), {
-        saldo: saldoAnterior + (Number(it.qtd)||0),
-        totalEntradas: entradasAnt + (Number(it.qtd)||0),
+        saldo: increment(qtd - vai),
+        totalEntradas: increment(qtd),
+        totalSaidas: increment(vai),
       });
     }
 
     await batch.commit();
   }
 
-  async function salvar(novoStatus) {
+  async function salvar(novoStatus, paraDemanda) {
     if (!titulo) { addToast("Informe o título.","error"); return; }
     if (isNova && !itens.length) { addToast("Adicione pelo menos 1 item.","error"); return; }
     // Validação de campos obrigatórios por etapa
@@ -1029,6 +1041,13 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         : "Você não tem permissão para aprovar esta compra.", "error");
       return;
     }
+    // antes de dar entrada, pergunta quanto vai para a demanda
+    if (compra?.id && etapaAtual==="RECEBIDO" && novoStatus==="AGUARD. NF" && tipoReceb==="conforme"
+        && !compra?.estoqueLancado && demandaTipo!=="geral" && demandaId && !paraDemanda) {
+      setDividir(novoStatus);
+      return;
+    }
+    setDividir(null);
     setSaving(true);
     try {
       const data = buildPayload(novoStatus);
@@ -1040,7 +1059,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 
       if (compra?.id) {
         await updateComAuditoria("compras", compra.id, data, currentUser?.uid, nomeUser);
-        if (confirmandoRecebimentoConforme) await lancarEntradaEstoque();
+        if (confirmandoRecebimentoConforme) await lancarEntradaEstoque(paraDemanda);
         // Notificar solicitante quando compra for aprovada
         if (novoStatus === "APROVADA" && compra.solicitanteId && compra.solicitanteId !== currentUser?.uid) {
           await enviarNotificacao(compra.solicitanteId, NOTIF.COMPRA_APROVADA(titulo)).catch(()=>{});
@@ -1087,6 +1106,12 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 
   // Pode recusar/revisar: quem pode aprovar pode também recusar
   const podeRecusar = !isNova && canAprovar && !["RECUSADA","NF VINCULADA"].includes(etapaAtual);
+
+  if (dividir) {
+    const d = demandas.find(x=>x.id===demandaId);
+    return <DividirRecebimento itens={itens} demandaNome={d?.nome||d?.titulo||compra?.demandaNome}
+      onConfirmar={q=>salvar(dividir, q)} onCancelar={()=>setDividir(null)} />;
+  }
 
   return (
     <Modal title={isNova?"Nova solicitação de compra":compra.titulo} onClose={onClose}
