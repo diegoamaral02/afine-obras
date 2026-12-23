@@ -1,8 +1,9 @@
 // Tela do escritório: escolher fotos, escrever o descritivo e gerar PowerPoint ou PDF
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { nomeAgencia } from "../utils/nomeAgencia";
 import { ORDEM_AMBIENTES } from "./PlantaAmbientes";
 import { gerarPdf, gerarPptx, guardarModelo, lerModelo, prepararFoto } from "../utils/relatorio";
 
@@ -22,11 +23,18 @@ export default function RelatorioFotografico({ fotos, dados, carregar, onFechar 
   useEffect(() => {
     lerModelo().then(m => m && setModelo(m)).catch(() => {});
     if (!dados.id) return;
-    getDoc(doc(db, dados.colecao, dados.id)).then(s => {
-      const r = s.data()?.relatorio;
-      if (!r) return;
-      setCapa(c => ({ ...c, ...r.capa })); setEscopo(r.escopo || ""); setTextoCroqui(r.textoCroqui || "");
-      setTextos(r.textos || {}); setFora(r.fora || []);
+    getDoc(doc(db, dados.colecao, dados.id)).then(async s => {
+      const d = s.data(), r = d?.relatorio;
+      if (r) {
+        // o que ficou em branco da última vez não apaga o que vem da demanda
+        const preenchidos = Object.fromEntries(Object.entries(r.capa || {}).filter(([, v]) => v));
+        setCapa(c => ({ ...c, ...preenchidos })); setEscopo(r.escopo || ""); setTextoCroqui(r.textoCroqui || "");
+        setTextos(r.textos || {}); setFora(r.fora || []);
+      }
+      let nome = nomeAgencia(d);
+      if (!nome) nome = nomeAgencia(d, (await getDocs(collection(db, "clientes"))).docs.map(x => x.data()));
+      if (!nome && dados.colecao === "obras") nome = d?.nome || "";
+      if (nome) setCapa(c => (c.agencia ? c : { ...c, agencia: nome }));
     }).catch(() => {});
   }, []); // eslint-disable-line
 
@@ -43,6 +51,7 @@ export default function RelatorioFotografico({ fotos, dados, carregar, onFechar 
   async function gerar(formato) {
     setAviso("");
     if (!modelo) return setAviso("Selecione o modelo .pptx primeiro.");
+    if (!capa.agencia.trim()) return setAviso("Preencha o nome da agência.");
     if (!escopo.trim()) return setAviso("Escreva o descritivo geral.");
     if (!total) return setAviso("Marque pelo menos uma foto.");
     try {
