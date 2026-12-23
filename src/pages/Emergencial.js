@@ -14,7 +14,7 @@ import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import { useToast } from "../hooks/useToast";
 import PhotoUploader from "../components/PhotoUploader";
-import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
+import { ambientesOk, textoPendencias, resumoAmbientes } from "../components/PlantaAmbientes";
 import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import OSDigital from "../components/OSDigital";
@@ -223,13 +223,13 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
   // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)
   const passoReal = souCampoModal ? passo + 2 : passo;
 
-  const fotosOk = fotos.length >= 10 && !ambientesIncompletos(fotos).length;
+  const fotosOk = ambientesOk(fotos);
   const chavesOk = (form.termoFotos||[]).length > 0 || form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
   const assinaturaOk = !!osDigital || (form.assinaturaFotos||[]).length > 0;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const enderecoIr = [form.endereco, form.endNumero, form.endCidade].filter(Boolean).join(", ");
   const passosCampo = [
-    { id: "fotos",  nome: "Fotos",      icone: "camera",   ok: fotosOk, info: `${fotos.length} de 10`, abrir: () => abrirPasso(2) },
+    { id: "fotos",  nome: "Fotos",      icone: "camera",   ok: fotosOk, info: resumoAmbientes(fotos), abrir: () => abrirPasso(2) },
     { id: "chaves", nome: "Termo de entrega", icone: "nota",   ok: chavesOk, abrir: () => abrirPasso(3) },
     { id: "os",     nome: "Assinatura", icone: "caneta",   ok: assinaturaOk, abrir: () => abrirPasso(4) },
   ];
@@ -525,7 +525,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
       {/* PASSO 4 — FOTOS */}
       {!noMenu && passoReal === 4 && (
-        <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={10} storagePath="fotos/emergenciais" planta />
+        <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/emergenciais" planta />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}

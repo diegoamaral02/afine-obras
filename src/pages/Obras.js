@@ -21,7 +21,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import Modal from "../components/Modal";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
-import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
+import { ambientesOk, textoPendencias, resumoAmbientes } from "../components/PlantaAmbientes";
 import OSDigital from "../components/OSDigital";
 import TermoRecebimento from "../components/TermoRecebimento";
 import TermoChaves from "../components/TermoChaves";
@@ -79,7 +79,6 @@ const PERGUNTAS_COLETAS = [
   "Foram coletados todos os itens pelo Transportes?",
   "O imóvel está 100% desocupado?",
 ];
-const MIN_FOTOS_OBRA = 10;
 // Mesmo checklist usado em Manutenção, para manter a mesma restrição de conclusão
 const CHECKLIST_ITENS = [
   "Elétrica — tomadas e interruptores","Elétrica — quadro de distribuição","Elétrica — iluminação",
@@ -402,7 +401,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     else window.open(`https://www.google.com/maps/search/?api=1&query=${end}`,"_blank");
   }
 
-  const fotosOk       = fotos.length>=MIN_FOTOS_OBRA && !ambientesIncompletos(fotos).length;
+  const fotosOk       = ambientesOk(fotos);
   const matOk         = isCampoUser || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const osOk          = !!osDigital;
   const endOk         = form.logradouro&&form.numero&&form.cep;
@@ -413,10 +412,9 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     const statusFinal = statusOverride ?? form.status;
     if (!form.nome||!form.cliente) { alert("Nome e cliente são obrigatórios."); return; }
     const entregaCampo = isCampoUser && statusFinal==="AGUARDANDO VALIDAÇÃO";
-    if ((statusFinal==="CONCLUÍDA"||entregaCampo)&&!podeConcluir) {
+    if ((statusFinal==="CONCLUÍDA"||entregaCampo)&&obra?.status!=="CONCLUÍDA"&&!podeConcluir) {
       const msgs=[];
-      if(fotos.length<MIN_FOTOS_OBRA) msgs.push(`• ${MIN_FOTOS_OBRA} fotos (você tem ${fotos.length})`);
-      if(textoIncompletos(fotos)) msgs.push(`• 5 fotos por ambiente: ${textoIncompletos(fotos)}`);
+      if(!fotosOk)     msgs.push(`• Fotos: ${textoPendencias(fotos)}`);
       if(!matOk)       msgs.push("• Materiais utilizados (ou justificar ausência)");
       if(!osOk)        msgs.push("• OS digital assinada");
       if(!endOk)       msgs.push("• Endereço completo");
@@ -879,7 +877,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
       {aba==="fotos_checklist" && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS_OBRA} storagePath="fotos/obras" planta/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/obras" planta/>
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>
             Checklist de vistoria ({Object.values(checklist).filter(Boolean).length}/{checklistItens.length})
           </div>
@@ -1127,7 +1125,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,fontSize:11}}>
             <div style={{textAlign:"center",background:fotosOk?"var(--verde-lt)":"var(--vermelho-lt)",borderRadius:8,padding:8}}>
               <div style={{fontSize:18,marginBottom:2}}>{fotosOk?"✅":"📷"}</div>
-              <div style={{fontWeight:600,color:fotosOk?"var(--verde)":"var(--vermelho)"}}>{fotos.length}/{MIN_FOTOS_OBRA} fotos</div>
+              <div style={{fontWeight:600,color:fotosOk?"var(--verde)":"var(--vermelho)"}}>{resumoAmbientes(fotos)}</div>
             </div>
             {!isCampoUser&&(
             <div style={{textAlign:"center",background:matOk?"var(--verde-lt)":"var(--vermelho-lt)",borderRadius:8,padding:8}}>

@@ -8,12 +8,26 @@ export const AMBIENTES = [
 ];
 export const ORDEM_AMBIENTES = AMBIENTES.flatMap(s => s.itens.map(i => i[0]));
 
-export const MIN_POR_AMBIENTE = 5;
-// Ambientes em que já se tirou foto, mas ainda sem o mínimo
-export const ambientesIncompletos = fotos => ORDEM_AMBIENTES
-  .map(nome => ({ nome, n: fotos.filter(f => f.ambiente === nome).length }))
-  .filter(a => a.n > 0 && a.n < MIN_POR_AMBIENTE);
-export const textoIncompletos = fotos => ambientesIncompletos(fotos).map(a => `${a.nome} (${a.n}/${MIN_POR_AMBIENTE})`).join(", ");
+export const MIN_POR_MOMENTO = 5; // 5 antes e 5 depois em cada ambiente fotografado
+
+const contar = (fotos, nome) => {
+  const doAmbiente = fotos.filter(f => f.ambiente === nome);
+  const depois = doAmbiente.filter(f => f.momento === "depois").length;
+  return { nome, total: doAmbiente.length, depois, antes: doAmbiente.length - depois };
+};
+const completo = a => a.antes >= MIN_POR_MOMENTO && a.depois >= MIN_POR_MOMENTO;
+
+export const ambientesUsados = fotos => ORDEM_AMBIENTES.map(n => contar(fotos, n)).filter(a => a.total > 0);
+export const ambientesOk = fotos => { const u = ambientesUsados(fotos); return u.length > 0 && u.every(completo); };
+export const textoPendencias = fotos => {
+  const usados = ambientesUsados(fotos);
+  if (!usados.length) return "Tire as fotos pelos ambientes: 5 antes e 5 depois.";
+  return usados.filter(a => !completo(a)).map(a => `${a.nome} (antes ${Math.min(a.antes, 5)}/5, depois ${Math.min(a.depois, 5)}/5)`).join(", ");
+};
+export const resumoAmbientes = fotos => {
+  const u = ambientesUsados(fotos);
+  return u.length ? `${u.filter(completo).length} de ${u.length} ambiente(s)` : "nenhum ambiente";
+};
 
 export default function PlantaAmbientes({ fotos, ambiente, onAmbiente }) {
   return (
@@ -23,11 +37,11 @@ export default function PlantaAmbientes({ fotos, ambiente, onAmbiente }) {
           <div className="planta-setor">{s.setor}</div>
           <div className="planta-grade">
             {s.itens.map(([nome, largura = 1]) => {
-              const n = fotos.filter(f => f.ambiente === nome).length;
+              const a = contar(fotos, nome), n = a.total;
               return (
                 <button type="button" key={nome} onClick={() => onAmbiente(nome)} aria-pressed={ambiente === nome}
-                  className={`planta-amb${n >= MIN_POR_AMBIENTE ? " com" : n ? " falta" : ""}${ambiente === nome ? " sel" : ""}`} style={{ gridColumn:`span ${largura}` }}>
-                  {nome}{n > 0 && <small>{n >= MIN_POR_AMBIENTE ? `${n} fotos ✓` : `${n} de ${MIN_POR_AMBIENTE}`}</small>}
+                  className={`planta-amb${n ? (completo(a) ? " com" : " falta") : ""}${ambiente === nome ? " sel" : ""}`} style={{ gridColumn:`span ${largura}` }}>
+                  {nome}{n > 0 && <small>{completo(a) ? `${n} fotos ✓` : `A ${a.antes} · D ${a.depois}`}</small>}
                 </button>
               );
             })}

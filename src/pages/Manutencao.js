@@ -14,7 +14,7 @@ import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
-import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
+import { ambientesOk, textoPendencias, resumoAmbientes } from "../components/PlantaAmbientes";
 import OSDigital from "../components/OSDigital";
 import AssinaturaDigital from "../components/AssinaturaDigital";
 import CustosDemanda from "../components/CustosDemanda";
@@ -40,7 +40,6 @@ registrarExecutorOffline("manutencao:create", async ({ payload, uid, nome }) => 
   await addComAuditoria("manutencoes", payload, uid, nome);
 });
 
-const MIN_FOTOS = 10;
 const CHECKLIST_ITENS = [
   "Elétrica — tomadas e interruptores","Elétrica — quadro de distribuição","Elétrica — iluminação",
   "Hidráulica — torneiras e metais","Hidráulica — vasos e louças","Hidráulica — tubulação visível",
@@ -276,7 +275,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const isItau = form.cliente?.toLowerCase().includes("itaú")||form.cliente?.toLowerCase().includes("itau")
     || form.clienteNome?.toLowerCase().includes("itaú")||form.clienteNome?.toLowerCase().includes("itau");
   const otOk   = !isItau||form.semOT||form.numeroOT.trim();
-  const fotosOk = fotos.length>=MIN_FOTOS && !ambientesIncompletos(fotos).length;
+  const fotosOk = ambientesOk(fotos);
   const osOk    = !!osDigital || form.assinaturaFotos.length>0;
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = isCampo || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
@@ -302,10 +301,9 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     if(opts.entrega&&!(fotosOk&&osOk&&matOk&&checklistObrigatoriosOk)){alert("Ainda faltam itens do serviço.");return;}
     const fechar = opts.fechar !== false;
     if(!(isCampo&&manut?.id)&&(!form.titulo||!form.cliente)){alert("Título e cliente são obrigatórios.");return;}
-    if(statusFinal==="CONCLUÍDA"&&!podeConcluir){
+    if(statusFinal==="CONCLUÍDA"&&manut?.status!=="CONCLUÍDA"&&!podeConcluir){ // já concluídas continuam editáveis
       const msgs=[];
-      if(fotos.length<MIN_FOTOS) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
-      if(textoIncompletos(fotos)) msgs.push(`• 5 fotos por ambiente: ${textoIncompletos(fotos)}`);
+      if(!fotosOk) msgs.push(`• Fotos: ${textoPendencias(fotos)}`);
       if(!osOk)    msgs.push("• OS digital assinada");
       if(!otOk)    msgs.push("• Número da OT ou S/OT");
       if(!matOk)   msgs.push("• Materiais utilizados (ou justificar ausência)");
@@ -420,7 +418,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const chavesOk = form.termoFotos.length>0 || form.termoChaves.temChaveDevolver==="nao" || !!form.termoChaves.assinatura;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const passosCampo = [
-    {id:"fotos", nome:"Fotos",      icone:"camera",   ok:fotosOk&&checklistObrigatoriosOk, info:`${fotos.length} de ${MIN_FOTOS}`, abrir:()=>abrirPasso(P_FOTOS)},
+    {id:"fotos", nome:"Fotos",      icone:"camera",   ok:fotosOk&&checklistObrigatoriosOk, info:resumoAmbientes(fotos), abrir:()=>abrirPasso(P_FOTOS)},
     {id:"chaves",nome:"Termo de entrega", icone:"nota",   ok:chavesOk, abrir:()=>abrirPasso(P_TERMO)},
     {id:"os",    nome:"Assinatura", icone:"caneta",   ok:osOk,     abrir:()=>abrirPasso(P_OS)},
   ];
@@ -842,7 +840,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO FOTOS — FOTOS & CHECKLIST ─────────────────── */}
       {!noMenu && passo===P_FOTOS && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS} storagePath="fotos/manutencoes" planta/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/manutencoes" planta/>
 
           {/* Badge de template carregado */}
           {templateInfo && (
@@ -916,7 +914,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,fontSize:11}}>
             <div style={{textAlign:"center",background:fotosOk?"var(--verde-lt)":"var(--vermelho-lt)",borderRadius:8,padding:8}}>
               <div style={{fontSize:18,marginBottom:2}}>{fotosOk?"✅":"📷"}</div>
-              <div style={{fontWeight:600,color:fotosOk?"var(--verde)":"var(--vermelho)"}}>{fotos.length}/{MIN_FOTOS} fotos</div>
+              <div style={{fontWeight:600,color:fotosOk?"var(--verde)":"var(--vermelho)"}}>{resumoAmbientes(fotos)}</div>
             </div>
             <div style={{textAlign:"center",background:matOk?"var(--verde-lt)":"var(--vermelho-lt)",borderRadius:8,padding:8}}>
               <div style={{fontSize:18,marginBottom:2}}>{matOk?"✅":"📦"}</div>
@@ -964,8 +962,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
             <div className="alert alert-warning" style={{fontSize:12}}>
               <strong>Para concluir falta:</strong>
               <ul style={{margin:"6px 0 0 16px",lineHeight:2}}>
-                {fotos.length<MIN_FOTOS&&<li>{MIN_FOTOS} fotos (você tem {fotos.length})</li>}
-                {textoIncompletos(fotos)&&<li>5 fotos por ambiente: {textoIncompletos(fotos)}</li>}
+                {!fotosOk&&<li>Fotos: {textoPendencias(fotos)}</li>}
                 {!matOk&&<li>Materiais utilizados</li>}
                 {!osOk&&<li>OS digital assinada</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}
