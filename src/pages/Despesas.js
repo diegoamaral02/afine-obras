@@ -1,5 +1,6 @@
 // src/pages/Despesas.js — Controle de gastos / reembolsos por funcionário
 // (migrado da antiga aba "Controle de Gasto" da planilha)
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { usePagination } from "../hooks/usePagination";
@@ -61,7 +62,7 @@ const CATEGORIAS = [
   "Zona azul","Hospedagem em atendimento","Manutenção do carro","Uniforme e EPI","Caçamba","Outro",
 ];
 const fmt  = v => `R$ ${Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}`;
-const hoje = () => new Date().toISOString().split("T")[0];
+const hoje = () => hojeBrasilia();
 
 // ── Modal de Despesa ─────────────────────────────────────────────────────────
 function DespesaModal({ despesa, funcionarios, obras, manutencoes, emergenciais, onClose, addToast }) {

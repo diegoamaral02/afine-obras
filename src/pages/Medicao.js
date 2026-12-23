@@ -1,4 +1,5 @@
 // src/pages/Medicao.js — Boletim de Medição + FVS integrados
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { collection, onSnapshot, query, where, addDoc, doc } from "firebase/firestore";
@@ -230,7 +231,7 @@ async function aprovarBM(bm, obraInfo, uid, userName) {
     tipo:"RECEBER", descricao:`BM ${bm.numero} — ${obraInfo?.nome||""}`,
     categoria:"Medição", valor: bm.totalValor||0,
     obraId: bm.obraId, obraNome: obraInfo?.nome||"",
-    vencimento: new Date(Date.now()+30*86400000).toISOString().split("T")[0],
+    vencimento: hojeBrasilia(new Date(Date.now()+30*86400000)),
     status:"ABERTO", tipoValor:"realizado",
     origem:"boletim", boletimId: bm.id,
   }, uid, userName);

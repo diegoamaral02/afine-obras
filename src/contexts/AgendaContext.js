@@ -1,4 +1,5 @@
 // src/contexts/AgendaContext.js — v2: filtrado por perfil + memoizado
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import { collection, onSnapshot, query, where, limit, orderBy, doc, setDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { db } from "../firebase";
@@ -97,7 +98,7 @@ export function AgendaProvider({ children }) {
   );
 
   const equipeHoje = useCallback((obraId) => {
-    const hoje = new Date().toISOString().split("T")[0];
+    const hoje = hojeBrasilia();
     const agsHoje = agendamentos.filter(a =>
       a.dataInicio <= hoje && a.dataFim >= hoje &&
       (!obraId || a.demandaId === obraId)

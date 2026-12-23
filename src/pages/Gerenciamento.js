@@ -1,4 +1,5 @@
 // src/pages/Gerenciamento.js — v3: dashboard, filtros avançados, export lista, dias atraso, docs
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { collection, onSnapshot, addDoc, doc, query, orderBy, limit } from "firebase/firestore";
@@ -50,7 +51,7 @@ function statusGerBadge(s) {
 function isAtrasada(d) {
   if (STATUS_ENCERRADOS.has(d.status)) return false;
   if (!d.terminoPrevisto) return false;
-  return new Date().toISOString().split("T")[0] > d.terminoPrevisto;
+  return hojeBrasilia() > d.terminoPrevisto;
 }
 
 function diasAtraso(d) {
@@ -108,7 +109,7 @@ function exportarExcelLista(demandas) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `Gerenciamento_Lista_${new Date().toISOString().slice(0,10)}.xls`;
+  a.download = `Gerenciamento_Lista_${hojeBrasilia()}.xls`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -253,7 +254,7 @@ ${d.orcConstrutora||d.orcInstaladora ? `
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `Relatorio_${(d.agenciaNome||"demanda").replace(/\s+/g,"_")}_${new Date().toISOString().slice(0,10)}.html`;
+  a.download = `Relatorio_${(d.agenciaNome||"demanda").replace(/\s+/g,"_")}_${hojeBrasilia()}.html`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -312,7 +313,7 @@ function gerarExcelDemanda(d) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `Gerenciamento_${(d.agenciaNome||"demanda").replace(/\s+/g,"_")}_${new Date().toISOString().slice(0,10)}.xls`;
+  a.download = `Gerenciamento_${(d.agenciaNome||"demanda").replace(/\s+/g,"_")}_${hojeBrasilia()}.xls`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -1125,7 +1126,7 @@ export default function Gerenciamento() {
     return demandas;
   },[demandas,isCampoUser,userProfile]);
 
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const demandasAtivas    = useMemo(()=>demandasVisiveis.filter(d=>!STATUS_ENCERRADOS.has(d.status)),[demandasVisiveis]);
   const demandasConcluidas = useMemo(()=>demandasVisiveis.filter(d=>STATUS_ENCERRADOS.has(d.status)),[demandasVisiveis]);
 
@@ -1134,7 +1135,7 @@ export default function Gerenciamento() {
   const kpiAgendamento = demandasAtivas.filter(d=>["AGENDAMENTO","SOLICITAÇÃO MATERIAL"].includes(d.status)).length;
   const kpiSuspenso    = demandasAtivas.filter(d=>d.status==="SUSPENSA").length;
   const kpiAtrasadas   = demandasAtivas.filter(d=>isAtrasada(d)).length;
-  const kpiConclMes    = demandasConcluidas.filter(d=>{ const u=d.concluidaEm||d.updatedAt||""; return u.startsWith(new Date().toISOString().slice(0,7)); }).length;
+  const kpiConclMes    = demandasConcluidas.filter(d=>{ const u=d.concluidaEm||d.updatedAt||""; return u.startsWith(hojeBrasilia().slice(0,7)); }).length;
 
   // Listas auxiliares para selects de filtros
   const listaResponsaveis = useMemo(()=>[...new Set(demandasVisiveis.map(d=>d.responsavel).filter(Boolean))].sort(),[demandasVisiveis]);

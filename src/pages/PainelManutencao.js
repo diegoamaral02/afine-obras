@@ -1,4 +1,5 @@
 // src/pages/PainelManutencao.js — Painel Gerencial de Manutenção
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { rotuloStatus } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -275,7 +276,7 @@ export default function PainelManutencao() {
     return unsub;
   }, []);
 
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
 
   const stats = useMemo(() => {
     const abertas       = manuts.filter(m => m.status === "ABERTA");
@@ -286,7 +287,7 @@ export default function PainelManutencao() {
     const ativas        = manuts.filter(m => m.status !== "CONCLUÍDA" && m.status !== "CANCELADA");
 
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
-    const em3ISO  = em3dias.toISOString().split("T")[0];
+    const em3ISO  = hojeBrasilia(em3dias);
     const atrasadas     = ativas.filter(m => m.dataPrevista && m.dataPrevista < hoje);
     const aVencer       = ativas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO);
 
@@ -303,7 +304,7 @@ export default function PainelManutencao() {
     // por mês (últimos 6 meses)
     const porMes = Array.from({ length: 6 }, (_, i) => {
       const d = new Date(); d.setMonth(d.getMonth() - (5 - i));
-      const mes = d.toISOString().slice(0, 7);
+      const mes = hojeBrasilia(d).slice(0,7);
       const label = d.toLocaleDateString("pt-BR", { month: "short" });
       return {
         label,

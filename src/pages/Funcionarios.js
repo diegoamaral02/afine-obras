@@ -1,4 +1,5 @@
 // src/pages/Funcionarios.js — com departamentos, permissões e gestão completa
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState } from "react";
 import { collection, onSnapshot, doc, setDoc, updateDoc, addDoc, writeBatch, query, limit } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
@@ -117,7 +118,7 @@ function FuncionarioModal({ func, obras, onClose, addToast }) {
     adm:          func?.adm          || false,
     podeAprovar:  func?.podeAprovar  || false,
     status:       func?.status       || "ATIVO",
-    entrada:      func?.entrada      || new Date().toISOString().split("T")[0],
+    entrada:      func?.entrada      || hojeBrasilia(),
     obras:        func?.obras        || [],
     cartaoCorporativo: func?.cartaoCorporativo || "",
     empresa:      func?.empresa      || "",

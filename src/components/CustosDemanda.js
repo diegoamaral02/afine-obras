@@ -1,4 +1,5 @@
 // src/components/CustosDemanda.js
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../firebase";
@@ -15,7 +16,7 @@ const STATUS_CUSTO = ["pendente","aprovado","pago","cancelado"];
 const STATUS_COR = { pendente:"var(--afine-yellow-dk)", aprovado:"var(--verde)", pago:"#185FA5", cancelado:"#7A7A7A" };
 const STATUS_BG  = { pendente:"var(--afine-yellow-lt)", aprovado:"var(--verde-lt)", pago:"rgba(24,95,165,.1)", cancelado:"var(--cinza-lt)" };
 const fmt  = v => `R$ ${Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}`;
-const hoje = () => new Date().toISOString().split("T")[0];
+const hoje = () => hojeBrasilia();
 
 const FORM_VAZIO = (nomeUser) => ({
   descricao:"", tipo:"", valor:"", data:hoje(),

@@ -1,4 +1,5 @@
 // src/pages/Emergencial.js — Demandas Emergenciais (múltiplos clientes)
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
@@ -578,7 +579,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
                   <input type="number" min="1" value={form.termoChaves?.quantidadeChaves||""} onChange={e=>setTermoChaves("quantidadeChaves",e.target.value)}/>
                 </div>
                 <div className="form-group"><label>Data do documento</label>
-                  <input type="date" value={form.termoChaves?.dataDocumento||new Date().toISOString().split("T")[0]} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
+                  <input type="date" value={form.termoChaves?.dataDocumento||hojeBrasilia()} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
                 </div>
                 <div className="form-group span-2"><label className="required">Nome de quem recebeu a(s) chave(s)</label>
                   <input value={form.termoChaves?.nomeRecebeu||""} onChange={e=>setTermoChaves("nomeRecebeu",e.target.value)}/>

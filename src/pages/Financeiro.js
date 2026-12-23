@@ -1,4 +1,5 @@
 // src/pages/Financeiro.js — v3: rico em informações para equipe financeira
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { collection, onSnapshot, getDocs, addDoc, doc, query, orderBy, limit, where } from "firebase/firestore";
@@ -76,7 +77,7 @@ function LancamentoModal({ lanc, obras, onClose, addToast }) {
         // Notificar dept financeiro se vencimento em ≤ 3 dias
         if(payload.tipo==="PAGAR" && payload.vencimento) {
           const hoje3 = new Date(); hoje3.setDate(hoje3.getDate()+3);
-          const limite = hoje3.toISOString().split("T")[0];
+          const limite = hojeBrasilia(hoje3);
           if(payload.vencimento <= limite) {
             const snap = await getDocs(query(collection(db,"usuarios"),where("departamento","==","financeiro")));
             await Promise.all(snap.docs.map(d => enviarNotificacao(d.id, NOTIF.VENCIMENTO(payload.valor)).catch(()=>{})));
@@ -502,7 +503,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
   const vencido  = lancs.filter(l=>l.tipo==="PAGAR"&&(l.status==="VENCIDO"||(l.status==="ABERTO"&&l.vencimento<hj)));
   const pago     = lancs.filter(l=>l.tipo==="PAGAR"&&l.status==="PAGO");
   const parcial  = lancs.filter(l=>l.tipo==="PAGAR"&&l.status==="PARCIAL");
-  const hoje7d   = new Date(); hoje7d.setDate(hoje7d.getDate()+7); const h7=hoje7d.toISOString().split("T")[0];
+  const hoje7d   = new Date(); hoje7d.setDate(hoje7d.getDate()+7); const h7=hojeBrasilia(hoje7d);
   const proximos = aberto.filter(l=>l.vencimento>=hj&&l.vencimento<=h7);
   const lista    = {aberto,vencido,proximo:proximos,pago,parcial}[filtro]||aberto;
 
@@ -772,7 +773,7 @@ function AbaFluxoCaixa({ lancs, compras, despesas }) {
   const meses = useMemo(()=>{
     return Array.from({length:12},(_,i)=>{
       const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-3+i);
-      const m=d.toISOString().slice(0,7);
+      const m=hojeBrasilia(d).slice(0,7);
       const l=lancs.filter(x=>(x.vencimento||"").startsWith(m));
       const rec    =l.filter(x=>x.tipo==="RECEBER").reduce((s,x)=>s+(x.valor||0),0);
       const pagLanc=l.filter(x=>x.tipo==="PAGAR").reduce((s,x)=>s+(x.valor||0),0);

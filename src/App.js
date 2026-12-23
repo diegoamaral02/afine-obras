@@ -1,4 +1,5 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
+import { hojeBrasilia } from "./utils/hojeBrasilia";
 import IconeMenu from "./components/IconeMenu";
 import Rastreamento from "./pages/Rastreamento";
 import CampoShell from "./components/CampoShell";
@@ -377,7 +378,7 @@ function AppShell() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
 
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const agsHoje = agendamentosDodia(hoje).length;
 
   useEffect(()=>{

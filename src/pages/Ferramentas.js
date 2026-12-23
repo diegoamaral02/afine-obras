@@ -1,4 +1,5 @@
 // src/pages/Ferramentas.js
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   collection, onSnapshot, query, orderBy, addDoc, updateDoc, deleteDoc, doc,
@@ -11,7 +12,7 @@ import Modal from "../components/Modal";
 import AssinaturaDigital from "../components/AssinaturaDigital";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-const hoje = () => new Date().toISOString().split("T")[0];
+const hoje = () => hojeBrasilia();
 
 function diasRestantes(dataDevolucao) {
   if (!dataDevolucao) return null;

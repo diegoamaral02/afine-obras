@@ -1,4 +1,5 @@
 // src/components/PhotoUploader.js — câmera + galeria + GPS + Firebase Storage
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
@@ -314,7 +315,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       const url = URL.createObjectURL(zipBlob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fotos_${new Date().toISOString().slice(0,10)}.zip`;
+      a.download = `fotos_${hojeBrasilia()}.zip`;
       a.style.display = "none";
       document.body.appendChild(a);
       a.click();

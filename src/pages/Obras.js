@@ -1,4 +1,5 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
@@ -184,7 +185,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
       const qtdAbs = Math.abs(qtd);
       await addComAuditoria("movimentacoes", {
         itemId: found.id, itemNome: nome, tipo: ehDevolucao ? "entrada" : "saida", quantidade: qtdAbs,
-        data: new Date().toISOString().split("T")[0],
+        data: hojeBrasilia(),
         demandaTipo: "obra", demandaId: obra.id, demandaNome: obra.nome,
         origem: ehDevolucao ? "devolucao_lancamento" : origem, usuario: nomeUser,
       }, currentUser?.uid, userProfile?.nome);
@@ -439,7 +440,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     if (resultado.ok) {
       addToast(obra?.id ? "Obra atualizada!" : "Obra criada!");
       // Notificar gestão se obra estiver atrasada
-      const hoje = new Date().toISOString().split("T")[0];
+      const hoje = hojeBrasilia();
       const atrasada = payload.termino && payload.termino < hoje && !["CONCLUÍDA","PARALISADA","CANCELADA"].includes(payload.status);
       if (atrasada) {
         const gestores = funcionarios.filter(f => isGestorOuAdm(f) && f.id);
@@ -1255,7 +1256,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                   <input type="number" min="1" value={form.termoChaves.quantidadeChaves} onChange={e=>setTermoChaves("quantidadeChaves",e.target.value)}/>
                 </div>
                 <div className="form-group"><label>Data do documento</label>
-                  <input type="date" value={form.termoChaves.dataDocumento||new Date().toISOString().split("T")[0]} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
+                  <input type="date" value={form.termoChaves.dataDocumento||hojeBrasilia()} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
                 </div>
                 <div className="form-group span-2"><label className="required">Nome de quem recebeu a(s) chave(s)</label>
                   <input value={form.termoChaves.nomeRecebeu} onChange={e=>setTermoChaves("nomeRecebeu",e.target.value)}/>
@@ -1480,7 +1481,7 @@ export default function Obras({ onObraSelect }) {
   const kpiPlanejamento   = obrasVisiveis.filter(o=>o.status==="PLANEJAMENTO").length;
   const kpiParalisadas    = obrasVisiveis.filter(o=>o.status==="PARALISADA").length;
   const kpiAguardando     = obrasVisiveis.filter(o=>o.status==="AGUARDANDO APROVAÇÃO").length;
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const kpiAtrasadas      = obrasVisiveis.filter(o=>o.termino&&o.termino<hoje&&!["CONCLUÍDA","PARALISADA","CANCELADA"].includes(o.status)).length;
   const gestoresList = funcionarios.filter(f=>isGestorOuAdm(f));
 

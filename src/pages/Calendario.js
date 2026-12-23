@@ -1,4 +1,5 @@
 // src/pages/Calendario.js — Hub de agendamento visual
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState, useMemo, useEffect } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { useAgenda } from "../contexts/AgendaContext";
@@ -90,8 +91,8 @@ function AgendaModal({ diaInicial, agendamento, onClose, addToast }) {
     demandaTipo:  agendamento?.demandaTipo  || "obra",
     demandaId:    agendamento?.demandaId    || "",
     demandaLivre: agendamento?.demandaLivre || "",
-    dataInicio:   agendamento?.dataInicio   || diaInicial || new Date().toISOString().split("T")[0],
-    dataFim:      agendamento?.dataFim      || diaInicial || new Date().toISOString().split("T")[0],
+    dataInicio:   agendamento?.dataInicio   || diaInicial || hojeBrasilia(),
+    dataFim:      agendamento?.dataFim      || diaInicial || hojeBrasilia(),
     turno:        agendamento?.turno        || "integral",
     obs:          agendamento?.obs          || "",
     funcionarios: agendamento?.funcionarios || [],

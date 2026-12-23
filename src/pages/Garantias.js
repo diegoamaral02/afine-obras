@@ -1,4 +1,5 @@
 // src/pages/Garantias.js — Gestão de Garantias
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { usePagination } from "../hooks/usePagination";
@@ -16,7 +17,7 @@ import { getDepartamentoEfetivo } from "../constants/departamentos";
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 function hoje() {
-  return new Date().toISOString().slice(0, 10);
+  return hojeBrasilia();
 }
 
 function addMeses(dataStr, meses) {
@@ -379,7 +380,7 @@ export default function Garantias() {
   const hj30 = addMeses(hj, 0); // usaremos cálculo manual abaixo
   const em30 = (() => {
     const d = new Date(); d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
+    return hojeBrasilia(d);
   })();
 
   const kpi = useMemo(() => {

@@ -1,5 +1,6 @@
 // src/components/LancamentoReceberModal.js
 // Modal de lançamento a receber aberto automaticamente ao finalizar demandas/obras/manutenções
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState } from "react";
 import { collection, addDoc } from "firebase/firestore";
 import { db } from "../firebase";
@@ -11,7 +12,7 @@ const CATS_RECEBER = [
   "Medição / BM","Saldo contratual","Adiantamento","Reembolso","Outros",
 ];
 
-function hoje() { return new Date().toISOString().slice(0,10); }
+function hoje() { return hojeBrasilia(); }
 
 export default function LancamentoReceberModal({ dados, onClose, onSalvo }) {
   // dados: { descricao, valor, obraId, obraNome, competencia, vencimento, categoria, obs, origem }

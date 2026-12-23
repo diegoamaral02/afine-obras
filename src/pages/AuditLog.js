@@ -1,4 +1,5 @@
 // src/pages/AuditLog.js — Registro de auditoria do sistema
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState } from "react";
 import { collection, query, where, orderBy, limit, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
@@ -29,10 +30,10 @@ function dataParaISO(dataStr, fim) {
 function padraoDE() {
   const d = new Date();
   d.setDate(d.getDate() - 30);
-  return d.toISOString().slice(0,10);
+  return hojeBrasilia(d);
 }
 function padraoATE() {
-  return new Date().toISOString().slice(0,10);
+  return hojeBrasilia();
 }
 
 const COLECOES = [

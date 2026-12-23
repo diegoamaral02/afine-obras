@@ -1,4 +1,5 @@
 // src/pages/Dashboard.js — Dashboard executivo com KPIs, pipeline, gráficos
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
@@ -51,7 +52,7 @@ export default function Dashboard({ obraAtual }) {
   }, [obraAtual]);
 
 
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
 
   // KPIs financeiros
   // BUG CORRIGIDO: "A pagar" só somava lançamentos manuais do Financeiro

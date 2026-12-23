@@ -1,4 +1,5 @@
 // src/pages/PainelGerencial.js — v3: drag & drop + drill-down + comparativo multi-obra
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
@@ -147,7 +148,7 @@ function ComparativoObras({ obras, lancs }) {
   const hoje = new Date();
   const corte = new Date(hoje);
   corte.setMonth(corte.getMonth() - Number(periodo));
-  const corteISO = corte.toISOString().split("T")[0];
+  const corteISO = hojeBrasilia(corte);
 
   const dados = useMemo(() => {
     return selecionadas.map(id => {
@@ -269,12 +270,12 @@ export default function PainelGerencial() {
     return () => { u1(); u2(); u3(); u4(); u5(); u6(); };
   }, []);
 
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const kpis = useFinanceiroKPIs(lancs);
 
   const obrasStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
-    const em3ISO  = em3dias.toISOString().split("T")[0];
+    const em3ISO  = hojeBrasilia(em3dias);
     const ativas  = obras.filter(o => o.status === "EM ANDAMENTO");
     return {
       ativas,
@@ -289,7 +290,7 @@ export default function PainelGerencial() {
 
   const manutsStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
-    const em3ISO  = em3dias.toISOString().split("T")[0];
+    const em3ISO  = hojeBrasilia(em3dias);
     const abertas = manuts.filter(m => STATUS_ABERTOS.includes(m.status));
     return {
       abertas,

@@ -1,4 +1,5 @@
 // src/pages/Compras.js — v5: permissões revisadas + recusa/revisão + rastreio por etapa + PDF + catálogo de itens
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import ReactDOM from "react-dom";
 import { collection, onSnapshot, addDoc, updateDoc, doc, getDocs, writeBatch, query, limit, where } from "firebase/firestore";
@@ -783,7 +784,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
   const [obsOC,          setObsOC]           = useState(compra?.obsOC           || "");
   // Recebimento
   const [tipoReceb,      setTipoReceb]       = useState(compra?.tipoReceb       || "conforme");
-  const [dataRecebimento,setDataRecebimento] = useState(compra?.dataRecebimento || new Date().toISOString().split("T")[0]);
+  const [dataRecebimento,setDataRecebimento] = useState(compra?.dataRecebimento || hojeBrasilia());
   const [obsReceb,       setObsReceb]        = useState(compra?.obsReceb        || "");
   // NF
   const [numeroNF,       setNumeroNF]        = useState(compra?.numeroNF        || "");
@@ -994,7 +995,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
       const movRef = doc(collection(db,"movimentacoes"));
       batch.set(movRef, {
         itemId, itemNome: it.nome, tipo: "entrada", quantidade: Number(it.qtd)||0,
-        data: new Date().toISOString().split("T")[0],
+        data: hojeBrasilia(),
         demandaTipo, demandaId: demandaTipo==="geral"?"":demandaId, demandaNome: demandaNomeAtual,
         origem: "compra", compraId: compra.id, usuario: nomeUser, createdAt: agora(),
         obs: `Recebido conforme — compra "${titulo}"`,
@@ -1685,7 +1686,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
 // ── Sub-componentes ───────────────────────────────────────────────────────────
 function InfoDataNecessaria({ dataEntrega }) {
   if (!dataEntrega) return null;
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const atrasado = dataEntrega < hoje;
   return (
     <div style={{display:"flex",alignItems:"center",gap:8,padding:"7px 12px",borderRadius:7,marginBottom:8,

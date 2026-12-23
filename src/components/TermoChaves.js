@@ -1,8 +1,9 @@
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState } from "react";
 import AssinaturaDigital from "./AssinaturaDigital";
 import { exportarTermoChavesBradescoParaPDF } from "../utils/exportPDF";
 
-const hoje = () => new Date().toISOString().split("T")[0];
+const hoje = () => hojeBrasilia();
 
 export default function TermoChaves({ obra, onSalvar, onCancelar }) {
   const [etapa, setEtapa] = useState(1);

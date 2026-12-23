@@ -1,4 +1,5 @@
 // src/pages/OcorrenciasCanteiro.js — chamados rápidos do canteiro (cross-obra, qualquer perfil)
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, orderBy, where, limit } from "firebase/firestore";
 import { useAgenda } from "../contexts/AgendaContext";
@@ -70,7 +71,7 @@ function OcorrModal({ ocorr, obras, todosUsuarios, onClose, addToast }) {
   const isCampoUser = isCampo(userProfile);
 
   const [form, setForm] = useState({
-    data:       ocorr?.data      || new Date().toISOString().split("T")[0],
+    data:       ocorr?.data      || hojeBrasilia(),
     tipo:       ocorr?.tipo      || "FALTA DE MATERIAL",
     descricao:  ocorr?.descricao || "",
     obraId:     ocorr?.obraId    || "",

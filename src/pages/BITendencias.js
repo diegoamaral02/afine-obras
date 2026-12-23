@@ -1,4 +1,5 @@
 // src/pages/BITendencias.js — BI com gráficos SVG puro, zero libs externas
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { collection, getDocs, query, where, orderBy, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -107,7 +108,7 @@ export default function BITendencias() {
     try {
       const umAnoAtras = new Date();
       umAnoAtras.setFullYear(umAnoAtras.getFullYear() - 1);
-      const isoUmAno = umAnoAtras.toISOString().split("T")[0];
+      const isoUmAno = hojeBrasilia(umAnoAtras);
       const [snapManuts, snapDespesas, snapObras, snapContratos, snapEmerg] = await Promise.all([
         getDocs(query(collection(db, "manutencoes"), where("dataAbertura", ">=", isoUmAno), limit(5000))),
         getDocs(query(collection(db, "despesas"),    where("data",      ">=", isoUmAno), limit(2000))),

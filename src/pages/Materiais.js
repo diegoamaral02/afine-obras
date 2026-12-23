@@ -1,4 +1,5 @@
 // src/pages/Materiais.js — controle global de estoque + por demanda
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
 import { usePagination } from "../hooks/usePagination";
@@ -47,7 +48,7 @@ function MovimentacaoModal({ item, tipo, obras, manutencoes, emergenciais, onClo
     demandaTipo: "obra",
     demandaId: "",
     obs: "",
-    data: new Date().toISOString().split("T")[0],
+    data: hojeBrasilia(),
     colaboradorNome: "",
     custoUnitario: "",
   });
@@ -498,7 +499,7 @@ function TransferenciaModal({ origem, material, obras, manutencoes, emergenciais
         destinoNome,
         obs,
         usuario:         userProfile?.nome || "–",
-        data:            new Date().toISOString().split("T")[0],
+        data:            hojeBrasilia(),
       }, currentUser?.uid, userProfile?.nome);
 
       addToast(`✓ ${qtd} ${material.un} de "${material.nome}" transferido(s) para ${destinoNome}!`);
@@ -819,8 +820,8 @@ function NovoMaterialModal({ onClose, addToast, material }) {
 
 // Modal de extrato por item
 function ExtratoModal({ item, movs, onClose }) {
-  const hoje = new Date().toISOString().split("T")[0];
-  const trintaDiasAtras = new Date(Date.now() - 30*24*60*60*1000).toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
+  const trintaDiasAtras = hojeBrasilia(new Date(Date.now() - 30*24*60*60*1000));
   const [dataInicio, setDataInicio] = useState(trintaDiasAtras);
   const [dataFim, setDataFim] = useState(hoje);
 
@@ -1067,7 +1068,7 @@ export default function MateriaisGlobal() {
     if (ajustes.length === 0) { addToast("Nenhum ajuste necessário."); return; }
     if (!await confirm({ titulo:"Confirmar inventário", mensagem:`Confirmar ajuste de ${ajustes.length} item(ns)?`, confirmLabel:"Confirmar", tipo:"warning" })) return;
     setSalvandoInventario(true);
-    const dataHoje = new Date().toISOString().split("T")[0];
+    const dataHoje = hojeBrasilia();
     try {
       for (const m of ajustes) {
         const contagem = Number(contagens[m.id]);
@@ -1219,8 +1220,8 @@ export default function MateriaisGlobal() {
                     const sobraObras = saldoEmObrasPara(m.nome);
                     const custoExib = m.custoMedio || m.custoUnitario;
                     const valorTotal = m.saldo * (custoExib || 0);
-                    const hoje = new Date().toISOString().split("T")[0];
-                    const em30dias = new Date(Date.now()+30*24*60*60*1000).toISOString().split("T")[0];
+                    const hoje = hojeBrasilia();
+                    const em30dias = hojeBrasilia(new Date(Date.now()+30*24*60*60*1000));
                     const validadeVencida = m.validade && m.validade < hoje;
                     const validadeProxima = m.validade && m.validade >= hoje && m.validade <= em30dias;
                     return (

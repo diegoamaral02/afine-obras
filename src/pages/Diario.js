@@ -1,4 +1,5 @@
 // src/pages/Diario.js — com atividades pré-prontas, equipe da obra, controle por usuário/obra
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState } from "react";
 import { collection, onSnapshot, query, where, doc, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -37,7 +38,7 @@ function RDOModal({ obraId, tipoObra, equipeObra, permissoes, onClose, addToast 
   const { equipeHoje } = useAgenda();
   const equipeAutomatica = equipeHoje(obraId);
   const [form, setForm] = useState({
-    data: new Date().toISOString().split("T")[0],
+    data: hojeBrasilia(),
     clima: "Ensolarado",
     obs: "",
   });

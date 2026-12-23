@@ -1,4 +1,5 @@
 // src/pages/Equipe.js — v2: alocação cruzada (obras + manutenções) com reatribuição direta
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, where, addDoc, doc, limit } from "firebase/firestore";
 import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
@@ -381,7 +382,7 @@ function OcorrModal({ ocorr, obraAtual, onClose, addToast }) {
   const equipeAtiva = equipeHoje(obraAtual);
 
   const [form, setForm] = useState({
-    data: ocorr?.data||new Date().toISOString().split("T")[0],
+    data: ocorr?.data||hojeBrasilia(),
     tipo: ocorr?.tipo||"NÃO-CONFORMIDADE",
     descricao: ocorr?.descricao||"",
     acao: ocorr?.acao||"",

@@ -46,7 +46,7 @@ export function initials(nome = "") {
 }
 
 export function todayISO() {
-  return new Date().toISOString().split("T")[0];
+  return hojeBrasilia();
 }
 
 export function slugify(str) {

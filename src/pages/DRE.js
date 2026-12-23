@@ -1,4 +1,5 @@
 // src/pages/DRE.js — v2: "Resultados" com 6 sub-abas completas e indicadores corretos
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
 import { STATUS_ABERTOS } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo } from "react";
@@ -595,7 +596,7 @@ function AbaComparativo({ lancs, obras, compras, despesas }) {
 
 // ── Sub-aba: Indicadores de desempenho ────────────────────────────────────────
 function AbaIndicadores({ lancs, obras, compras, manuts }) {
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = hojeBrasilia();
   const [filtros, setFiltros] = useState({ periodo:{de:"",ate:""} });
 
   const lancsF = useMemo(()=>lancs.filter(l=>dentroPeriodo(l.vencimento||l.pagamento, filtros.periodo)),[lancs,filtros]);
