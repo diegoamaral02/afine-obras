@@ -11,7 +11,7 @@ export const ORDEM_AMBIENTES = AMBIENTES.flatMap(s => s.itens.map(i => i[0]));
 export const MIN_POR_MOMENTO = 5; // 5 antes e 5 depois em cada ambiente fotografado
 
 const contar = (fotos, nome) => {
-  const doAmbiente = fotos.filter(f => f.ambiente === nome);
+  const doAmbiente = fotos.filter(f => f.ambiente === nome && !f.croqui);
   const depois = doAmbiente.filter(f => f.momento === "depois").length;
   return { nome, total: doAmbiente.length, depois, antes: doAmbiente.length - depois };
 };

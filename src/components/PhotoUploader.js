@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
+import CroquiFoto from "./CroquiFoto";
 import PlantaAmbientes, { ORDEM_AMBIENTES, ambientesOk, textoPendencias, resumoAmbientes } from "./PlantaAmbientes";
 
 const DEFAULT_MIN = 15;
@@ -208,6 +209,17 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
   const [ambiente, setAmbiente] = useState("");
   const [momento,  setMomento]  = useState("antes");
 
+  const [croquiIdx, setCroquiIdx] = useState(null);
+
+  async function salvarCroqui(blob) {
+    const { base64, url: antiga, ...dados } = fotos[croquiIdx];
+    const imagem = storagePath
+      ? { url: await uploadParaStorage(blob, "croqui.jpg", storagePath) }
+      : { base64: await new Promise(res => { const r = new FileReader(); r.onload = ev => res(ev.target.result); r.readAsDataURL(blob); }) };
+    onChange([...fotos, { ...dados, ...imagem, nome: "croqui.jpg", addedAt: new Date().toISOString(), croqui: true }]);
+    setCroquiIdx(null);
+  }
+
   async function handleFiles(e) {
     const files = Array.from(e.target.files);
     if (!files.length) return;
@@ -359,8 +371,14 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           title="Ver em tela cheia">⛶</button>
         {foto.momento && (
           <span style={{ position:"absolute", bottom: 22, left:4, background: foto.momento==="depois" ? "#2D6A1F" : "#7B4F00", color:"#fff", borderRadius:4, padding:"1px 6px", fontSize:10, fontWeight:700, pointerEvents:"none" }}>
-            {foto.momento==="depois" ? "Depois" : "Antes"}
+            {foto.momento==="depois" ? "Depois" : "Antes"}{foto.croqui ? " · croqui" : ""}
           </span>
+        )}
+        {onChange && (
+          <button type="button" onClick={() => setCroquiIdx(idx)}
+            style={{ position:"absolute", bottom:22, right:4, background:"#F5C800", color:"#1A1A1A", border:"none", borderRadius:6, padding:"4px 8px", fontSize:11, fontWeight:700, cursor:"pointer" }}>
+            ✎ Desenhar
+          </button>
         )}
         {onChange && <button className="photo-del" onClick={() => remover(idx)}>×</button>}
         {foto.gps && (
@@ -424,6 +442,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           </div>
         ))}
         {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
+        {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
       </div>
     );
   }
@@ -443,6 +462,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
         <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
         {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
+        {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
       </div>
     );
   }
@@ -525,6 +545,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       {lightbox !== null && (
         <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />
       )}
+      {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
     </div>
   );
 }
