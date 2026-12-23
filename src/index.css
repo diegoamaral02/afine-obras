@@ -896,3 +896,16 @@ textarea { resize: vertical; min-height: 80px; }
   .cal-dia { min-height: 52px; align-items: center; padding: 4px 0; }
   .cal-num { align-self: center; }
 }
+
+/* Planta de ambientes (fotos) */
+.planta { max-width: 560px; margin-bottom: 12px; }
+.planta-setor { font-size: 11px; color: #7A7A7A; margin: 8px 0 4px; }
+.planta-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.planta-amb { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: 4px; font: inherit; font-size: 11px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; border: 1px solid #C9C7BF; border-radius: 4px; background: var(--afine-white); color: #1A1A1A; cursor: pointer; }
+.planta-amb.com { background: #EAF3DE; border-color: #2D6A1F; color: #2D6A1F; font-weight: 600; }
+.planta-amb.sel { box-shadow: inset 0 0 0 3px #185FA5; border-color: #185FA5; }
+.planta-acao { max-width: 560px; margin-bottom: 14px; }
+.planta-acao button { min-height: 48px; }
+.planta-momento { display: flex; gap: 6px; margin: 6px 0; }
+.planta-momento button { flex: 1; font: inherit; font-weight: 600; border: 1px solid #C9C7BF; border-radius: 8px; background: var(--afine-white); cursor: pointer; }
+.planta-momento button[aria-pressed="true"] { background: #1A1A1A; border-color: #1A1A1A; color: #F5C800; }

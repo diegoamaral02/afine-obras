@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
+import PlantaAmbientes, { ORDEM_AMBIENTES } from "./PlantaAmbientes";
 
 const DEFAULT_MIN = 15;
 
@@ -196,13 +197,16 @@ function Lightbox({ fotos, startIdx, onClose }) {
   );
 }
 
-export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande }) {
+export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande, planta }) {
   const MIN = minFotos !== undefined ? minFotos : DEFAULT_MIN;
   const cameraRef  = useRef();
   const galeriaRef = useRef();
   const [loading,  setLoading]  = useState(false);
   const [editIdx,  setEditIdx]  = useState(null);
   const [lightbox, setLightbox] = useState(null); // índice aberto
+
+  const [ambiente, setAmbiente] = useState("");
+  const [momento,  setMomento]  = useState("antes");
 
   async function handleFiles(e) {
     const files = Array.from(e.target.files);
@@ -225,7 +229,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           });
         })
       );
-      onChange([...fotos, ...novas]);
+      onChange([...fotos, ...(planta ? novas.map(f => ({ ...f, ambiente, momento })) : novas)]);
     } catch (err) { alert("Erro ao enviar foto: " + err.message); }
     setLoading(false);
     e.target.value = "";
@@ -338,6 +342,13 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
   }, {});
   const diasOrdenados = Object.keys(grupos);
 
+  // Com a planta, as fotos são agrupadas por ambiente (antes primeiro)
+  const porAmbiente = [...ORDEM_AMBIENTES, "Sem ambiente"]
+    .map(nome => [nome, fotos.map((foto, idx) => ({ foto, idx }))
+      .filter(x => (x.foto.ambiente || "Sem ambiente") === nome)
+      .sort((a, b) => (a.foto.momento === "depois") - (b.foto.momento === "depois"))])
+    .filter(([, itens]) => itens.length);
+
   function renderThumb(foto, idx) {
     return (
       <div key={idx} className="photo-thumb">
@@ -346,6 +357,11 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         <button onClick={() => setLightbox(idx)}
           style={{ position:"absolute", top:4, right: onChange ? 28 : 4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 6px", fontSize:11, color:"#fff", cursor:"pointer" }}
           title="Ver em tela cheia">⛶</button>
+        {foto.momento && (
+          <span style={{ position:"absolute", bottom: 22, left:4, background: foto.momento==="depois" ? "#2D6A1F" : "#7B4F00", color:"#fff", borderRadius:4, padding:"1px 6px", fontSize:10, fontWeight:700, pointerEvents:"none" }}>
+            {foto.momento==="depois" ? "Depois" : "Antes"}
+          </span>
+        )}
         {onChange && <button className="photo-del" onClick={() => remover(idx)}>×</button>}
         {foto.gps && (
           <button onClick={() => abrirMapa(foto.gps)}
@@ -367,6 +383,46 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
             {foto.caption || "+ descrição"}
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (planta) {
+    return (
+      <div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:4, flexWrap:"wrap" }}>
+          <strong style={{ fontSize:13, color: ok ? "var(--verde)" : "var(--vermelho)" }}>
+            {count} de {MIN} fotos {ok ? "✓" : `(faltam ${faltam})`}
+          </strong>
+          {count > 0 && <button type="button" className="btn btn-sm" onClick={baixarTodasEmZip} disabled={baixandoLote}>{baixandoLote ? "Gerando..." : "Baixar todas"}</button>}
+        </div>
+        {onChange && <>
+          <PlantaAmbientes fotos={fotos} ambiente={ambiente} onAmbiente={setAmbiente} />
+          <div className="planta-acao">
+            {!ambiente ? <div className="alert alert-info">Toque no ambiente para tirar a foto.</div> : <>
+              <strong>{ambiente}</strong>
+              <div className="planta-momento">
+                {[["antes","Antes"],["depois","Depois"]].map(([v,n]) => <button type="button" key={v} aria-pressed={momento===v} onClick={()=>setMomento(v)}>{n}</button>)}
+              </div>
+              <button type="button" className="btn btn-primary" style={{ width:"100%" }} onClick={()=>cameraRef.current.click()} disabled={loading}>
+                {loading ? "Enviando..." : `Tirar foto (${momento})`}
+              </button>
+              <button type="button" className="btn" style={{ width:"100%", marginTop:6 }} onClick={()=>galeriaRef.current.click()} disabled={loading}>Escolher da galeria</button>
+            </>}
+          </div>
+          <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
+          <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
+        </>}
+        {porAmbiente.map(([nome, itens]) => (
+          <div key={nome} style={{ marginBottom:14 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:6 }}>
+              <strong style={{ fontSize:12 }}>{nome} · {itens.length}</strong>
+              <button type="button" className="btn btn-sm" onClick={()=>baixarGrupoEmZip(nome, itens)} disabled={baixandoDia===nome}>{baixandoDia===nome ? "Gerando..." : "Baixar"}</button>
+            </div>
+            <div className="photo-grid">{itens.map(({ foto, idx }) => renderThumb(foto, idx))}</div>
+          </div>
+        ))}
+        {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
       </div>
     );
   }

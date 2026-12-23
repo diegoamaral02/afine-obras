@@ -78,7 +78,7 @@ const PERGUNTAS_COLETAS = [
   "Foram coletados todos os itens pelo Transportes?",
   "O imóvel está 100% desocupado?",
 ];
-const MIN_FOTOS_OBRA = 15;
+const MIN_FOTOS_OBRA = 10;
 // Mesmo checklist usado em Manutenção, para manter a mesma restrição de conclusão
 const CHECKLIST_ITENS = [
   "Elétrica — tomadas e interruptores","Elétrica — quadro de distribuição","Elétrica — iluminação",
@@ -877,7 +877,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
       {aba==="fotos_checklist" && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS_OBRA} storagePath="fotos/obras"/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS_OBRA} storagePath="fotos/obras" planta/>
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>
             Checklist de vistoria ({Object.values(checklist).filter(Boolean).length}/{checklistItens.length})
           </div>

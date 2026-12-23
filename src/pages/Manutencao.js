@@ -39,7 +39,7 @@ registrarExecutorOffline("manutencao:create", async ({ payload, uid, nome }) => 
   await addComAuditoria("manutencoes", payload, uid, nome);
 });
 
-const MIN_FOTOS = 15;
+const MIN_FOTOS = 10;
 const CHECKLIST_ITENS = [
   "Elétrica — tomadas e interruptores","Elétrica — quadro de distribuição","Elétrica — iluminação",
   "Hidráulica — torneiras e metais","Hidráulica — vasos e louças","Hidráulica — tubulação visível",
@@ -840,7 +840,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO FOTOS — FOTOS & CHECKLIST ─────────────────── */}
       {!noMenu && passo===P_FOTOS && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS} storagePath="fotos/manutencoes" grande={isCampo}/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} minFotos={MIN_FOTOS} storagePath="fotos/manutencoes" planta/>
 
           {/* Badge de template carregado */}
           {templateInfo && (
