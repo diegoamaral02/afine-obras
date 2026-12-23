@@ -49,6 +49,7 @@ import { Equipe, Ocorrencias } from "./pages/Equipe";
 import OcorrenciasCanteiro from "./pages/OcorrenciasCanteiro";
 import AnalistasContatos from "./pages/AnalistasContatos";
 import NotFound from "./pages/NotFound";
+import ProgramarDia from "./pages/ProgramarDia";
 
 import "./index.css";
 
@@ -63,6 +64,7 @@ const MENU = [
     { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor","encarregado"], hideDepts:["financeiro","comercial","estoquista","encarregado"] },
     { to:"/rastreamento",        icon:"📍", label:"Rastreamento",         roles:["gestor","encarregado"], onlyDepts:["adm","gestao","gestor","financeiro","comercial","fiscal","compras"] },
+    { to:"/programar",           icon:"📅", label:"Programar o dia",      roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
   ]},
   { id:"operacao", label:"Operação", roles:["gestor","encarregado","campo"], items:[
@@ -527,6 +529,7 @@ function AppShell() {
             <Route path="/painel"             element={<Navigate to="/" replace/>}/>
             <Route path="/painel-manutencao"     element={<PainelManutencao/>}/>
             <Route path="/importacao-salesforce" element={<ImportacaoSalesforce/>}/>
+            <Route path="/programar"          element={<ProgramarDia/>}/>
             <Route path="/calendario"         element={<Calendario/>}/>
             <Route path="/comercial"          element={<Comercial subpagina="funil"/>}/>
             <Route path="/comercial/clientes" element={<Comercial subpagina="clientes"/>}/>

@@ -27,10 +27,12 @@ export default function Servicos() {
 
   const ordenados = useMemo(() => {
     const peso = s => (s.prazo && s.prazo < hoje ? 0 : s.urgente ? 1 : 2);
-    return [...servicos].sort((a, b) => peso(a) - peso(b) || (a.prazo || "9999").localeCompare(b.prazo || "9999"));
+    const vez = s => (s.doc.programadaPara === hoje ? s.doc.ordemRota || 99 : 1000);
+    return [...servicos].sort((a, b) => vez(a) - vez(b) || peso(a) - peso(b) || (a.prazo || "9999").localeCompare(b.prazo || "9999"));
   }, [servicos, hoje]);
 
   function selo(s) {
+    if (s.doc.programadaPara === hoje) return { classe: "azul", icone: "data", texto: `HOJE ${s.doc.ordemRota || ""}º` };
     if (s.prazo && s.prazo < hoje) return { classe: "vermelho", icone: "alerta", texto: "ATRASADO" };
     if (s.urgente) return { classe: "vermelho", icone: "alerta", texto: "URGENTE" };
     if (s.prazo === hoje) return { classe: "azul", icone: "data", texto: "HOJE" };

@@ -4,6 +4,7 @@ const TRACOS = {
   "/painel-manutencao": "M4 20V10M10 20V4M16 20v-7M2 20h20",
   "/importacao-salesforce": "M12 4v11M7 10l5 5 5-5M4 20h16",
   "/rastreamento": "M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "/programar": "M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7",
   "/calendario": "M4 5h16v16H4zM4 10h16M9 3v4M15 3v4",
   "/obras": "M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2",
   "/emergencial": "M12 3l10 18H2zM12 10v5M12 18v.5",
