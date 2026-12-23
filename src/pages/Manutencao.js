@@ -9,6 +9,7 @@ import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import DevolucaoMaterial from "../components/DevolucaoMaterial";
 import AvisoRobo from "../components/AvisoRobo";
 import MenuPassos from "../components/MenuPassos";
 import FotoDocumento from "../components/FotoDocumento";
@@ -1443,6 +1444,9 @@ export default function Manutencao({ obraAtual }) {
   return (
     <div>
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
+
+      {!isCampo && <DevolucaoMaterial tipo="manutencao" colecao="manutencoes" demandas={manuts}
+        nomeDe={m=>[`OT ${m.numeroCaso||m.numeroOT||"–"}`, m.agencia||m.agenciaNome||m.cliente, m.titulo].filter(Boolean).join(" · ")}/>}
 
       <div className="panel-header">
         <div>

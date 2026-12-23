@@ -9,6 +9,7 @@ import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../serv
 import { fmtDate } from "../utils/helpers";
 import { geocodificar } from "../utils/cep";
 import Modal from "../components/Modal";
+import DevolucaoMaterial from "../components/DevolucaoMaterial";
 import MenuPassos from "../components/MenuPassos";
 import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
@@ -743,6 +744,9 @@ export default function Emergencial() {
   return (
     <div>
       <div className="toast-container">{toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
+
+      {!souCampo && <DevolucaoMaterial tipo="emergencial" colecao="emergenciais" demandas={items}
+        nomeDe={e=>[e.processo, (e.agencias||[]).map(a=>a.agenciaNome).filter(Boolean).join(", ")].filter(Boolean).join(" · ")||"Emergencial"}/>}
 
       <div className="panel-header">
         <div>

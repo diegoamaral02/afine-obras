@@ -20,6 +20,7 @@ import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import { useIsMobile } from "../hooks/useIsMobile";
 import Modal from "../components/Modal";
+import DevolucaoMaterial from "../components/DevolucaoMaterial";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
 import { ambientesOk, textoPendencias, resumoAmbientes } from "../components/PlantaAmbientes";
@@ -632,7 +633,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             <div className="form-group"><label>Conclusão real</label><input type="date" value={form.conclusaoReal} onChange={e=>set("conclusaoReal",e.target.value)}/></div>
             <div className="form-group"><label>Status</label>
               <select value={form.status} onChange={e=>set("status",e.target.value)}>
-                {["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"].map(s=><option key={s}>{s}</option>)}
+                {["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO","CANCELADA"].map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
             <div className="form-group"><label>Progresso (%)</label><input type="number" min="0" max="100" value={form.progresso} onChange={e=>set("progresso",e.target.value)}/></div>
@@ -1473,7 +1474,7 @@ export default function Obras({ onObraSelect }) {
     return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
   });
 
-  const statusList=["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO"];
+  const statusList=["EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","PARALISADA","PLANEJAMENTO","AGUARDANDO APROVAÇÃO","CANCELADA"];
 
   // KPIs
   const kpiEmAndamento    = obrasVisiveis.filter(o=>o.status==="EM ANDAMENTO").length;
@@ -1499,6 +1500,9 @@ export default function Obras({ onObraSelect }) {
   return (
     <div>
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
+      {!souCampo && <DevolucaoMaterial tipo="obra" colecao="obras" demandas={obras}
+        nomeDe={o=>[o.nome, o.agenciaNome].filter(Boolean).join(" · ")||"Obra"}/>}
+
       <div className="panel-header">
         <div>
           <div className="panel-title">Obras</div>
