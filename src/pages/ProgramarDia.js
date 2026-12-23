@@ -133,6 +133,11 @@ export default function ProgramarDia() {
     if (!nome) return;
     if (await guardarConfig({ nomes: [...new Set([...(config.nomes || []), nome])] })) { alternarPessoa("n:" + nome); setBuscaPessoa(""); }
   }
+  // exclui um nome digitado; as programações já salvas continuam com ele
+  async function excluirNome(nome) {
+    if (!window.confirm(`Excluir o nome "${nome}" da lista?`)) return;
+    if (await guardarConfig({ nomes: (config.nomes || []).filter(n => n !== nome) })) setPessoas(l => l.filter(x => x !== "n:" + nome));
+  }
   const doGrupo = e => e.membros?.length ? e.membros : [`n:${e.nome}`];
   const usarEquipe = id => { const e = config.equipes.find(x => x.id === id); if (e) setPessoas(l => [...new Set([...l, ...doGrupo(e)])]); };
   async function salvarEquipe() {
@@ -246,9 +251,12 @@ export default function ProgramarDia() {
         </div>
         <div className="prog-pessoas">
           {opcoes.filter(id => pessoas.includes(id) || nomeDe(id).toLowerCase().includes(buscaPessoa.trim().toLowerCase())).map(id => (
-            <label key={id} className={`prog-pessoa${pessoas.includes(id) ? " sim" : ""}`}>
+            <span key={id} className="prog-chip">
+            <label className={`prog-pessoa${pessoas.includes(id) ? " sim" : ""}`}>
               <input type="checkbox" checked={pessoas.includes(id)} onChange={() => alternarPessoa(id)} />{nomeDe(id)}
             </label>
+              {id.startsWith("n:") && <button type="button" onClick={() => excluirNome(nomeDe(id))} aria-label={`Excluir o nome ${nomeDe(id)}`} title="Excluir nome">×</button>}
+            </span>
           ))}
         </div>
         <div className="prog-equipe">
