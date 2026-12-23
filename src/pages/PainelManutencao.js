@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { collection, onSnapshot, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
+import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
 
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
 
@@ -425,6 +426,8 @@ export default function PainelManutencao() {
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
         <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="sem canceladas" onClick={() => setDrill({ titulo:"📊 Manutenções com valor", colunas: colBase, linhas: manuts.filter(m => m.status !== "CANCELADA" && Number(m.valorServico) > 0) })} />
       </div>
+
+      <DesempenhoCpaCpc manuts={manuts} hoje={hoje} onAbrir={abrirManut} />
 
       {/* Alertas */}
       {stats.atrasadas.length > 0 && (
