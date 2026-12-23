@@ -9,6 +9,8 @@ import { rotuloStatus } from "../constants/manutencao";
 import { colunasCotacao } from "../utils/compararCotacoes";
 import RevisaoCotacoes from "../components/RevisaoCotacoes";
 import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
+import JSZip from "jszip";
+import { lerXlsx } from "../utils/lerXlsx";
 import { emModoRobo, avisarRobo, protegerStatus, mudancasDeStatus, notificarFiscais, registrarAtualizacao } from "../utils/robo";
 
 const CHAVE_PREF = "afine-import-sf";
@@ -368,6 +370,7 @@ export default function ImportacaoSalesforce() {
   // UTF-8 quando há BOM; senão windows-1252
   async function lerCsv(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] === 0x50 && bytes[1] === 0x4B) return lerXlsx(bytes, JSZip); // Excel
     const utf8 = bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
     return parseCSV(new TextDecoder(utf8 ? "utf-8" : "windows-1252").decode(bytes));
   }
@@ -657,11 +660,11 @@ export default function ImportacaoSalesforce() {
         <div style={{ maxWidth: 480 }}>
           <div style={{ background: "var(--cinza-lt)", borderRadius: 12, border: "2px dashed var(--border)", padding: "36px 24px", textAlign: "center", marginBottom: 20 }}>
             <div style={{ fontSize: 36, marginBottom: 12 }}>📁</div>
-            <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione os arquivos CSV do Salesforce</div>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>Selecione os arquivos do Salesforce (CSV ou Excel)</div>
             <div style={{ fontSize: 12, color: "var(--cinza-med)", marginBottom: 16 }}>
               Ordens de trabalho e cotações: selecione os dois juntos (Ctrl + clique) ou apenas um
             </div>
-            <input ref={fileRef} type="file" accept=".csv,.txt" multiple onChange={handleArquivo}
+            <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx" multiple onChange={handleArquivo}
               style={{ display: "none" }} id="sf-csv-input" />
             <label htmlFor="sf-csv-input" className="btn btn-primary" style={{ cursor: "pointer" }}>
               Escolher arquivos CSV
