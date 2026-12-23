@@ -1,5 +1,6 @@
 // src/components/PhotoUploader.js — câmera + galeria + GPS + Firebase Storage
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
@@ -119,7 +120,8 @@ function Lightbox({ fotos, startIdx, onClose }) {
     }
   }
 
-  return (
+  // no body: dentro da janela da demanda o "fixed" ficava deslocado para cima
+  return createPortal(
     <div style={{
       position:"fixed", inset:0, zIndex:9000,
       background:"rgba(0,0,0,0.92)",
@@ -194,7 +196,8 @@ function Lightbox({ fotos, startIdx, onClose }) {
           ))}
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -381,7 +384,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           style={{ position:"absolute", top:4, right: onChange ? 28 : 4, background:"rgba(0,0,0,.65)", border:"none", borderRadius:4, padding:"2px 6px", fontSize:11, color:"#fff", cursor:"pointer" }}
           title="Ver em tela cheia">⛶</button>
         {foto.momento && (
-          <span style={{ position:"absolute", bottom: 22, left:4, background: foto.momento==="depois" ? "#2D6A1F" : "#7B4F00", color:"#fff", borderRadius:4, padding:"1px 6px", fontSize:10, fontWeight:700, pointerEvents:"none" }}>
+          <span style={{ position:"absolute", bottom: 52, left:4, background: foto.momento==="depois" ? "#2D6A1F" : "#7B4F00", color:"#fff", borderRadius:4, padding:"1px 6px", fontSize:10, fontWeight:700, pointerEvents:"none" }}>
             {foto.momento==="depois" ? "Depois" : "Antes"}{foto.croqui ? " · croqui" : ""}
           </span>
         )}

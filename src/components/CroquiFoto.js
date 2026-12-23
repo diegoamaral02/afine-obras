@@ -1,5 +1,6 @@
 // Desenho sobre a foto. Gera uma cópia: a original não é alterada.
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const CORES = [["#E53935","Vermelho"],["#F5C800","Amarelo"],["#1E88E5","Azul"],["#FFFFFF","Branco"]];
 const FERRAMENTAS = [["livre","Lápis"],["seta","Seta"],["retangulo","Retângulo"],["texto","Texto"]];
@@ -99,7 +100,8 @@ export default function CroquiFoto({ carregar, onSalvar, onFechar }) {
 
   const botao = ativo => ({ font: "inherit", fontSize: 13, fontWeight: 600, minHeight: 40, padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer", background: ativo ? "#F5C800" : "#333", color: ativo ? "#1A1A1A" : "#fff" });
 
-  return (
+  // no body: dentro da janela da demanda o "fixed" ficava deslocado para cima
+  return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9500, background: "#111", display: "flex", flexDirection: "column", padding: 8, gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <button type="button" style={botao()} onClick={() => (!tracos.length || window.confirm("Sair sem salvar o desenho?")) && onFechar()}>Fechar</button>
@@ -116,6 +118,7 @@ export default function CroquiFoto({ carregar, onSalvar, onFechar }) {
         {CORES.map(([v, n]) => <button type="button" key={v} aria-label={n} aria-pressed={cor === v} onClick={() => setCor(v)}
           style={{ width: 40, height: 40, borderRadius: "50%", background: v, cursor: "pointer", border: cor === v ? "4px solid #fff" : "1px solid #555", boxShadow: cor === v ? "0 0 0 2px #1E88E5" : "none" }} />)}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
