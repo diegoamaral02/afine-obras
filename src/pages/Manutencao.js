@@ -28,6 +28,7 @@ import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
 import { valorServicoSugerido } from "../utils/compararImportacao";
+import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
@@ -118,6 +119,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     // Responsável / Fiscal da demanda (acompanhamento)
     responsavelId:   manut?.responsavelId   || "",
     responsavelNome: manut?.responsavelNome || "",
+    dataVistoria:    manut?.dataVistoria    || "",
     // Alocação de campo (quem executa)
     alocadoIds:   manut?.alocadoIds   || (manut?.alocadoId ? [manut.alocadoId] : []),
     alocadoNomes: manut?.alocadoNomes || (manut?.alocadoNome ? [manut.alocadoNome] : []),
@@ -555,6 +557,10 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 ✓ Responsável: {form.responsavelNome}
               </div>
             )}
+            <div className="form-group" style={{marginTop:10,marginBottom:0}}>
+              <label>Data da vistoria</label>
+              <input type="date" value={form.dataVistoria} onChange={e=>set("dataVistoria",e.target.value)}/>
+            </div>
           </div>
 
           {/* Alocação de funcionário de campo */}
@@ -1294,36 +1300,77 @@ export default function Manutencao({ obraAtual }) {
   const porClienteConcluidas = useMemo(()=>buildPorCliente(manutsConcluidas),[manutsConcluidas]);
 
   // Todos os filtros menos o de aprovação (base dos cards de aprovação)
-  const semFiltroAprov = useMemo(()=>{
+  const [semFiltroAprov, baseFunil] = useMemo(()=>{
     const q=search.toLowerCase();
     const base = kpiFiltro==="concluidas" ? manutsConcluidas : manutsAtivas;
-    return base.filter(m=>{
+    const passa = (m, kpi) => {
       const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q);
       const mPeriodo = dentroPeriodo(m.dataAbertura, filtros.periodo);
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
-      const mKpi = !kpiFiltro ? true
-        : kpiFiltro==="abertas"    ? m.status==="ABERTA"
-        : kpiFiltro==="andamento"  ? m.status==="EM ANDAMENTO"
-        : kpiFiltro==="pausado"    ? m.status==="PAUSADO"
-        : kpiFiltro==="pendencias" ? m.status==="PENDÊNCIAS"
-        : kpiFiltro==="validacao"  ? m.status==="AGUARDANDO VALIDAÇÃO"
-        : kpiFiltro==="concluidas" ? true
-        : kpiFiltro==="garantia"   ? m.garantia==="SIM"
-        : kpiFiltro==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
-        : kpiFiltro==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
-        : kpiFiltro==="semOT"      ? !!m.semOT
+      const mKpi = !kpi ? true
+        : kpi==="abertas"    ? m.status==="ABERTA"
+        : kpi==="andamento"  ? m.status==="EM ANDAMENTO"
+        : kpi==="pausado"    ? m.status==="PAUSADO"
+        : kpi==="pendencias" ? m.status==="PENDÊNCIAS"
+        : kpi==="validacao"  ? m.status==="AGUARDANDO VALIDAÇÃO"
+        : kpi==="concluidas" ? true
+        : kpi==="garantia"   ? m.garantia==="SIM"
+        : kpi==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
+        : kpi==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
+        : kpi==="semOT"      ? !!m.semOT
+        : kpi.startsWith("pri:")  ? noFunil(m, kpi.split(":")[1], kpi.split(":")[2], hoje, foiOrcado(m))
         : true;
       return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
-    });
-  },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro]);
+    };
+    const ap = filtros.processoAprovacao;
+    return [
+      base.filter(m=>passa(m, kpiFiltro)),
+      manutsAtivas.filter(m=>STATUS_ABERTOS.includes(m.status) && passa(m, "") &&
+        (!ap || (ap==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===ap))),
+    ];
+  },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro,hoje]);
 
   const filtered = useMemo(()=>{
     const f = filtros.processoAprovacao;
-    if(!f) return semFiltroAprov;
-    return semFiltroAprov.filter(m=> f==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===f);
-  },[semFiltroAprov,filtros.processoAprovacao]);
+    const lista = !f ? semFiltroAprov
+      : semFiltroAprov.filter(m=> f==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===f);
+    if(!kpiFiltro.startsWith("pri:")) return lista;
+    // no funil, o prazo mais antigo vem primeiro
+    const etapa = kpiFiltro.split(":")[1];
+    const chave = m => prazoPrioridade(m, etapa) || "9999";
+    return [...lista].sort((a,b)=>chave(a).localeCompare(chave(b)));
+  },[semFiltroAprov,filtros.processoAprovacao,kpiFiltro]);
+
+  const emFunil = kpiFiltro.startsWith("pri:");
+  const [, etapaSel, tipoSel] = kpiFiltro.split(":");
+  const contar = (etapa,tipo) => baseFunil.filter(m=>noFunil(m,etapa,tipo,hoje,foiOrcado(m))).length;
+  const escolherFunil = (etapa,tipo) => {
+    const id = `pri:${etapa}:${tipo}`;
+    setKpiFiltro(p=>p===id?"":id); setAba("lista");
+  };
+  const chip = (id, rotulo, valor, cor, ativo, aoClicar) => (
+    <button key={id} type="button" onClick={aoClicar} aria-pressed={ativo}
+      style={{border:`1px solid ${ativo?cor:"var(--border)"}`,boxShadow:ativo?`0 0 0 1px ${cor}`:"none",
+        background:ativo?"var(--cinza-lt)":"#fff",borderRadius:20,padding:"5px 11px",fontSize:12,
+        cursor:"pointer",whiteSpace:"nowrap",color:"#333",display:"inline-flex",alignItems:"center",gap:6}}>
+      <span style={{width:7,height:7,borderRadius:4,background:cor}}/>
+      {rotulo} <strong>{valor}</strong>{ativo?" ✕":""}
+    </button>
+  );
+  const rotuloFaixa = {width:74,fontSize:11,color:"#7A7A7A",flexShrink:0};
+  const celula = (etapa,tipo,cor,fundo) => {
+    const ativo = kpiFiltro===`pri:${etapa}:${tipo}`;
+    return (
+      <button type="button" onClick={()=>escolherFunil(etapa,tipo)} aria-pressed={ativo}
+        style={{border:"none",borderRadius:6,padding:"7px 0",fontSize:16,fontWeight:700,cursor:"pointer",
+          color:cor,background:fundo,boxShadow:ativo?`0 0 0 2px ${cor}`:"none"}}>
+        {contar(etapa,tipo)}
+      </button>
+    );
+  };
+  const grade = {display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(62px,110px) minmax(62px,110px) 48px",gap:8,alignItems:"center"};
 
   // KPIs
   const abertas    = manuts.filter(m=>m.status==="ABERTA").length;
@@ -1356,7 +1403,7 @@ export default function Manutencao({ obraAtual }) {
     {key:"titulo",header:"Título"},{key:"cliente",header:"Cliente"},{key:"agencia",header:"Agência"},
     {key:"tipo",header:"Tipo"},{key:"prioridade",header:"Prioridade"},{key:"status",header:"Status",format:rotuloStatus},
     {key:"numeroOT",header:"OT"},{key:"responsavelNome",header:"Responsável"},{key:"alocadoNomes",header:"Alocado para",format:v=>(v||[]).join(", ")},
-    {key:"criadoPorNome",header:"Criado por"},{key:"dataAbertura",header:"Abertura"},{key:"dataConclusao",header:"Conclusão"},
+    {key:"criadoPorNome",header:"Criado por"},{key:"dataAbertura",header:"Abertura"},{key:"dataConclusao",header:"Conclusão"},{key:"dataVistoria",header:"Vistoria"},
   ];
 
   // Sub-abas disponíveis
@@ -1403,54 +1450,60 @@ export default function Manutencao({ obraAtual }) {
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
 
-      {/* KPIs clicáveis */}
-      <div className="faixa-kpi" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8,marginBottom:16}}>
-        {[
-          {id:"abertas",   label:"Novo",    val:abertas,     color:"var(--vermelho)", cls:"red"},
-          {id:"andamento", label:"Em andamento", val:emAndamento, color:"var(--azul)",     cls:""},
-          {id:"pausado",   label:"Pausado",              val:pausados,   color:"#8B5CF6", cls:""},
-          {id:"pendencias",label:"Pendências",           val:pendencias, color:"#EA580C", cls:""},
-          {id:"validacao", label:"Aguardando validação", val:validacao,  color:"#0E7490", cls:""},
-          {id:"concluidas",label:"Concluídas",   val:concl,       color:"var(--verde)",   cls:"green"},
-          {id:"garantia",  label:"Em garantia",  val:garantia, color:"var(--azul)",    cls:""},
-          ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)",cls:"amber"}]:[]),
-          ...(urgentes>0?[{id:"urgentes", label:"Urgentes",  val:urgentes, color:"var(--vermelho)",cls:"red"}]:[]),
-          ...(semOT>0?[{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)",cls:"yellow"}]:[]),
-        ].map(k=>(
-          <div key={k.id} className="metric" onClick={()=>setKpiFiltro(p=>p===k.id?"":k.id)}
-            style={{borderLeft:`3px solid ${k.color}`,cursor:"pointer",transition:"box-shadow .15s",
-              boxShadow:kpiFiltro===k.id?`0 0 0 2px ${k.color}`:"none",
-              background:kpiFiltro===k.id?"var(--cinza-lt)":""}}>
-            <div className="metric-label">{k.label}{kpiFiltro===k.id?" ✕":""}</div>
-            <div className={`metric-value ${k.cls}`}>{k.val}</div>
+      {/* Prioridades */}
+      {!isCampo && (
+        <div className="card" style={{padding:"8px 14px",marginBottom:12,background:"#fff",border:"1px solid var(--border)",borderRadius:10}}>
+          <div style={{...grade,fontSize:11,color:"#7A7A7A",paddingBottom:4}}>
+            <span style={{fontWeight:700,textTransform:"uppercase",letterSpacing:".06em"}}>Prioridades</span>
+            <span style={{textAlign:"center"}}>Vencidas</span>
+            <span style={{textAlign:"center"}}>Vencem em 7 dias</span>
+            <span style={{textAlign:"right"}}>Total</span>
           </div>
-        ))}
+          {ETAPAS.map(e=>(
+            <div key={e.id} style={{...grade,padding:"5px 0",borderTop:"1px solid var(--border)"}}>
+              <span style={{fontSize:13}}>{e.rotulo}</span>
+              {celula(e.id,"v","#B83232","#FCEAEA")}
+              {celula(e.id,"a","#8A5A00","#FFF3CD")}
+              <button type="button" onClick={()=>escolherFunil(e.id,"t")}
+                style={{border:"none",background:"none",textAlign:"right",fontSize:13,cursor:"pointer",padding:0,
+                  fontWeight:kpiFiltro===`pri:${e.id}:t`?700:400,textDecoration:"underline"}}>
+                {contar(e.id,"t")}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Status */}
+      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:8}}>
+        <span style={rotuloFaixa}>Status</span>
+        {[
+          {id:"abertas",   label:"Novo",                 val:abertas,     color:"var(--vermelho)"},
+          {id:"andamento", label:"Em andamento",         val:emAndamento, color:"var(--azul)"},
+          {id:"pausado",   label:"Pausado",              val:pausados,    color:"#8B5CF6"},
+          {id:"pendencias",label:"Pendências",           val:pendencias,  color:"#EA580C"},
+          {id:"validacao", label:"Aguardando validação", val:validacao,   color:"#0E7490"},
+          {id:"concluidas",label:"Concluídas",           val:concl,       color:"var(--verde)"},
+          {id:"garantia",  label:"Em garantia",          val:garantia,    color:"var(--azul)"},
+          ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)"}]:[]),
+          ...(urgentes>0?[{id:"urgentes",label:"Urgentes",val:urgentes,color:"var(--vermelho)"}]:[]),
+          ...(semOT>0?[{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)"}]:[]),
+        ].map(k=>chip(k.id,k.label,k.val,k.color,kpiFiltro===k.id,()=>setKpiFiltro(p=>p===k.id?"":k.id)))}
       </div>
 
-      {/* KPIs de Aprovação — Em Andamento */}
+      {/* Processo de aprovação */}
       {!isCampo && (
-        <div style={{marginBottom:16}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Processo de Aprovação · {{abertas:"Novo",andamento:"Em andamento",pausado:"Pausado",pendencias:"Pendências",validacao:"Aguardando validação",concluidas:"Concluídas",garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[kpiFiltro] || "Em aberto"} ({semFiltroAprov.length})</div>
-          <div className="faixa-kpi" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8}}>
-            {[
-              {val:"Aprovado",           label:"Aprovado",           count:aprovados,       color:"var(--verde)",              cls:"green"},
-              {val:"Aguardando Aprovação",label:"Aguard. Aprovação",  count:aguardandoAprov, color:"var(--afine-yellow-dk)",     cls:"yellow"},
-              {val:"Rejeitado",           label:"Rejeitado",          count:rejeitados,      color:"var(--vermelho)",            cls:"red"},
-              {val:"__sem_orcamento__",   label:"Sem orçamento",      count:semOrcamento,    color:"var(--cinza-med,#9E9E9E)",   cls:""},
-            ].map(k=>{
-              const ativo = filtros.processoAprovacao===k.val;
-              return (
-                <div key={k.val} className="metric"
-                  onClick={()=>setFiltros(f=>({...f,processoAprovacao:ativo?"":k.val}))}
-                  style={{borderLeft:`3px solid ${k.color}`,cursor:"pointer",transition:"box-shadow .15s",
-                    boxShadow:ativo?`0 0 0 2px ${k.color}`:"none",
-                    background:ativo?"var(--cinza-lt)":""}}>
-                  <div className="metric-label">{k.label}{ativo?" ✕":""}</div>
-                  <div className={`metric-value ${k.cls}`}>{k.count}</div>
-                </div>
-              );
-            })}
-          </div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:14}}>
+          <span style={rotuloFaixa}>Aprovação</span>
+          {[
+            {val:"Aprovado",            label:"Aprovado",          count:aprovados,       color:"var(--verde)"},
+            {val:"Aguardando Aprovação",label:"Aguard. aprovação", count:aguardandoAprov, color:"var(--afine-yellow-dk)"},
+            {val:"Rejeitado",           label:"Rejeitado",         count:rejeitados,      color:"var(--vermelho)"},
+            {val:"__sem_orcamento__",   label:"Sem orçamento",     count:semOrcamento,    color:"#9E9E9E"},
+          ].map(k=>{
+            const ativo = filtros.processoAprovacao===k.val;
+            return chip(k.val,k.label,k.count,k.color,ativo,()=>setFiltros(f=>({...f,processoAprovacao:ativo?"":k.val})));
+          })}
         </div>
       )}
 
@@ -1546,7 +1599,10 @@ export default function Manutencao({ obraAtual }) {
                 </tr></thead>
                 <tbody>
                   {filtered.map(m=>{
-                    const atrasada = m.dataPrevista && m.dataPrevista < hoje && !["CONCLUÍDA","CANCELADA"].includes(m.status);
+                    const aberta = !["CONCLUÍDA","CANCELADA"].includes(m.status);
+                    const atrasada = m.dataPrevista && m.dataPrevista < hoje && aberta;
+                    const prazo = emFunil ? prazoPrioridade(m, etapaSel) : m.dataPrevista;
+                    const vencido = aberta && prazo && diasAte(prazo, hoje) < 0;
                     return (
                     <tr key={m.id} onClick={(e)=>setResumo({...m,_px:e.clientX,_py:e.clientY})} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
                       <td>
@@ -1564,7 +1620,11 @@ export default function Manutencao({ obraAtual }) {
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
                         {fmtDate(m.dataPrevista)||"–"}
-                        {atrasada&&<span style={{fontSize:10,display:"block",color:"var(--vermelho)"}}>⚠ atrasada</span>}
+                        {aberta&&prazo&&(vencido||diasAte(prazo,hoje)<=7)&&(
+                          <span style={{fontSize:10,display:"block",color:vencido?"var(--vermelho)":"#8A5A00"}}>
+                            {prazo!==m.dataPrevista?"1º atend. ":""}{textoPrazo(prazo,hoje)}
+                          </span>
+                        )}
                       </td>
                       <td style={{fontSize:12}}>{m.responsavelNome||"–"}</td>
                       <td/>
@@ -1583,6 +1643,11 @@ export default function Manutencao({ obraAtual }) {
                       <div className="card-title">{m.titulo}</div>
                       <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
                       {m.agencia&&<div className="card-sub"><span className="emo">📍</span> {m.agencia}</div>}
+                      {m.dataPrevista&&!["CONCLUÍDA","CANCELADA"].includes(m.status)&&(
+                        <div className="card-sub" style={{color:diasAte(m.dataPrevista,hoje)<0?"var(--vermelho)":"inherit"}}>
+                          Limite {fmtDate(m.dataPrevista)} · {textoPrazo(m.dataPrevista,hoje)}
+                        </div>
+                      )}
                     </div>
                     <span className={`badge ${statusBadge(m.status)}`} style={{flexShrink:0}}>{rotuloStatus(m.status)}</span>
                   </div>

@@ -1,0 +1,39 @@
+// Funil de prioridades da manutenção. Cada demanda em aberto conta em uma etapa só.
+export const ETAPAS = [
+  { id: "fiscal",    rotulo: "1. Sem fiscal alocado" },
+  { id: "vistoria",  rotulo: "2. Aguardando vistoria" },
+  { id: "orcamento", rotulo: "3. Aguardando orçamento" },
+];
+
+export function etapaPrioridade(m, orcado) {
+  if (!m.responsavelId && !m.responsavelNome) return "fiscal";
+  if (orcado) return ""; // já orçada: a vistoria ficou para trás
+  return m.dataVistoria ? "orcamento" : "vistoria";
+}
+
+// Na vistoria vale o que vencer primeiro: 1º atendimento ou conclusão
+export function prazoPrioridade(m, etapa) {
+  const datas = [m.dataPrevista, etapa === "vistoria" && !m.dataVistoria && m.dataLimiteAtendimento]
+    .filter(Boolean).map(d => String(d).slice(0, 10));
+  return datas.sort()[0] || "";
+}
+
+export const diasAte = (prazo, hoje) => Math.round((Date.parse(prazo) - Date.parse(hoje)) / 86400000);
+
+export function textoPrazo(prazo, hoje) {
+  const d = diasAte(prazo, hoje);
+  if (Number.isNaN(d)) return "";
+  if (d === 0) return "vence hoje";
+  const n = Math.abs(d), dias = n === 1 ? "1 dia" : `${n} dias`;
+  return d < 0 ? `${dias} atrás` : `em ${dias}`;
+}
+
+// tipo: "v" vencidas, "a" vencem em até 7 dias, "t" todas da etapa
+export function noFunil(m, etapa, tipo, hoje, orcado) {
+  if (etapaPrioridade(m, orcado) !== etapa) return false;
+  if (tipo === "t") return true;
+  const prazo = prazoPrioridade(m, etapa);
+  if (!prazo) return false;
+  const d = diasAte(prazo, hoje);
+  return tipo === "v" ? d < 0 : d >= 0 && d <= 7;
+}
