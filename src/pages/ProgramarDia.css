@@ -10,6 +10,15 @@
 .prog-equipe { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
 .prog .prog-pessoa { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 18px; padding: 5px 12px; cursor: pointer; }
 .prog .prog-pessoa.sim { background: var(--afine-yellow-lt); border-color: var(--afine-yellow-dk); font-weight: 600; }
+.prog-pessoas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; max-height: 132px; overflow-y: auto; }
+.prog-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.prog-tipos button { border: 1px solid var(--border); background: #fff; border-radius: 16px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.prog-tipos button.sim { background: #1A1A1A; color: #fff; border-color: #1A1A1A; }
+.prog-salva { display: inline-flex; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.prog-salva button { border: 0; background: #fff; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+.prog-salva button + button { border-left: 1px solid var(--border); color: #B83232; }
+.prog-salvas { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+.prog-salvas span { flex: 1; min-width: 0; }
 .prog-colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; margin-top: 12px; }
 .prog-titulo { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
 .prog-titulo span { font-size: 11px; font-weight: 400; color: #7A7A7A; margin-left: 6px; }
