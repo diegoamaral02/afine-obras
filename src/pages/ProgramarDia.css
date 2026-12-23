@@ -1,0 +1,38 @@
+/* O estilo geral estica todo input para 100%; aqui cada campo tem o seu tamanho */
+.prog input, .prog select { width: auto; min-width: 0; margin: 0; height: 36px; padding: 0 10px; font-size: 13px; }
+.prog input[type="checkbox"] { width: 17px; height: 17px; min-height: 0; flex: none; padding: 0; accent-color: #1A1A1A; cursor: pointer; }
+.prog label { text-transform: none; letter-spacing: 0; margin: 0; font-weight: 400; color: inherit; font-size: 13px; }
+.prog .btn { height: 36px; }
+
+.prog-caixa { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 14px; min-width: 0; }
+.prog-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.prog-nova { display: flex; gap: 6px; margin-left: auto; }
+.prog-equipe { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
+.prog .prog-pessoa { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 18px; padding: 5px 12px; cursor: pointer; }
+.prog .prog-pessoa.sim { background: var(--afine-yellow-lt); border-color: var(--afine-yellow-dk); font-weight: 600; }
+.prog-colunas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; margin-top: 12px; }
+.prog-titulo { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.prog-titulo span { font-size: 11px; font-weight: 400; color: #7A7A7A; margin-left: 6px; }
+.prog-filtros { display: flex; gap: 6px; margin-bottom: 8px; }
+.prog .prog-filtros input { flex: 1; }
+.prog-lista { max-height: 56vh; overflow-y: auto; }
+.prog-item { border-top: 1px solid var(--border); padding: 8px 4px; }
+.prog-item.sim { background: #FFFBEA; }
+.prog .prog-linha { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.prog-nome { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; }
+.prog-nome small { display: block; font-weight: 400; font-size: 11px; color: #7A7A7A; }
+.prog-qtd { flex: none; font-size: 11px; background: #F1EFE8; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
+.prog .prog-demanda { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; padding: 5px 0 0 27px; cursor: pointer; }
+.prog-parada { display: flex; gap: 10px; border-top: 1px solid var(--border); padding: 8px 0; font-size: 13px; }
+.prog-num { flex: none; width: 22px; height: 22px; border-radius: 11px; background: #F5C800; color: #1A1A1A; text-align: center; line-height: 22px; font-size: 12px; font-weight: 700; }
+.prog-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.prog-acoes .btn-primary { margin-left: auto; }
+.prog-ind { display: grid; grid-template-columns: minmax(0, 1fr) 90px 60px minmax(0, 180px); gap: 10px; border-top: 1px solid var(--border); padding: 7px 0; font-size: 13px; }
+
+@media (max-width: 900px) {
+  .prog-colunas { grid-template-columns: minmax(0, 1fr); }
+  .prog-nova { margin-left: 0; width: 100%; }
+  .prog .prog-nova input { flex: 1; }
+  .prog-ind { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .prog-ind span:last-child { grid-column: 1 / -1; }
+}

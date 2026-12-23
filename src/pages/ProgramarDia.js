@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { arrayRemove, arrayUnion, collection, doc, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import "./ProgramarDia.css";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../hooks/useToast";
 import { isCampo } from "../constants/departamentos";
@@ -192,60 +193,63 @@ export default function ProgramarDia() {
     return { nome: e.nome, atual: ind(l, semana, hoje), antes: ind(l, somarDias(semana, -7), somarDias(semana, -1)) };
   });
 
-  const campo = { padding: "7px 9px", borderRadius: 6, border: "1px solid var(--border)", fontSize: 13 };
-  const caixa = { border: "1px solid var(--border)", borderRadius: 10, background: "#fff", padding: 14, minWidth: 0 };
+  const num = v => v.toFixed(1).replace(".", ",");
   return (
-    <div>
+    <div className="prog">
       <div className="toast-container">{toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
       <div className="panel-header"><div className="panel-title">Programar o dia</div></div>
 
-      <div style={{ ...caixa, marginBottom: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <input type="date" value={data} onChange={e => setData(e.target.value || data)} style={campo} />
-        <select value={equipeId} onChange={e => setEquipeId(e.target.value)} style={campo}>
+      <div className="prog-caixa prog-barra">
+        <input type="date" value={data} onChange={e => setData(e.target.value || data)} aria-label="Data" />
+        <select value={equipeId} onChange={e => setEquipeId(e.target.value)} aria-label="Equipe">
           <option value="">Escolha a equipe</option>{config.equipes.map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}
         </select>
-        <input value={nova} onChange={e => setNova(e.target.value)} placeholder="Nome de nova equipe" style={campo} />
-        <button className="btn btn-sm" onClick={criarEquipe} disabled={!nova.trim()}>+ Criar equipe</button>
+        <div className="prog-nova">
+          <input value={nova} onChange={e => setNova(e.target.value)} placeholder="Nome de nova equipe" />
+          <button className="btn btn-sm" onClick={criarEquipe} disabled={!nova.trim()}>+ Criar equipe</button>
+        </div>
         {equipeId && <>
-          <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div className="prog-equipe">
             {gente.map(u => (
-              <label key={u.id} style={{ ...campo, display: "flex", gap: 6, cursor: "pointer", background: membros.includes(u.id) ? "var(--afine-yellow-lt)" : "#fff" }}>
+              <label key={u.id} className={`prog-pessoa${membros.includes(u.id) ? " sim" : ""}`}>
                 <input type="checkbox" checked={membros.includes(u.id)} onChange={() => setMembros(m => m.includes(u.id) ? m.filter(x => x !== u.id) : [...m, u.id])} />{u.nome}
               </label>
             ))}
           </div>
-          <span style={{ fontSize: 12 }}>Saída:</span>
-          <select value={saida} onChange={e => setSaida(e.target.value)} style={campo}>
-            <option value="escritorio">Escritório</option>{membros.map(m => <option key={m} value={m}>Casa de {nomeDe(m)}</option>)}
-          </select>
-          <input value={cep} onChange={e => setCep(formatarCEP(e.target.value))} placeholder={pontoSaida ? `CEP ${pontoSaida.cep} (trocar)` : "Cadastrar CEP de saída"} style={{ ...campo, width: 190 }} />
-          {cep && <button className="btn btn-sm" onClick={salvarSaida}>Salvar CEP</button>}
-          <button className="btn btn-sm" onClick={fixarEquipe}>Gravar como equipe fixa</button>
+          <div className="prog-equipe">
+            <span style={{ fontSize: 12 }}>Saída:</span>
+            <select value={saida} onChange={e => setSaida(e.target.value)} aria-label="Saída">
+              <option value="escritorio">Escritório</option>{membros.map(m => <option key={m} value={m}>Casa de {nomeDe(m)}</option>)}
+            </select>
+            <input value={cep} onChange={e => setCep(formatarCEP(e.target.value))} placeholder={pontoSaida ? `CEP ${pontoSaida.cep} (trocar)` : "Cadastrar CEP de saída"} />
+            {cep && <button className="btn btn-sm" onClick={salvarSaida}>Salvar CEP</button>}
+            <button className="btn btn-sm" style={{ marginLeft: "auto" }} onClick={fixarEquipe}>Gravar como equipe fixa</button>
+          </div>
         </>}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(290px,1fr))", gap: 12, alignItems: "start" }}>
-        <div style={caixa}>
-          <div style={{ fontWeight: 700, marginBottom: 8 }}>Demandas por agência <span style={{ fontWeight: 400, fontSize: 11, color: "#7A7A7A" }}>mais urgentes primeiro</span></div>
-          <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-            <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Agência, OT ou serviço" style={{ ...campo, flex: 1, minWidth: 0 }} />
-            <select value={zona} onChange={e => setZona(e.target.value)} style={campo}><option value="">Todas as zonas</option>{REGIOES.map(r => <option key={r}>{r}</option>)}</select>
+      <div className="prog-colunas">
+        <div className="prog-caixa">
+          <div className="prog-titulo">Demandas por agência<span>mais urgentes primeiro</span></div>
+          <div className="prog-filtros">
+            <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar agência, OT ou serviço" />
+            <select value={zona} onChange={e => setZona(e.target.value)} aria-label="Zona"><option value="">Todas as zonas</option>{REGIOES.map(r => <option key={r}>{r}</option>)}</select>
           </div>
-          <div style={{ maxHeight: 460, overflowY: "auto" }}>
+          <div className="prog-lista">
             {sugestoes.slice(0, 80).map(g => {
               const marcadas = g.itens.filter(i => marcados.includes(i.id)).length;
               const dist = distancia(g);
               return (
-                <div key={g.chave} style={{ borderTop: "1px solid var(--border)", padding: "7px 0" }}>
-                  <label style={{ display: "flex", gap: 8, cursor: "pointer" }}>
+                <div key={g.chave} className={`prog-item${marcadas ? " sim" : ""}`}>
+                  <label className="prog-linha">
                     <input type="checkbox" checked={marcadas > 0} onChange={() => alternar(g)} />
-                    <span style={{ flex: 1 }}>
-                      <strong style={{ fontSize: 13 }}>{g.nome}</strong> · {g.itens.length} demanda(s)
-                      <span style={{ display: "block", fontSize: 11, color: corPrazo(g.prazo) }}>{prazoTexto(g.prazo)} · {g.regiao}{!marcadas && dist !== null ? ` · ${dist.toFixed(1).replace(".", ",")} km da rota` : ""}</span>
+                    <span className="prog-nome">{g.nome}
+                      <small><span style={{ color: corPrazo(g.prazo), fontWeight: g.prazo && g.prazo < hoje ? 700 : 400 }}>{prazoTexto(g.prazo)}</span> · {g.regiao}{!marcadas && dist !== null ? ` · ${num(dist)} km da rota` : ""}</small>
                     </span>
+                    <span className="prog-qtd">{g.itens.length} {g.itens.length === 1 ? "demanda" : "demandas"}</span>
                   </label>
                   {marcadas > 0 && g.itens.map(i => (
-                    <label key={i.id} style={{ display: "flex", gap: 6, fontSize: 12, padding: "3px 0 0 26px", cursor: "pointer" }}>
+                    <label key={i.id} className="prog-demanda">
                       <input type="checkbox" checked={marcados.includes(i.id)} onChange={() => alternarItem(i.id)} />
                       <span>{i.numeroCaso || i.numeroOT || i.tipo} · {i.resumo} <span style={{ color: corPrazo(i.prazo) }}>({prazoTexto(i.prazo)})</span></span>
                     </label>
@@ -253,24 +257,24 @@ export default function ProgramarDia() {
                 </div>
               );
             })}
+            {!sugestoes.length && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Nenhuma demanda aberta com esse filtro.</div>}
             {sugestoes.length > 80 && <div style={{ fontSize: 11, color: "#7A7A7A" }}>Mais {sugestoes.length - 80} agências: use a busca ou a zona.</div>}
           </div>
         </div>
 
-        <div style={caixa}>
-          <div style={{ fontWeight: 700, marginBottom: 8 }}>Rota do dia <span style={{ fontWeight: 400, fontSize: 11, color: "#7A7A7A" }}>
-            {rota.length} agência(s){temLocal(pontoSaida) ? "" : " · sem ponto de saída"} · cerca de {total.toFixed(1).replace(".", ",")} km em linha reta</span></div>
+        <div className="prog-caixa">
+          <div className="prog-titulo">Rota do dia<span>{rota.length} agência(s) · {num(total)} km em linha reta{temLocal(pontoSaida) ? "" : " · sem ponto de saída"}</span></div>
           {rota.map((g, k) => (
-            <div key={g.chave} style={{ display: "flex", gap: 8, borderTop: "1px solid var(--border)", padding: "7px 0" }}>
-              <span style={{ flex: "none", width: 22, height: 22, borderRadius: 11, background: "#F5C800", textAlign: "center", lineHeight: "22px", fontSize: 12, fontWeight: 700 }}>{k + 1}</span>
-              <div style={{ fontSize: 13 }}>{g.nome}
+            <div key={g.chave} className="prog-parada">
+              <span className="prog-num">{k + 1}</span>
+              <div>{g.nome}
                 <div style={{ fontSize: 11, color: g.trecho === null ? "#B83232" : "#7A7A7A" }}>
-                  {g.trecho === null ? "sem localização no mapa" : g.trecho ? `${g.trecho.toFixed(1).replace(".", ",")} km` : ""} {g.endereco}</div>
+                  {g.trecho === null ? "sem localização no mapa" : g.trecho ? `${num(g.trecho)} km` : ""} {g.endereco}</div>
               </div>
             </div>
           ))}
-          {!rota.length && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Marque as agências ao lado.</div>}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+          {!rota.length && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Marque as agências na lista para montar a rota.</div>}
+          <div className="prog-acoes">
             <button className="btn btn-sm" disabled={!rota.length} onClick={() => window.open(linkMaps(rota, pontoSaida), "_blank")}>Abrir no Maps</button>
             <button className="btn btn-sm" disabled={!rota.length} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(texto())}`, "_blank")}>Enviar no WhatsApp</button>
             <button className="btn btn-primary" disabled={salvando || (!rota.length && !salva)} onClick={salvar}>{salvando ? "Salvando…" : "Salvar programação"}</button>
@@ -278,16 +282,16 @@ export default function ProgramarDia() {
         </div>
       </div>
 
-      <div style={{ ...caixa, marginTop: 12 }}>
-        <div style={{ fontWeight: 700, marginBottom: 6 }}>Indicador da semana <span style={{ fontWeight: 400, fontSize: 11, color: "#7A7A7A" }}>atendida = “Terminar serviço” no dia programado</span></div>
+      <div className="prog-caixa" style={{ marginTop: 12 }}>
+        <div className="prog-titulo">Indicador da semana<span>atendida = “Terminar serviço” no dia programado</span></div>
         {linhasIndicador.map(l => {
           const dif = l.atual.pct !== null && l.antes.pct !== null ? l.atual.pct - l.antes.pct : null;
           return (
-            <div key={l.nome} style={{ display: "flex", flexWrap: "wrap", gap: 10, borderTop: "1px solid var(--border)", padding: "6px 0", fontSize: 13 }}>
-              <span style={{ flex: 1, minWidth: 140 }}>{l.nome}</span>
+            <div key={l.nome} className="prog-ind">
+              <span>{l.nome}</span>
               <span>{l.atual.atendidas} de {l.atual.programadas}</span>
               <strong>{l.atual.pct === null ? "–" : `${l.atual.pct}%`}</strong>
-              {dif !== null && <span style={{ color: dif > 0 ? "#2D6A1F" : dif < 0 ? "#B83232" : "#555" }}>{dif > 0 ? `▲ ${dif}` : dif < 0 ? `▼ ${-dif}` : "="} vs semana anterior</span>}
+              <span style={{ color: dif > 0 ? "#2D6A1F" : dif < 0 ? "#B83232" : "#7A7A7A" }}>{dif === null ? "" : dif > 0 ? `▲ ${dif} vs semana anterior` : dif < 0 ? `▼ ${-dif} vs semana anterior` : "= semana anterior"}</span>
             </div>
           );
         })}
