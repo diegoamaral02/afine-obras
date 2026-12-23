@@ -28,6 +28,7 @@ import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
 import { valorServicoSugerido } from "../utils/compararImportacao";
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
@@ -131,7 +132,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     cidade:       manut?.cidade       || "",
     uf:           manut?.uf           || "",
     // Datas
-    dataAbertura: manut?.dataAbertura || new Date().toISOString().split("T")[0],
+    dataAbertura: manut?.dataAbertura || hojeBrasilia(),
     dataPrevista: manut?.dataPrevista || "",
     dataConclusao:manut?.dataConclusao|| "",
     status:       manut?.status       || "ABERTA",
@@ -313,7 +314,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     }
     setSaving(true);
     const agora=new Date().toISOString();
-    const dataConclusao=statusFinal==="CONCLUÍDA"&&!form.dataConclusao?agora.split("T")[0]:form.dataConclusao;
+    const dataConclusao=statusFinal==="CONCLUÍDA"&&!form.dataConclusao?hojeBrasilia():form.dataConclusao;
     const geo = await geocodificar(form.logradouro, form.numero, form.bairro, form.cidade, form.uf);
     const payload={
       ...form, status:statusFinal, dataConclusao, ...(opts.entrega?{concluidoCampoEm:new Date().toISOString(), concluidoCampoPor:userProfile?.nome||currentUser?.email||""}:{}), checklist, fotos, osDigital:osDigital||null,
@@ -359,7 +360,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
         }
         // Manutenção CONCLUÍDA: upsert do lançamento A RECEBER no Financeiro
         if (statusFinal === "CONCLUÍDA" && manut?.id) {
-          const mesAtual = new Date().toISOString().slice(0,7);
+          const mesAtual = hojeBrasilia().slice(0,7);
           const proxMes  = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
           const venc15   = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
           const agora    = new Date().toISOString();
@@ -1028,7 +1029,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                   <input type="number" min="1" value={form.termoChaves.quantidadeChaves} onChange={e=>setTermoChaves("quantidadeChaves",e.target.value)}/>
                 </div>
                 <div className="form-group"><label>Data do documento</label>
-                  <input type="date" value={form.termoChaves.dataDocumento||new Date().toISOString().split("T")[0]} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
+                  <input type="date" value={form.termoChaves.dataDocumento||hojeBrasilia()} onChange={e=>setTermoChaves("dataDocumento",e.target.value)}/>
                 </div>
                 <div className="form-group span-2"><label className="required">Nome de quem recebeu a(s) chave(s)</label>
                   <input value={form.termoChaves.nomeRecebeu} onChange={e=>setTermoChaves("nomeRecebeu",e.target.value)}/>
@@ -1232,7 +1233,7 @@ export default function Manutencao({ obraAtual }) {
   const uid     = currentUser?.uid;
   const isCampo  = isCampoHelper(userProfile);
   const isGestor = isGestorOuAdm(userProfile);
-  const hoje    = new Date().toISOString().split("T")[0];
+  const hoje    = hojeBrasilia();
 
   useEffect(()=>{
     const col = obraAtual
