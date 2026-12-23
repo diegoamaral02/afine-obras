@@ -5,7 +5,7 @@ import { db } from "../firebase";
 import "./ProgramarDia.css";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../hooks/useToast";
-import { isCampo } from "../constants/departamentos";
+import { isCampo, getDepartamentoEfetivo } from "../constants/departamentos";
 import { STATUS_ABERTOS } from "../constants/manutencao";
 const FECHADOS = ["AGUARDANDO VALIDAÇÃO", "CONCLUÍDA", "CONCLUÍDO", "CANCELADA", "CANCELADO"];
 const TIPOS = [["", "Todas"], ["manutencao", "Manutenção"], ["emergencial", "Emergencial"], ["obra", "Obras"]];
@@ -68,11 +68,11 @@ export default function ProgramarDia() {
   const [salvando, setSalvando] = useState(false);
 
   const ativos = usuarios.filter(u => !u.status || u.status === "ATIVO");
-  const doCampo = u => ["campo", "empreiteiro", "terceiro"].includes(u.departamento || u.perfil);
+  // só o departamento campo; quem já estava marcado continua visível para poder desmarcar
   const semLogin = [...new Set([...(config.nomes || []), ...pessoas.filter(x => x.startsWith("n:")).map(x => x.slice(2))])];
   const nomeDe = id => id.startsWith("n:") ? id.slice(2) : usuarios.find(u => u.id === id)?.nome || "?";
   const opcoes = [
-    ...[...ativos].sort((a, b) => doCampo(b) - doCampo(a) || (a.nome || "").localeCompare(b.nome || "")).map(u => u.id),
+    ...ativos.filter(u => getDepartamentoEfetivo(u) === "campo" || pessoas.includes(u.id)).sort((a, b) => (a.nome || "").localeCompare(b.nome || "")).map(u => u.id),
     ...semLogin.map(n => "n:" + n),
   ];
   const demandas = useMemo(() => [
