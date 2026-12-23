@@ -29,12 +29,13 @@ export function textoPrazo(prazo, hoje) {
   return d < 0 ? `${dias} atrás` : `em ${dias}`;
 }
 
-// tipo: "v" vencidas, "a" vencem em até 7 dias, "t" todas da etapa
+// tipo: "v" vencidas, "a3" vencem em até 3 dias, "a7" de 4 a 7 dias, "t" todas da etapa
 export function noFunil(m, etapa, tipo, hoje, orcado) {
   if (!pendente(m, etapa, orcado)) return false;
   if (tipo === "t") return true;
   const prazo = prazoPrioridade(m, etapa);
   if (!prazo) return false;
   const d = diasAte(prazo, hoje);
-  return tipo === "v" ? d < 0 : d >= 0 && d <= 7;
+  if (tipo === "v") return d < 0;
+  return tipo === "a3" ? d >= 0 && d <= 3 : d >= 4 && d <= 7;
 }

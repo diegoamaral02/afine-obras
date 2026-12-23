@@ -1370,7 +1370,7 @@ export default function Manutencao({ obraAtual }) {
       </button>
     );
   };
-  const grade = {display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(62px,110px) minmax(62px,110px) 48px",gap:8,alignItems:"center"};
+  const grade = {display:"grid",gridTemplateColumns:"minmax(0,1fr) repeat(3,minmax(54px,110px)) 40px",gap:8,alignItems:"center"};
 
   // KPIs
   const abertas    = manuts.filter(m=>m.status==="ABERTA").length;
@@ -1456,14 +1456,16 @@ export default function Manutencao({ obraAtual }) {
           <div style={{...grade,fontSize:11,color:"#7A7A7A",paddingBottom:4}}>
             <span style={{fontWeight:700,textTransform:"uppercase",letterSpacing:".06em"}}>Prioridades</span>
             <span style={{textAlign:"center"}}>Vencidas</span>
-            <span style={{textAlign:"center"}}>Vencem em 7 dias</span>
+            <span style={{textAlign:"center"}}>Até 3 dias</span>
+            <span style={{textAlign:"center"}}>4 a 7 dias</span>
             <span style={{textAlign:"right"}}>Total</span>
           </div>
           {ETAPAS.map(e=>(
             <div key={e.id} style={{...grade,padding:"5px 0",borderTop:"1px solid var(--border)"}}>
               <span style={{fontSize:13}}>{e.rotulo}</span>
               {celula(e.id,"v","#B83232","#FCEAEA")}
-              {celula(e.id,"a","#8A5A00","#FFF3CD")}
+              {celula(e.id,"a3","#8A5A00","#FFF3CD")}
+              {celula(e.id,"a7","#2D6A1F","#E8F5E3")}
               <button type="button" onClick={()=>escolherFunil(e.id,"t")}
                 style={{border:"none",background:"none",textAlign:"right",fontSize:13,cursor:"pointer",padding:0,
                   fontWeight:kpiFiltro===`pri:${e.id}:t`?700:400,textDecoration:"underline"}}>
@@ -1621,7 +1623,7 @@ export default function Manutencao({ obraAtual }) {
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
                         {fmtDate(m.dataPrevista)||"–"}
                         {aberta&&prazo&&(vencido||diasAte(prazo,hoje)<=7)&&(
-                          <span style={{fontSize:10,display:"block",color:vencido?"var(--vermelho)":"#8A5A00"}}>
+                          <span style={{fontSize:10,display:"block",color:vencido?"var(--vermelho)":diasAte(prazo,hoje)<=3?"#8A5A00":"#2D6A1F"}}>
                             {prazo!==m.dataPrevista?"1º atend. ":""}{textoPrazo(prazo,hoje)}
                           </span>
                         )}
@@ -1644,7 +1646,7 @@ export default function Manutencao({ obraAtual }) {
                       <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
                       {m.agencia&&<div className="card-sub"><span className="emo">📍</span> {m.agencia}</div>}
                       {m.dataPrevista&&!["CONCLUÍDA","CANCELADA"].includes(m.status)&&(
-                        <div className="card-sub" style={{color:diasAte(m.dataPrevista,hoje)<0?"var(--vermelho)":"inherit"}}>
+                        <div className="card-sub" style={{color:diasAte(m.dataPrevista,hoje)<0?"var(--vermelho)":diasAte(m.dataPrevista,hoje)<=3?"#8A5A00":diasAte(m.dataPrevista,hoje)<=7?"#2D6A1F":"inherit"}}>
                           Limite {fmtDate(m.dataPrevista)} · {textoPrazo(m.dataPrevista,hoje)}
                         </div>
                       )}
