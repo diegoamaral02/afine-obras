@@ -9,6 +9,7 @@ import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import Modal from "../components/Modal";
+import AvisoRobo from "../components/AvisoRobo";
 import MenuPassos from "../components/MenuPassos";
 import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
@@ -1447,6 +1448,7 @@ export default function Manutencao({ obraAtual }) {
         <div>
           <div className="panel-title">Manutenções</div>
           <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {emAberto} em aberto</div>
+          {!isCampo && <AvisoRobo />}
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>

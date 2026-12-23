@@ -9,6 +9,7 @@ import { rotuloStatus } from "../constants/manutencao";
 import { colunasCotacao } from "../utils/compararCotacoes";
 import RevisaoCotacoes from "../components/RevisaoCotacoes";
 import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
+import { emModoRobo, avisarRobo, protegerStatus, mudancasDeStatus, notificarFiscais, registrarAtualizacao } from "../utils/robo";
 
 const CHAVE_PREF = "afine-import-sf";
 const GRUPOS = [
@@ -339,6 +340,26 @@ export default function ImportacaoSalesforce() {
     });
   }, []);
 
+  // ── Modo automático (AFINE Robô): confirma sozinho ──
+  const auto = emModoRobo();
+  const jaConfirmou = useRef(false);
+  useEffect(() => {
+    if (!auto || jaConfirmou.current) return;
+    if (erro) return avisarRobo({ erro });
+    if (etapa === "mapeamento") return avisarRobo({ erro: "Faça uma importação manual nesta janela para gravar as colunas e o cliente." });
+    // só confirma com o cliente já carregado, senão as agências dele seriam apagadas
+    if (etapa === "preview" && analise && clientes.some(c => c.id === clienteSel)) {
+      jaConfirmou.current = true;
+      confirmarImportacao();
+    }
+  });
+  useEffect(() => {
+    if (!auto || etapa !== "resultado" || !resultado) return;
+    if (cotacoes) setVerCotacoes(true);
+    else { registrarAtualizacao(resultado); avisarRobo({ ok: true, ...resultado }); }
+  // eslint-disable-next-line
+  }, [etapa, resultado]);
+
   if (!podeImportar(userProfile)) {
     return <div className="empty-state"><p>Acesso restrito a gestão, adm, fiscal e compras.</p></div>;
   }
@@ -420,7 +441,7 @@ export default function ImportacaoSalesforce() {
         linhas.map(r => normalizarLinha(r, mapaUsado)),
         snap.docs.map(d => ({ ...d.data(), id: d.id }))
       );
-      setAnalise(res);
+      setAnalise(emModoRobo() ? protegerStatus(res) : res);
       setGrupo(GRUPOS.find(g => res.itens.some(i => i.tipo === g.tipo))?.tipo || "novo");
       setReabrir(false);
       setEtapa("preview");
@@ -536,6 +557,8 @@ export default function ImportacaoSalesforce() {
 
       try { localStorage.setItem(CHAVE_PREF, JSON.stringify({ mapa, clienteSel: clienteId })); } catch {}
 
+      await notificarFiscais(mudancasDeStatus(gravar)).catch(e => console.error("Aviso aos fiscais:", e));
+
       const criadas = gravar.filter(i => i.tipo === "novo").length;
       setResultado({ criadas, atualizadas: gravar.length - criadas, total: validos.length, agencias: novasAgencias.length, cliente: clienteNomeStr });
       setEtapa("resultado");
@@ -563,6 +586,7 @@ export default function ImportacaoSalesforce() {
       }
     } catch (err) {
       setErro("Erro ao importar: " + err.message);
+      if (emModoRobo()) avisarRobo({ erro: err.message });
       setEtapa("preview");
     }
   }
@@ -579,7 +603,8 @@ export default function ImportacaoSalesforce() {
     return (
       <div>
         <div className="panel-header"><div className="panel-title"><span className="emo">🔄</span> Importação Salesforce · Cotações</div></div>
-        <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={reiniciar} />
+        <RevisaoCotacoes linhas={cotacoes.linhas} colunas={cotacoes.colunas} onSair={reiniciar}
+          auto={auto} onFim={r => { if (!r.erro) registrarAtualizacao(resultado || {}); avisarRobo({ ...(resultado || {}), ...r }); }} />
       </div>
     );
   }

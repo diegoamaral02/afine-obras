@@ -1,5 +1,5 @@
 // Revisão e gravação dos valores orçados vindos do relatório de cotações
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, writeBatch, Timestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { compararCotacoes } from "../utils/compararCotacoes";
@@ -12,7 +12,8 @@ const GRUPOS = [
 ];
 const fmt = v => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 
-export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
+export default function RevisaoCotacoes({ linhas, colunas, onSair, auto, onFim }) {
+  const jaGravou = useRef(false);
   const [analise, setAnalise] = useState(null);
   const [grupo, setGrupo] = useState("novo");
   const [preencher, setPreencher] = useState(true);
@@ -28,6 +29,22 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair }) {
       })
       .catch(e => setErro("Erro ao comparar com o sistema: " + e.message));
   }, [linhas, colunas]);
+
+  // modo automático: grava assim que a comparação termina
+  useEffect(() => {
+    if (!auto || jaGravou.current) return;
+    if (erro) { jaGravou.current = true; onFim({ erro }); }
+    else if (estado === "revisao" && analise) {
+      jaGravou.current = true;
+      if (paraGravar.length) gravar(); else onFim({ ok: true, cotacoes: 0 });
+    }
+  });
+  const avisou = useRef(false);
+  useEffect(() => {
+    if (!auto || avisou.current) return;
+    if (estado === "fim") { avisou.current = true; onFim({ ok: true, cotacoes: gravadas }); }
+    else if (erro && jaGravou.current) { avisou.current = true; onFim({ erro }); }
+  });
 
   if (erro && !analise) return <div style={{ color: "#dc2626" }}>⚠️ {erro} <button className="btn" onClick={onSair}>Voltar</button></div>;
   if (!analise) return <div style={{ padding: 16, fontSize: 13 }}>Comparando com o sistema…</div>;
