@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
+import AvisoProgramacao from "../components/AvisoProgramacao";
 import { isGestorOuAdm, isNivelIntermediario, isCampo as isCampoHelper } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { fmtDate } from "../utils/helpers";
@@ -249,6 +250,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
         {passo < PASSOS.length && <button className="btn" onClick={() => setPasso(p => p + 1)}>Próximo →</button>}
         <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Salvando..." : "💾 Salvar"}</button>
       </>)}>
+      <AvisoProgramacao d={item} />
 
       {souCampoModal && noMenu && (
         <MenuPassos local={form.sintoma} endereco={enderecoIr}

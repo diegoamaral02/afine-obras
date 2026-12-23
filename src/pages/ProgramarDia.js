@@ -1,4 +1,4 @@
-// Programação do dia das equipes: agrupa por agência, ordena a rota e guarda o indicador
+// Programação do dia: equipes por agência, relatório do dia e indicador
 import React, { useEffect, useMemo, useState } from "react";
 import { arrayRemove, arrayUnion, collection, doc, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
@@ -7,11 +7,12 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../hooks/useToast";
 import { isCampo } from "../constants/departamentos";
 import { STATUS_ABERTOS } from "../constants/manutencao";
-import { buscarCEP, geocodificar, formatarCEP } from "../utils/cep";
 import { mesmaAgencia, agenciasDe } from "../utils/proximidade";
 import { REGIOES, regiaoDe } from "../utils/cpaCpc";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
-import { km, temLocal, ordenarRota, linkMaps, somarDias, inicioSemana, indicador } from "../utils/programacao";
+import { somarDias, inicioSemana, indicador } from "../utils/programacao";
+import { exportarExcel } from "../utils/exportExcel";
+import { abrirRelatorio } from "../utils/relatorioDia";
 
 const COLECOES = { manutencao: "manutencoes", emergencial: "emergenciais", obra: "obras" };
 const br = iso => iso.split("-").reverse().slice(0, 2).join("/");
@@ -22,7 +23,6 @@ function normalizar(tipo, d) {
   const rua = d.logradouro || d.endereco;
   return {
     ...d, tipo, prazo, agencia: ag?.nome || d.nome || d.cliente || "Sem agência",
-    lat: Number(d.lat ?? NaN), lng: Number(d.lng ?? NaN),
     endereco: rua ? [rua, d.numero || d.endNumero, d.cidade || d.endCidade].filter(Boolean).join(", ") : "",
     regiao: regiaoDe(d.cep || d.endCep, d.cidade || d.endCidade),
     resumo: d.sintoma || d.titulo || d.nome || "",
@@ -46,19 +46,18 @@ export default function ProgramarDia() {
   const manuts = useColecao("manutencoes", permitido), emerg = useColecao("emergenciais", permitido), obras = useColecao("obras", permitido);
   const usuarios = useColecao("usuarios", permitido);
   const [programacoes, setProgramacoes] = useState([]);
-  const [config, setConfig] = useState({ equipes: [], escritorio: null });
+  const [config, setConfig] = useState({ equipes: [] });
   useEffect(() => {
     if (!permitido) return;
     const a = onSnapshot(query(collection(db, "agendamentos"), where("tipo", "==", "programacao")), s => setProgramacoes(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => {});
-    const b = onSnapshot(doc(db, "agendamentos", "_equipes"), s => setConfig({ equipes: [], escritorio: null, ...s.data() }), () => {});
+    const b = onSnapshot(doc(db, "agendamentos", "_equipes"), s => setConfig({ equipes: [], ...s.data() }), () => {});
     return () => { a(); b(); };
   }, [permitido]);
 
   const [data, setData] = useState(() => somarDias(hojeBrasilia(), 1));
   const [equipeId, setEquipeId] = useState("");
   const [membros, setMembros] = useState([]);
-  const [saida, setSaida] = useState("escritorio");
-  const [cep, setCep] = useState("");
+  const [obs, setObs] = useState({}); // observação do fiscal por agência
   const [zona, setZona] = useState("");
   const [busca, setBusca] = useState("");
   const [marcados, setMarcados] = useState([]); // ids das demandas
@@ -77,11 +76,9 @@ export default function ProgramarDia() {
   useEffect(() => {
     setMembros(salva?.funcionarios || equipe?.membros || []);
     setMarcados((salva?.itens || []).map(i => i.id));
-    setSaida(salva?.saidaDe || equipe?.saidaDe || "escritorio");
+    setObs(Object.fromEntries((salva?.itens || []).map(i => [i.id, i.obs || ""])));
   // eslint-disable-next-line
   }, [equipeId, data, salva?.id, equipe?.id]);
-
-  const pontoSaida = saida === "escritorio" ? config.escritorio : usuarios.find(u => u.id === saida)?.pontoSaida;
 
   // demandas abertas agrupadas por agência, as mais urgentes primeiro
   const grupos = useMemo(() => {
@@ -94,16 +91,11 @@ export default function ProgramarDia() {
         if (!g) return lista.push({ chave: d.id, nome: d.agencia, itens: [d] });
         g.itens.push(d);
       });
-    return lista.map(g => {
-      const local = g.itens.find(temLocal) || g.itens[0];
-      return { ...g, lat: local.lat, lng: local.lng, endereco: local.endereco, regiao: local.regiao, prazo: g.itens[0].prazo };
-    });
+    return lista.map(g => ({ ...g, endereco: (g.itens.find(i => i.endereco) || g.itens[0]).endereco, regiao: g.itens[0].regiao, prazo: g.itens[0].prazo }));
   }, [demandas, programacoes, data, equipeId, marcados]);
 
   const escolhidos = grupos.filter(g => g.itens.some(i => marcados.includes(i.id)));
-  const { rota, total } = ordenarRota(escolhidos, pontoSaida);
   const termo = busca.trim().toLowerCase();
-  const distancia = g => temLocal(g) && escolhidos.length ? Math.min(...escolhidos.filter(temLocal).map(e => km(e, g))) : null;
   const sugestoes = grupos.filter(g => (!zona || g.regiao === zona) &&
     (!termo || [g.nome, ...g.itens.map(i => `${i.numeroCaso || i.numeroOT || ""} ${i.resumo}`)].join(" ").toLowerCase().includes(termo)));
 
@@ -112,6 +104,10 @@ export default function ProgramarDia() {
     setMarcados(m => ids.some(i => m.includes(i)) ? m.filter(i => !ids.includes(i)) : [...m, ...ids]);
   };
   const alternarItem = id => setMarcados(m => m.includes(id) ? m.filter(i => i !== id) : [...m, id]);
+  const obsDe = g => g.itens.map(i => obs[i.id]).find(Boolean) || "";
+  const escreverObs = (g, texto) => setObs(o => ({ ...o, ...Object.fromEntries(g.itens.map(i => [i.id, texto])) }));
+  const tecnicos = (ids, nomeEquipe) => ids.map(nomeDe).join(", ") || nomeEquipe;
+
   const prazoTexto = p => !p ? "sem prazo" : p < hoje ? `vencida em ${br(p)}` : p === hoje ? "vence hoje" : `vence ${br(p)}`;
   const corPrazo = p => p && p < hoje ? "#B83232" : p && p <= somarDias(hoje, 3) ? "#8A5A00" : "#7A7A7A";
 
@@ -123,69 +119,82 @@ export default function ProgramarDia() {
     const nome = nova.trim();
     if (!nome) return;
     const id = `eq_${Date.now()}`;
-    if (await guardarConfig({ equipes: [...config.equipes, { id, nome, membros: [], saidaDe: "escritorio" }] })) { setEquipeId(id); setNova(""); }
+    if (await guardarConfig({ equipes: [...config.equipes, { id, nome, membros: [] }] })) { setEquipeId(id); setNova(""); }
   }
   const fixarEquipe = async () => {
-    if (await guardarConfig({ equipes: config.equipes.map(e => e.id === equipeId ? { ...e, membros, saidaDe: saida } : e) })) addToast("✓ Equipe fixa atualizada.");
+    if (await guardarConfig({ equipes: config.equipes.map(e => e.id === equipeId ? { ...e, membros } : e) })) addToast("✓ Equipe fixa atualizada.");
   };
 
-  async function salvarSaida() {
-    const c = cep.replace(/\D/g, "");
-    const end = c.length === 8 ? await buscarCEP(c) : null;
-    const geo = end && await geocodificar(end.logradouro, "", end.bairro, end.cidade, end.uf);
-    if (!geo) return addToast("Não encontrei esse CEP.", "error");
-    const ponto = { ...geo, cep: formatarCEP(c) };
+  // tira da demanda o que a programação colocou
+  const desfazer = (lote, a) => {
+    if (!demandas.some(d => d.id === a.id)) return;
+    const tirar = a.adicionados || [];
+    lote.update(doc(db, COLECOES[a.tipo], a.id), {
+      programadaPara: "", equipeProgramada: "", tecnicosProgramados: "", obsProgramacao: "",
+      ...(tirar.length ? { [a.tipo === "obra" ? "equipeIds" : "alocadoIds"]: arrayRemove(...tirar) } : {}),
+      ...(tirar.length && a.tipo !== "obra" ? { alocadoNomes: arrayRemove(...tirar.map(nomeDe)) } : {}),
+    });
+  };
+
+  async function excluirEquipe() {
+    const futuras = programacoes.filter(p => p.equipeId === equipeId && p.dataInicio >= hoje);
+    const aviso = futuras.length ? `\n\nAs programações de hoje em diante (${futuras.length}) também serão canceladas.` : "";
+    if (!window.confirm(`Excluir a equipe "${equipe.nome}"?${aviso}\n\nO histórico dos dias anteriores é mantido.`)) return;
     try {
-      if (saida === "escritorio") await setDoc(doc(db, "agendamentos", "_equipes"), { escritorio: ponto }, { merge: true });
-      else await updateDoc(doc(db, "usuarios", saida), { pontoSaida: ponto });
-      setCep(""); addToast("✓ Ponto de saída salvo.");
-    } catch { addToast("Sem permissão: peça a um usuário de gestão ou adm para cadastrar este CEP.", "error"); }
+      const lote = writeBatch(db);
+      futuras.forEach(p => { (p.itens || []).forEach(a => desfazer(lote, a)); lote.delete(doc(db, "agendamentos", p.id)); });
+      lote.set(doc(db, "agendamentos", "_equipes"), { equipes: config.equipes.filter(e => e.id !== equipeId) }, { merge: true });
+      await lote.commit();
+      setEquipeId(""); addToast("✓ Equipe excluída.");
+    } catch (e) { addToast("Erro ao excluir: " + e.message, "error"); }
   }
 
   async function salvar() {
     if (!equipeId) return addToast("Escolha ou crie a equipe.", "error");
-    if (!membros.length) return addToast("Marque quem vai.", "error");
     setSalvando(true);
     try {
       const lote = writeBatch(db);
       const antigos = salva?.itens || [];
       const itens = [];
-      rota.forEach((g, ordem) => g.itens.filter(i => marcados.includes(i.id)).forEach(i => {
+      escolhidos.forEach(g => g.itens.filter(i => marcados.includes(i.id)).forEach(i => {
         const campo = i.tipo === "obra" ? "equipeIds" : "alocadoIds";
         // guarda só quem esta programação acrescentou, para poder desfazer depois
         const antes = antigos.find(a => a.id === i.id)?.adicionados || [];
         const adicionados = [...new Set([...antes, ...membros.filter(m => !(i[campo] || []).includes(m))])].filter(m => membros.includes(m));
-        itens.push({ id: i.id, tipo: i.tipo, agencia: g.nome, ordem: ordem + 1, adicionados });
+        const texto = obsDe(g).trim();
+        itens.push({ id: i.id, tipo: i.tipo, agencia: g.nome, endereco: g.endereco || "", obs: texto, adicionados });
         lote.update(doc(db, COLECOES[i.tipo], i.id), {
-          [campo]: arrayUnion(...membros), programadaPara: data, ordemRota: ordem + 1,
-          ...(i.tipo !== "obra" ? { alocadoNomes: arrayUnion(...membros.map(nomeDe)) } : {}),
+          programadaPara: data, equipeProgramada: equipe.nome, tecnicosProgramados: tecnicos(membros, equipe.nome), obsProgramacao: texto,
+          ...(membros.length ? { [campo]: arrayUnion(...membros) } : {}),
+          ...(membros.length && i.tipo !== "obra" ? { alocadoNomes: arrayUnion(...membros.map(nomeDe)) } : {}),
         });
       }));
-      antigos.filter(a => !marcados.includes(a.id) && demandas.some(d => d.id === a.id)).forEach(a => {
-        const tirar = a.adicionados || [];
-        lote.update(doc(db, COLECOES[a.tipo], a.id), {
-          programadaPara: "", ordemRota: 0,
-          ...(tirar.length ? { [a.tipo === "obra" ? "equipeIds" : "alocadoIds"]: arrayRemove(...tirar) } : {}),
-          ...(tirar.length && a.tipo !== "obra" ? { alocadoNomes: arrayRemove(...tirar.map(nomeDe)) } : {}),
-        });
-      });
-      const titulo = `${equipe.nome}: ${rota.map(g => g.nome).join(", ") || "sem visitas"}`;
+      antigos.filter(a => !marcados.includes(a.id)).forEach(a => desfazer(lote, a));
+      const titulo = `${equipe.nome}: ${escolhidos.map(g => g.nome).join(", ") || "sem visitas"}`;
       lote.set(doc(db, "agendamentos", `prog_${data}_${equipeId}`), {
-        tipo: "programacao", equipeId, equipeNome: equipe.nome, funcionarios: membros, saidaDe: saida, itens,
+        tipo: "programacao", equipeId, equipeNome: equipe.nome, funcionarios: membros, tecnicos: tecnicos(membros, equipe.nome), itens,
         dataInicio: data, dataFim: data, demandaTipo: "livre", demandaId: "", demandaLivre: titulo, demandaNome: titulo,
         titulo, publico: true, privado: false, criadorId: currentUser?.uid || "", criadorNome: userProfile?.nome || "", autor: userProfile?.nome || "",
       });
       await lote.commit();
-      addToast("✓ Programação salva. A equipe já vê os serviços no celular.");
+      addToast(membros.length ? "✓ Programação salva. A equipe já vê os serviços no celular." : "✓ Programação salva. Sem usuário marcado, não aparece no celular.");
     } catch (e) { addToast("Erro ao salvar: " + e.message, "error"); }
     setSalvando(false);
   }
 
   if (!permitido) return <div className="empty-state"><p>Acesso restrito ao escritório.</p></div>;
 
-  const texto = () => [`Programação ${br(data)} - ${equipe?.nome || ""}`,
-    ...rota.map((g, k) => `${k + 1}. ${g.nome} - ${g.endereco}\n   ${g.itens.filter(i => marcados.includes(i.id)).map(i => i.resumo).join("; ")}`),
-    linkMaps(rota, pontoSaida)].join("\n");
+  const doDia = programacoes.filter(p => p.dataInicio === data).sort((a, b) => (a.equipeNome || "").localeCompare(b.equipeNome || ""));
+  const linhas = [];
+  doDia.forEach(p => (p.itens || []).forEach(i => {
+    const l = linhas.find(x => x.equipeId === p.equipeId && x.agencia === i.agencia);
+    if (!l) linhas.push({ equipeId: p.equipeId, dia: data.split("-").reverse().join("/"), agencia: i.agencia, endereco: i.endereco || "", tecnico: p.tecnicos || p.equipeNome, obs: i.obs || "" });
+  }));
+  const textoWhats = () => [`Programação ${br(data)}`, ...linhas.map(l => `\n*${l.agencia}*\nTécnico: ${l.tecnico}\n${l.endereco}${l.obs ? `\nObs.: ${l.obs}` : ""}`)].join("\n");
+  const excel = () => exportarExcel(linhas, `programacao_${data}`, [
+    { key: "dia", header: "Dia" }, { key: "agencia", header: "Agência" }, { key: "endereco", header: "Endereço" },
+    { key: "tecnico", header: "Técnico" }, { key: "obs", header: "Observação" },
+  ]);
   const semana = inicioSemana(hoje);
   const ind = (lista, de, ate) => indicador(lista, demandas, de, ate, hojeBrasilia);
   const linhasIndicador = [{ id: "", nome: "Todas as equipes" }, ...config.equipes].map(e => {
@@ -193,7 +202,6 @@ export default function ProgramarDia() {
     return { nome: e.nome, atual: ind(l, semana, hoje), antes: ind(l, somarDias(semana, -7), somarDias(semana, -1)) };
   });
 
-  const num = v => v.toFixed(1).replace(".", ",");
   return (
     <div className="prog">
       <div className="toast-container">{toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
@@ -217,13 +225,9 @@ export default function ProgramarDia() {
             ))}
           </div>
           <div className="prog-equipe">
-            <span style={{ fontSize: 12 }}>Saída:</span>
-            <select value={saida} onChange={e => setSaida(e.target.value)} aria-label="Saída">
-              <option value="escritorio">Escritório</option>{membros.map(m => <option key={m} value={m}>Casa de {nomeDe(m)}</option>)}
-            </select>
-            <input value={cep} onChange={e => setCep(formatarCEP(e.target.value))} placeholder={pontoSaida ? `CEP ${pontoSaida.cep} (trocar)` : "Cadastrar CEP de saída"} />
-            {cep && <button className="btn btn-sm" onClick={salvarSaida}>Salvar CEP</button>}
+            <span style={{ fontSize: 12, color: "#7A7A7A" }}>{membros.length ? `${membros.length} pessoa(s) marcada(s)` : "Nenhum usuário marcado: o nome da equipe vai como técnico"}</span>
             <button className="btn btn-sm" style={{ marginLeft: "auto" }} onClick={fixarEquipe}>Gravar como equipe fixa</button>
+            <button className="btn btn-sm" style={{ color: "#B83232" }} onClick={excluirEquipe}>Excluir equipe</button>
           </div>
         </>}
       </div>
@@ -238,13 +242,12 @@ export default function ProgramarDia() {
           <div className="prog-lista">
             {sugestoes.slice(0, 80).map(g => {
               const marcadas = g.itens.filter(i => marcados.includes(i.id)).length;
-              const dist = distancia(g);
               return (
                 <div key={g.chave} className={`prog-item${marcadas ? " sim" : ""}`}>
                   <label className="prog-linha">
                     <input type="checkbox" checked={marcadas > 0} onChange={() => alternar(g)} />
                     <span className="prog-nome">{g.nome}
-                      <small><span style={{ color: corPrazo(g.prazo), fontWeight: g.prazo && g.prazo < hoje ? 700 : 400 }}>{prazoTexto(g.prazo)}</span> · {g.regiao}{!marcadas && dist !== null ? ` · ${num(dist)} km da rota` : ""}</small>
+                      <small><span style={{ color: corPrazo(g.prazo), fontWeight: g.prazo && g.prazo < hoje ? 700 : 400 }}>{prazoTexto(g.prazo)}</span> · {g.regiao}</small>
                     </span>
                     <span className="prog-qtd">{g.itens.length} {g.itens.length === 1 ? "demanda" : "demandas"}</span>
                   </label>
@@ -263,22 +266,35 @@ export default function ProgramarDia() {
         </div>
 
         <div className="prog-caixa">
-          <div className="prog-titulo">Rota do dia<span>{rota.length} agência(s) · {num(total)} km em linha reta{temLocal(pontoSaida) ? "" : " · sem ponto de saída"}</span></div>
-          {rota.map((g, k) => (
+          <div className="prog-titulo">Programação da equipe<span>{escolhidos.length} agência(s)</span></div>
+          {escolhidos.map(g => (
             <div key={g.chave} className="prog-parada">
-              <span className="prog-num">{k + 1}</span>
-              <div>{g.nome}
-                <div style={{ fontSize: 11, color: g.trecho === null ? "#B83232" : "#7A7A7A" }}>
-                  {g.trecho === null ? "sem localização no mapa" : g.trecho ? `${num(g.trecho)} km` : ""} {g.endereco}</div>
-              </div>
+              <div style={{ fontWeight: 600 }}>{g.nome}</div>
+              <div style={{ fontSize: 11, color: "#7A7A7A" }}>{g.endereco || "sem endereço cadastrado"}</div>
+              <textarea rows={2} value={obsDe(g)} onChange={e => escreverObs(g, e.target.value)} placeholder="Observação do fiscal (opcional)" />
             </div>
           ))}
-          {!rota.length && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Marque as agências na lista para montar a rota.</div>}
+          {!escolhidos.length && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Escolha a equipe e marque as agências na lista.</div>}
           <div className="prog-acoes">
-            <button className="btn btn-sm" disabled={!rota.length} onClick={() => window.open(linkMaps(rota, pontoSaida), "_blank")}>Abrir no Maps</button>
-            <button className="btn btn-sm" disabled={!rota.length} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(texto())}`, "_blank")}>Enviar no WhatsApp</button>
-            <button className="btn btn-primary" disabled={salvando || (!rota.length && !salva)} onClick={salvar}>{salvando ? "Salvando…" : "Salvar programação"}</button>
+            <button className="btn btn-primary" disabled={salvando || (!escolhidos.length && !salva)} onClick={salvar}>{salvando ? "Salvando…" : "Salvar programação"}</button>
           </div>
+        </div>
+      </div>
+
+      <div className="prog-caixa" style={{ marginTop: 12 }}>
+        <div className="prog-titulo">Relatório do dia {br(data)}<span>todas as equipes já salvas</span></div>
+        {linhas.length ? (
+          <div style={{ overflowX: "auto" }}>
+            <table className="prog-tabela">
+              <thead><tr><th>Dia</th><th>Agência</th><th>Endereço</th><th>Técnico</th><th>Observação</th></tr></thead>
+              <tbody>{linhas.map((l, k) => <tr key={k}><td>{l.dia}</td><td>{l.agencia}</td><td>{l.endereco}</td><td>{l.tecnico}</td><td>{l.obs}</td></tr>)}</tbody>
+            </table>
+          </div>
+        ) : <div style={{ fontSize: 12, color: "#7A7A7A" }}>Nenhuma programação salva para este dia.</div>}
+        <div className="prog-acoes">
+          <button className="btn btn-sm" disabled={!linhas.length} onClick={() => abrirRelatorio(data, linhas) || addToast("Libere pop-ups para gerar o relatório.", "error")}>Imprimir / PDF</button>
+          <button className="btn btn-sm" disabled={!linhas.length} onClick={excel}>Excel</button>
+          <button className="btn btn-sm" disabled={!linhas.length} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(textoWhats())}`, "_blank")}>Enviar no WhatsApp</button>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, upda
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import AvisoProgramacao from "../components/AvisoProgramacao";
 import Modal from "../components/Modal";
 import DevolucaoMaterial from "../components/DevolucaoMaterial";
 import AvisoRobo from "../components/AvisoRobo";
@@ -444,6 +445,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
           <button className="btn btn-primary" onClick={save} disabled={saving}>{saving?"Salvando...":"💾 Salvar"}</button>
         </>
       )}>
+      <AvisoProgramacao d={manut} />
 
       {isCampo && noMenu && (
         <MenuPassos local={form.titulo} endereco={enderecoCompleto()} onIr={abrirNavegacao}

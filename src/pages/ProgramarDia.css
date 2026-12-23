@@ -23,8 +23,10 @@
 .prog-nome small { display: block; font-weight: 400; font-size: 11px; color: #7A7A7A; }
 .prog-qtd { flex: none; font-size: 11px; background: #F1EFE8; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
 .prog .prog-demanda { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; padding: 5px 0 0 27px; cursor: pointer; }
-.prog-parada { display: flex; gap: 10px; border-top: 1px solid var(--border); padding: 8px 0; font-size: 13px; }
-.prog-num { flex: none; width: 22px; height: 22px; border-radius: 11px; background: #F5C800; color: #1A1A1A; text-align: center; line-height: 22px; font-size: 12px; font-weight: 700; }
+.prog-parada { border-top: 1px solid var(--border); padding: 8px 0; font-size: 13px; }
+.prog textarea { width: 100%; min-height: 0; margin-top: 6px; padding: 6px 10px; font-size: 13px; }
+.prog-tabela { width: 100%; border-collapse: collapse; font-size: 12px; }
+.prog-tabela th, .prog-tabela td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
 .prog-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .prog-acoes .btn-primary { margin-left: auto; }
 .prog-ind { display: grid; grid-template-columns: minmax(0, 1fr) 90px 60px minmax(0, 180px); gap: 10px; border-top: 1px solid var(--border); padding: 7px 0; font-size: 13px; }

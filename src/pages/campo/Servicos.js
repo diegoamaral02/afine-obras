@@ -32,7 +32,7 @@ export default function Servicos() {
   }, [servicos, hoje]);
 
   function selo(s) {
-    if (s.doc.programadaPara === hoje) return { classe: "azul", icone: "data", texto: `HOJE ${s.doc.ordemRota || ""}º` };
+    if (s.doc.programadaPara === hoje) return { classe: "azul", icone: "data", texto: "HOJE" };
     if (s.prazo && s.prazo < hoje) return { classe: "vermelho", icone: "alerta", texto: "ATRASADO" };
     if (s.urgente) return { classe: "vermelho", icone: "alerta", texto: "URGENTE" };
     if (s.prazo === hoje) return { classe: "azul", icone: "data", texto: "HOJE" };

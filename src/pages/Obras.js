@@ -8,6 +8,7 @@ import { db, storage } from "../firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { statusBadge, fmtDate } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import AvisoProgramacao from "../components/AvisoProgramacao";
 import { isCampo, isGestorOuAdm, isExterno } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
@@ -524,6 +525,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     <>{confirmModal}
     <Modal title={obra?.id?"Editar obra":"Nova obra"} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" onClick={()=>save()} disabled={saving}>{saving?"Salvando...":"Salvar"}</button></>}>
+      <AvisoProgramacao d={obra} />
 
       <div style={{display:"flex",gap:4,marginBottom:16,flexWrap:"wrap",alignItems:"center"}}>
         {ABAS.map((a,i)=>(
