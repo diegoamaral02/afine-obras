@@ -840,7 +840,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO FOTOS — FOTOS & CHECKLIST ─────────────────── */}
       {!noMenu && passo===P_FOTOS && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/manutencoes" planta/>
+          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/manutencoes" planta
+            relatorio={isCampo?null:{ colecao:"manutencoes", id:manut?.id, agencia:form.agencia, ot:form.numeroOT, data:form.dataConclusao, responsavel:form.responsavelNome }}/>
 
           {/* Badge de template carregado */}
           {templateInfo && (

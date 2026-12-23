@@ -525,7 +525,8 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
       {/* PASSO 4 — FOTOS */}
       {!noMenu && passoReal === 4 && (
-        <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/emergenciais" planta />
+        <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/emergenciais" planta
+          relatorio={souCampoModal ? null : { colecao: "emergenciais", id: item?.id, agencia: (form.agencias || []).map(a => a.agenciaNome).filter(Boolean).join(", "), ot: form.processo, data: form.conclusaoReal, responsavel: form.responsavelNome || userProfile?.nome }} />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}

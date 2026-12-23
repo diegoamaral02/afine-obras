@@ -5,6 +5,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebas
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
 import CroquiFoto from "./CroquiFoto";
+import RelatorioFotografico from "./RelatorioFotografico";
 import PlantaAmbientes, { ORDEM_AMBIENTES, ambientesOk, textoPendencias, resumoAmbientes } from "./PlantaAmbientes";
 
 const DEFAULT_MIN = 15;
@@ -201,7 +202,8 @@ function Lightbox({ fotos, startIdx, onClose }) {
   );
 }
 
-export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande, planta }) {
+export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande, planta, relatorio }) {
+  const [verRelatorio, setVerRelatorio] = useState(false);
   const MIN = minFotos !== undefined ? minFotos : DEFAULT_MIN;
   const cameraRef  = useRef();
   const galeriaRef = useRef();
@@ -428,6 +430,8 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           </strong>
           {count > 0 && <button type="button" className="btn btn-sm" onClick={baixarTodasEmZip} disabled={baixandoLote}>{baixandoLote ? "Gerando..." : "Baixar todas"}</button>}
         </div>
+        {relatorio && count > 0 && <button type="button" className="btn btn-primary" style={{ marginBottom: 8 }} onClick={() => setVerRelatorio(true)}>Gerar relatório</button>}
+        {verRelatorio && <RelatorioFotografico fotos={fotos} dados={relatorio} carregar={carregarParaDesenho} onFechar={() => setVerRelatorio(false)} />}
         {!ambientesOk(fotos) && <div className="alert alert-warning" style={{ fontSize:12, marginBottom:8 }}>{textoPendencias(fotos)}</div>}
         {onChange && <>
           <PlantaAmbientes fotos={fotos} ambiente={ambiente} onAmbiente={setAmbiente} />
