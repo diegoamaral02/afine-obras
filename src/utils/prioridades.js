@@ -1,14 +1,15 @@
-// Funil de prioridades da manutenção. Cada demanda em aberto conta em uma etapa só.
+// Prioridades da manutenção, na ordem em que devem ser resolvidas.
 export const ETAPAS = [
   { id: "fiscal",    rotulo: "1. Sem fiscal alocado" },
   { id: "vistoria",  rotulo: "2. Aguardando vistoria" },
   { id: "orcamento", rotulo: "3. Aguardando orçamento" },
 ];
 
-export function etapaPrioridade(m, orcado) {
-  if (!m.responsavelId && !m.responsavelNome) return "fiscal";
-  if (orcado) return ""; // já orçada: a vistoria ficou para trás
-  return m.dataVistoria ? "orcamento" : "vistoria";
+// As pendências são independentes: a mesma demanda pode contar em mais de uma linha
+export function pendente(m, etapa, orcado) {
+  if (etapa === "fiscal") return !m.responsavelId && !m.responsavelNome;
+  if (orcado) return false; // já orçada: a vistoria ficou para trás
+  return etapa === "orcamento" || !m.dataVistoria;
 }
 
 // Na vistoria vale o que vencer primeiro: 1º atendimento ou conclusão
@@ -30,7 +31,7 @@ export function textoPrazo(prazo, hoje) {
 
 // tipo: "v" vencidas, "a" vencem em até 7 dias, "t" todas da etapa
 export function noFunil(m, etapa, tipo, hoje, orcado) {
-  if (etapaPrioridade(m, orcado) !== etapa) return false;
+  if (!pendente(m, etapa, orcado)) return false;
   if (tipo === "t") return true;
   const prazo = prazoPrioridade(m, etapa);
   if (!prazo) return false;
