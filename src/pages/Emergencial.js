@@ -14,6 +14,7 @@ import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import { useToast } from "../hooks/useToast";
 import PhotoUploader from "../components/PhotoUploader";
+import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
 import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import OSDigital from "../components/OSDigital";
@@ -222,7 +223,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
   // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)
   const passoReal = souCampoModal ? passo + 2 : passo;
 
-  const fotosOk = fotos.length >= 10;
+  const fotosOk = fotos.length >= 10 && !ambientesIncompletos(fotos).length;
   const chavesOk = (form.termoFotos||[]).length > 0 || form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
   const assinaturaOk = !!osDigital || (form.assinaturaFotos||[]).length > 0;
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };

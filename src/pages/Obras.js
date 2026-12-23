@@ -21,6 +21,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import Modal from "../components/Modal";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
+import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
 import OSDigital from "../components/OSDigital";
 import TermoRecebimento from "../components/TermoRecebimento";
 import TermoChaves from "../components/TermoChaves";
@@ -401,7 +402,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     else window.open(`https://www.google.com/maps/search/?api=1&query=${end}`,"_blank");
   }
 
-  const fotosOk       = fotos.length>=MIN_FOTOS_OBRA;
+  const fotosOk       = fotos.length>=MIN_FOTOS_OBRA && !ambientesIncompletos(fotos).length;
   const matOk         = isCampoUser || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const osOk          = !!osDigital;
   const endOk         = form.logradouro&&form.numero&&form.cep;
@@ -414,7 +415,8 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     const entregaCampo = isCampoUser && statusFinal==="AGUARDANDO VALIDAÇÃO";
     if ((statusFinal==="CONCLUÍDA"||entregaCampo)&&!podeConcluir) {
       const msgs=[];
-      if(!fotosOk)     msgs.push(`• ${MIN_FOTOS_OBRA} fotos (você tem ${fotos.length})`);
+      if(fotos.length<MIN_FOTOS_OBRA) msgs.push(`• ${MIN_FOTOS_OBRA} fotos (você tem ${fotos.length})`);
+      if(textoIncompletos(fotos)) msgs.push(`• 5 fotos por ambiente: ${textoIncompletos(fotos)}`);
       if(!matOk)       msgs.push("• Materiais utilizados (ou justificar ausência)");
       if(!osOk)        msgs.push("• OS digital assinada");
       if(!endOk)       msgs.push("• Endereço completo");

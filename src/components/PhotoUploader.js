@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
-import PlantaAmbientes, { ORDEM_AMBIENTES } from "./PlantaAmbientes";
+import PlantaAmbientes, { ORDEM_AMBIENTES, MIN_POR_AMBIENTE, textoIncompletos } from "./PlantaAmbientes";
 
 const DEFAULT_MIN = 15;
 
@@ -391,11 +391,12 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
     return (
       <div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:4, flexWrap:"wrap" }}>
-          <strong style={{ fontSize:13, color: ok ? "var(--verde)" : "var(--vermelho)" }}>
+          <strong style={{ fontSize:13, color: ok && !textoIncompletos(fotos) ? "var(--verde)" : "var(--vermelho)" }}>
             {count} de {MIN} fotos {ok ? "✓" : `(faltam ${faltam})`}
           </strong>
           {count > 0 && <button type="button" className="btn btn-sm" onClick={baixarTodasEmZip} disabled={baixandoLote}>{baixandoLote ? "Gerando..." : "Baixar todas"}</button>}
         </div>
+        {textoIncompletos(fotos) && <div className="alert alert-warning" style={{ fontSize:12, marginBottom:8 }}>Complete {MIN_POR_AMBIENTE} fotos em: {textoIncompletos(fotos)}</div>}
         {onChange && <>
           <PlantaAmbientes fotos={fotos} ambiente={ambiente} onAmbiente={setAmbiente} />
           <div className="planta-acao">

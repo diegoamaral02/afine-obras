@@ -14,6 +14,7 @@ import FotoDocumento from "../components/FotoDocumento";
 import IconeCampo from "../components/IconeCampo";
 import DemandasProximas from "../components/DemandasProximas";
 import PhotoUploader from "../components/PhotoUploader";
+import { ambientesIncompletos, textoIncompletos } from "../components/PlantaAmbientes";
 import OSDigital from "../components/OSDigital";
 import AssinaturaDigital from "../components/AssinaturaDigital";
 import CustosDemanda from "../components/CustosDemanda";
@@ -275,7 +276,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const isItau = form.cliente?.toLowerCase().includes("itaú")||form.cliente?.toLowerCase().includes("itau")
     || form.clienteNome?.toLowerCase().includes("itaú")||form.clienteNome?.toLowerCase().includes("itau");
   const otOk   = !isItau||form.semOT||form.numeroOT.trim();
-  const fotosOk = fotos.length>=MIN_FOTOS;
+  const fotosOk = fotos.length>=MIN_FOTOS && !ambientesIncompletos(fotos).length;
   const osOk    = !!osDigital || form.assinaturaFotos.length>0;
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = isCampo || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
@@ -303,7 +304,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     if(!(isCampo&&manut?.id)&&(!form.titulo||!form.cliente)){alert("Título e cliente são obrigatórios.");return;}
     if(statusFinal==="CONCLUÍDA"&&!podeConcluir){
       const msgs=[];
-      if(!fotosOk) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
+      if(fotos.length<MIN_FOTOS) msgs.push(`• ${MIN_FOTOS} fotos (você tem ${fotos.length})`);
+      if(textoIncompletos(fotos)) msgs.push(`• 5 fotos por ambiente: ${textoIncompletos(fotos)}`);
       if(!osOk)    msgs.push("• OS digital assinada");
       if(!otOk)    msgs.push("• Número da OT ou S/OT");
       if(!matOk)   msgs.push("• Materiais utilizados (ou justificar ausência)");
@@ -962,7 +964,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
             <div className="alert alert-warning" style={{fontSize:12}}>
               <strong>Para concluir falta:</strong>
               <ul style={{margin:"6px 0 0 16px",lineHeight:2}}>
-                {!fotosOk&&<li>{MIN_FOTOS} fotos (você tem {fotos.length})</li>}
+                {fotos.length<MIN_FOTOS&&<li>{MIN_FOTOS} fotos (você tem {fotos.length})</li>}
+                {textoIncompletos(fotos)&&<li>5 fotos por ambiente: {textoIncompletos(fotos)}</li>}
                 {!matOk&&<li>Materiais utilizados</li>}
                 {!osOk&&<li>OS digital assinada</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}

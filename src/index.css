@@ -909,3 +909,5 @@ textarea { resize: vertical; min-height: 80px; }
 .planta-momento { display: flex; gap: 6px; margin: 6px 0; }
 .planta-momento button { flex: 1; font: inherit; font-weight: 600; border: 1px solid #C9C7BF; border-radius: 8px; background: var(--afine-white); cursor: pointer; }
 .planta-momento button[aria-pressed="true"] { background: #1A1A1A; border-color: #1A1A1A; color: #F5C800; }
+.planta-amb.falta { background: #FDF3D1; border-color: #9A6B00; color: #7B4F00; font-weight: 600; }
+.planta-amb.falta.sel { border-color: #185FA5; }
