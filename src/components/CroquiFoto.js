@@ -43,7 +43,7 @@ export default function CroquiFoto({ carregar, onSalvar, onFechar }) {
       i.onload = () => vivo && setImg(i);
       i.onerror = () => vivo && setErro("Não foi possível abrir a foto.");
       i.src = url;
-    }).catch(() => vivo && setErro("Não foi possível abrir a foto. Verifique a internet."));
+    }).catch(e => vivo && setErro("Não foi possível abrir a foto. Detalhe: " + (e?.code || e?.message || e)));
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
   }, []); // eslint-disable-line
 

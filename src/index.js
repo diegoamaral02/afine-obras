@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
+import ErroTela from "./components/ErroTela";
 import { AuthProvider } from "./contexts/AuthContext";
 
 // Previne o PTR do browser nativo em Android/iOS via overscroll-behavior no CSS.
@@ -10,9 +11,11 @@ import { AuthProvider } from "./contexts/AuthContext";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <ErroTela>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ErroTela>
   </React.StrictMode>
 );
 

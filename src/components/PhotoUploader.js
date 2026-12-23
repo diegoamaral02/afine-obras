@@ -280,6 +280,17 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
     return res.blob();
   }
 
+  // Para desenhar: usa o mesmo link que já mostra a foto (sem reaproveitar o cache da miniatura)
+  async function carregarParaDesenho(src) {
+    try {
+      const res = await fetch(src, { cache: "no-store" });
+      if (!res.ok) throw new Error("código " + res.status);
+      return await res.blob();
+    } catch {
+      return srcParaBlob(src);
+    }
+  }
+
   async function baixarTodasEmZip() {
     if (!fotos.length) return;
     setBaixandoLote(true);
@@ -442,7 +453,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
           </div>
         ))}
         {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
-        {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
+        {croquiIdx !== null && <CroquiFoto carregar={() => carregarParaDesenho(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
       </div>
     );
   }
@@ -462,7 +473,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
         <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
         {lightbox !== null && <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />}
-        {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
+        {croquiIdx !== null && <CroquiFoto carregar={() => carregarParaDesenho(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
       </div>
     );
   }
@@ -545,7 +556,7 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
       {lightbox !== null && (
         <Lightbox fotos={fotos} startIdx={lightbox} onClose={() => setLightbox(null)} />
       )}
-      {croquiIdx !== null && <CroquiFoto carregar={() => srcParaBlob(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
+      {croquiIdx !== null && <CroquiFoto carregar={() => carregarParaDesenho(fotos[croquiIdx].url || fotos[croquiIdx].base64)} onSalvar={salvarCroqui} onFechar={() => setCroquiIdx(null)} />}
     </div>
   );
 }
