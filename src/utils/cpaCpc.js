@@ -2,7 +2,7 @@
 export const META = 90;
 export const REGIOES = ["Zona Leste", "Zona Sul", "Zona Norte", "Zona Oeste", "Centro", "Fora da capital", "Sem região"];
 
-const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const semAcento = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 // Zona da capital paulista pela faixa do CEP
 export function regiaoDe(cep, cidade) {
