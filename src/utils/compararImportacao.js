@@ -21,7 +21,7 @@ export function valorNumero(v) {
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   else t = t.replace(/,/g, "");
   const n = Number(t);
-  return n > 0 ? n : "";
+  return n > 0 ? Math.round(n * 100) / 100 : "";
 }
 
 // Valor do serviço conforme a aprovação: aguardando acompanha o orçamento,

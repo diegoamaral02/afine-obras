@@ -18,7 +18,8 @@ export function tabelaDaPlanilha(folha, compartilhados = "") {
         : v === undefined ? ""
         : tipo === "s" ? lista[Number(v)] || ""
         : tipo === "str" ? desescapar(v)
-        : String(Number(v)); // "1.0" vira "1"
+        // "1.0" vira "1"; com casas decimais sai com vírgula, para 991.839 não virar novecentos mil
+        : String(Number(v)).replace(".", ",");
       if (coluna && valor.trim()) celulas[coluna] = valor.trim();
     }
     return celulas;
