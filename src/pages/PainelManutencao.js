@@ -8,7 +8,8 @@ import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
 
-const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
+const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const maiorValor = lista => lista.filter(m => Number(m.valorServico) > 0).sort((a, b) => Number(b.valorServico) - Number(a.valorServico));
 
 const prio = m => String(m.prioridade || "").toLowerCase();
 
@@ -331,6 +332,13 @@ export default function PainelManutencao() {
   }, [manuts, hoje]);
 
   // ── Drill-downs ─────────────────────────────────────────────────────────────
+  const colValor = [
+    { key: "numeroOT",     label: "OT",      render: r => r.numeroOT || "–" },
+    { key: "agencia",      label: "Agência", render: r => r.agencia || r.agenciaNome || r.cliente || "–" },
+    { key: "titulo",       label: "Título",  render: r => r.titulo || r.nome || "–" },
+    { key: "status",       label: "Status",  render: r => rotuloStatus(r.status) },
+    { key: "valorServico", label: "Valor", right: true, render: r => fmt(r.valorServico), cor: () => "var(--verde)" },
+  ];
   const colBase = [
     { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
     { key: "cliente",        label: "Cliente" },
@@ -422,9 +430,9 @@ export default function PainelManutencao() {
         <KPICard label="Atrasadas"       valor={stats.atrasadas.length}     icon="⚠️" cor={stats.atrasadas.length > 0 ? "var(--vermelho)" : "var(--verde)"} sub="prazo vencido" onClick={stats.atrasadas.length > 0 ? drillAtrasadas : undefined} />
         <KPICard label="A vencer (3 dias)" valor={stats.aVencer.length}    icon="⏰" cor={stats.aVencer.length > 0 ? "#E65100" : "var(--verde)"} sub="próximo vencimento" />
         <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
-        <KPICard label="Valor faturado"  valor={fmt(stats.valorServicos)}   icon="💰" cor="var(--verde)"       sub="serviços concluídos" />
+        <KPICard label="Valor faturado"  valor={fmt(stats.valorServicos)}   icon="💰" cor="var(--verde)"       sub="serviços concluídos" onClick={() => setDrill({ titulo:"💰 Valor faturado, do maior para o menor", colunas: colValor, linhas: maiorValor(stats.concluidas) })} />
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
-        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="sem canceladas" onClick={() => setDrill({ titulo:"📊 Manutenções com valor", colunas: colBase, linhas: manuts.filter(m => m.status !== "CANCELADA" && Number(m.valorServico) > 0) })} />
+        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="sem canceladas" onClick={() => setDrill({ titulo:"📊 Valor total, do maior para o menor", colunas: colValor, linhas: maiorValor(manuts.filter(m => m.status !== "CANCELADA")) })} />
       </div>
 
       <DesempenhoCpaCpc manuts={manuts} hoje={hoje} onAbrir={abrirManut} />
