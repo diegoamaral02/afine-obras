@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo, useRef, useCallback } from "react"
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
-import { useFinanceiroKPIs } from "../hooks/useFinanceiroKPIs";
+import { useFinanceiroKPIs, saldoAberto } from "../hooks/useFinanceiroKPIs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
@@ -237,6 +237,9 @@ function ComparativoObras({ obras, lancs }) {
 const DEFAULT_ORDER = ["obras", "fluxo", "compras", "saude"];
 const STORAGE_KEY   = "painel-widget-order";
 
+// AGUARDANDO VALIDAÇÃO ainda está aberto para o escritório
+const emergAberto = e => ["ABERTA", "ABERTO", "EM ANDAMENTO", "AGUARDANDO VALIDAÇÃO"].includes(e.status);
+
 export default function PainelGerencial() {
   const [obras,   setObras]   = useState([]);
   const [lancs,   setLancs]   = useState([]);
@@ -253,19 +256,19 @@ export default function PainelGerencial() {
   const dragIdx = useRef(null);
 
   useEffect(() => {
-    const u1 = onSnapshot(query(collection(db, "obras"), limit(100)), snap => {
+    const u1 = onSnapshot(collection(db, "obras"), snap => {
       setObras(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       setLoading(false);
     });
-    const u2 = onSnapshot(query(collection(db, "financeiro"), limit(500)), snap =>
+    const u2 = onSnapshot(collection(db, "financeiro"), snap =>
       setLancs(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u3 = onSnapshot(query(collection(db, "manutencoes"), limit(500)), snap =>
+    const u3 = onSnapshot(collection(db, "manutencoes"), snap =>
       setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u4 = onSnapshot(query(collection(db, "compras"), limit(200)), snap =>
+    const u4 = onSnapshot(collection(db, "compras"), snap =>
       setCompras(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u5 = onSnapshot(query(collection(db, "oportunidades"), limit(200)), snap =>
+    const u5 = onSnapshot(collection(db, "oportunidades"), snap =>
       setOps(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u6 = onSnapshot(query(collection(db, "emergenciais"), limit(200)), snap =>
+    const u6 = onSnapshot(collection(db, "emergenciais"), snap =>
       setEmerg(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     return () => { u1(); u2(); u3(); u4(); u5(); u6(); };
   }, []);
@@ -281,7 +284,8 @@ export default function PainelGerencial() {
       ativas,
       concluidas:  obras.filter(o => o.status === "CONCLUÍDA"),
       paralisadas: obras.filter(o => ["PARALISADA","CANCELADA"].includes(o.status)),
-      atrasadas:   ativas.filter(o => o.termino && o.termino <= em3ISO && (o.progresso || 0) < 100),
+      atrasadas:   ativas.filter(o => o.termino && o.termino < hoje && (o.progresso || 0) < 100),
+      aVencer:     ativas.filter(o => o.termino && o.termino >= hoje && o.termino <= em3ISO && (o.progresso || 0) < 100),
       progMedio:   ativas.length > 0
         ? Math.round(ativas.reduce((s, o) => s + (o.progresso || 0), 0) / ativas.length)
         : 0,
@@ -295,7 +299,8 @@ export default function PainelGerencial() {
     return {
       abertas,
       concluidas: manuts.filter(m => m.status === "CONCLUÍDA"),
-      atrasadas:  abertas.filter(m => m.dataPrevista && m.dataPrevista <= em3ISO),
+      atrasadas:  abertas.filter(m => m.dataPrevista && m.dataPrevista < hoje),
+      aVencer:    abertas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO),
     };
   }, [manuts, hoje]);
 
@@ -306,11 +311,15 @@ export default function PainelGerencial() {
       .map(e => ({ label: e.slice(0, 5), valor: compras.filter(c => c.status === e).length })),
   }), [compras]);
 
-  const emergStats = useMemo(() => ({
-    abertas:    emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status)).length,
-    concluidas: emerg.filter(e => e.status === "CONCLUÍDA").length,
-    atrasadas:  emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status) && e.prazo && e.prazo < hoje).length,
-  }), [emerg, hoje]);
+  const emergStats = useMemo(() => {
+    const abertos = emerg.filter(emergAberto);
+    return {
+      abertos,
+      abertas:    abertos.length,
+      concluidas: emerg.filter(e => e.status === "CONCLUÍDA").length,
+      atrasadas:  abertos.filter(e => e.previsaoConclusao && String(e.previsaoConclusao).slice(0, 10) < hoje).length,
+    };
+  }, [emerg, hoje]);
 
   const comercialStats = useMemo(() => ({
     pipeline: ops.filter(o => o.coluna !== "PERDIDO").reduce((s, o) => s + (o.valor || 0), 0),
@@ -346,7 +355,7 @@ export default function PainelGerencial() {
         { key: "status", label: "Status", render: r => r.status },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--verde)" },
       ],
-      linhas,
+      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
     });
   }, [lancs]);
 
@@ -363,7 +372,7 @@ export default function PainelGerencial() {
         { key: "status", label: "Status", render: r => r.status },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--vermelho)" },
       ],
-      linhas,
+      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
     });
   }, [lancs]);
 
@@ -379,7 +388,7 @@ export default function PainelGerencial() {
         { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento), cor: () => "var(--vermelho)" },
         { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor) },
       ],
-      linhas,
+      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
     });
   }, [lancs, hoje]);
 
@@ -445,7 +454,7 @@ export default function PainelGerencial() {
         { key: "entrada",  label: "Entrada", render: r => fmtDate(r.entrada) },
         { key: "previsaoConclusao", label: "Prev. Conclusão", render: r => fmtDate(r.previsaoConclusao) },
       ],
-      linhas: emerg.filter(e => ["ABERTO","EM ANDAMENTO"].includes(e.status)),
+      linhas: emerg.filter(emergAberto),
     });
   }, [emerg]);
 
@@ -583,9 +592,9 @@ export default function PainelGerencial() {
         <KPICard label="A pagar"             valor={fmt(kpis.totalPag)}              icon="📤" cor="var(--vermelho)"                                         sub="em aberto"                                                onClick={drillDespesas} />
         <KPICard label="Saldo projetado"     valor={fmt(kpis.saldo)}                 icon="🏦" cor={kpis.saldo >= 0 ? "var(--verde)" : "var(--vermelho)"}                                                                                   />
         <KPICard label="Vencidos"            valor={`${kpis.vencidosCount} lanç`}    icon="⚠️" cor={kpis.vencidosCount > 0 ? "var(--vermelho)" : "var(--verde)"} sub={kpis.vencidosCount > 0 ? "atenção" : "ok"}           onClick={drillVencidos} />
-        <KPICard label="Obras ativas"        valor={obrasStats.ativas.length}        icon="🏗️" cor={obrasStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${obrasStats.atrasadas.length} atrasada(s)`}    onClick={drillObras} />
+        <KPICard label="Obras ativas"        valor={obrasStats.ativas.length}        icon="🏗️" cor={obrasStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${obrasStats.atrasadas.length} atrasada(s) · ${obrasStats.aVencer.length} vence(m) em 3 dias`}    onClick={drillObras} />
         <KPICard label="Obras concluídas"    valor={obrasStats.concluidas.length}    icon="✅" cor="var(--verde)"                                             sub={`${obrasStats.paralisadas.length} paralisada/cancelada`}  onClick={drillObrasConc} />
-        <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s)`}  onClick={drillManuts} />
+        <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s) · ${manutsStats.aVencer.length} vence(m) em 3 dias`}  onClick={drillManuts} />
         <KPICard label="Manutenções concl."  valor={manutsStats.concluidas.length}   icon="🔩" cor="var(--verde)"                                             sub="concluídas"                                               onClick={drillManutsConc} />
         <KPICard label="Prog. médio obras"   valor={`${obrasStats.progMedio}%`}      icon="📊" cor="var(--afine-yellow-dk)"                                                                                                             />
         <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas} atrasado(s)`} onClick={drillEmerg} />
