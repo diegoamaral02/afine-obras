@@ -7,11 +7,7 @@ import { collection, onSnapshot, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
-import Faturamento from "../components/Faturamento";
-import { aprovada } from "../utils/faturamento";
 
-const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const maiorValor = lista => lista.filter(m => Number(m.valorServico) > 0).sort((a, b) => Number(b.valorServico) - Number(a.valorServico));
 
 const prio = m => String(m.prioridade || "").toLowerCase();
 
@@ -220,7 +216,7 @@ function ComparativoManuts({ manuts }) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
                 <tr>
-                  {[campo === "cliente" ? "Cliente" : campo === "cidade" ? "Cidade" : campo === "agencia" ? "Agência" : campo === "prioridade" ? "Prioridade" : "Tipo", "Total", "Concluídas", "Taxa", "Valor total"].map(h => (
+                  {[campo === "cliente" ? "Cliente" : campo === "cidade" ? "Cidade" : campo === "agencia" ? "Agência" : campo === "prioridade" ? "Prioridade" : "Tipo", "Total", "Concluídas", "Taxa"].map(h => (
                     <th key={h} style={{ padding: "6px 10px", borderBottom: "2px solid var(--border)", textAlign: h === (campo === "cliente" ? "Cliente" : campo) ? "left" : "right", fontSize: 11, color: "#7A7A7A", textTransform: "uppercase" }}>{h}</th>
                   ))}
                 </tr>
@@ -241,7 +237,6 @@ function ComparativoManuts({ manuts }) {
                           <span>{taxa}%</span>
                         </div>
                       </td>
-                      <td style={{ padding: "8px 10px", textAlign: "right", color: "#1A6B8A", fontWeight: 600 }}>{fmt(g.valorTotal)}</td>
                     </tr>
                   );
                 })}
@@ -296,8 +291,6 @@ export default function PainelManutencao() {
     const aVencer       = ativas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO);
 
     const urgentes      = ativas.filter(m => ["urgente","alta"].includes(prio(m)));
-    const valorServicos = concluidas.filter(aprovada).reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
-    const valorTotal    = manuts.filter(m => m.status !== "CANCELADA").reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
 
     // por prioridade
     const porPrioridade = ["URGENTE","ALTA","NORMAL","BAIXA"].map(p => ({
@@ -328,19 +321,12 @@ export default function PainelManutencao() {
 
     return {
       total: manuts.length, abertas, emAndamento, concluidas, canceladas, ativas,
-      atrasadas, aVencer, urgentes, valorServicos, valorTotal, porPrioridade, porMes, tmr,
+      atrasadas, aVencer, urgentes, porPrioridade, porMes, tmr,
       txConclusao: manuts.length > 0 ? Math.round(concluidas.length / manuts.length * 100) : 0,
     };
   }, [manuts, hoje]);
 
   // ── Drill-downs ─────────────────────────────────────────────────────────────
-  const colValor = [
-    { key: "numeroOT",     label: "OT",      render: r => r.numeroOT || "–" },
-    { key: "agencia",      label: "Agência", render: r => r.agencia || r.agenciaNome || r.cliente || "–" },
-    { key: "titulo",       label: "Título",  render: r => r.titulo || r.nome || "–" },
-    { key: "status",       label: "Status",  render: r => rotuloStatus(r.status) },
-    { key: "valorServico", label: "Valor", right: true, render: r => fmt(r.valorServico), cor: () => "var(--verde)" },
-  ];
   const colBase = [
     { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
     { key: "cliente",        label: "Cliente" },
@@ -370,7 +356,6 @@ export default function PainelManutencao() {
       { key: "cliente",        label: "Cliente" },
       { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
       { key: "dataConclusao",  label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
-      { key: "valorServico",   label: "Valor", right: true, render: r => fmt(r.valorServico), cor: () => "var(--verde)" },
     ],
     linhas: stats.concluidas.sort((a, b) => (b.dataConclusao || "").localeCompare(a.dataConclusao || "")),
   }), [stats.concluidas]);
@@ -432,12 +417,8 @@ export default function PainelManutencao() {
         <KPICard label="Atrasadas"       valor={stats.atrasadas.length}     icon="⚠️" cor={stats.atrasadas.length > 0 ? "var(--vermelho)" : "var(--verde)"} sub="prazo vencido" onClick={stats.atrasadas.length > 0 ? drillAtrasadas : undefined} />
         <KPICard label="A vencer (3 dias)" valor={stats.aVencer.length}    icon="⏰" cor={stats.aVencer.length > 0 ? "#E65100" : "var(--verde)"} sub="próximo vencimento" />
         <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
-        <KPICard label="Valor faturado"  valor={fmt(stats.valorServicos)}   icon="💰" cor="var(--verde)"       sub="concluídos e aprovados" onClick={() => setDrill({ titulo:"💰 Valor faturado, do maior para o menor", colunas: colValor, linhas: maiorValor(stats.concluidas.filter(aprovada)) })} />
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
-        <KPICard label="Valor total"     valor={fmt(stats.valorTotal)}      icon="📊" sub="sem canceladas" onClick={() => setDrill({ titulo:"📊 Valor total, do maior para o menor", colunas: colValor, linhas: maiorValor(manuts.filter(m => m.status !== "CANCELADA")) })} />
       </div>
-
-      <Faturamento manuts={manuts} hoje={hoje} onAbrir={abrirManut} />
 
       <DesempenhoCpaCpc manuts={manuts} hoje={hoje} onAbrir={abrirManut} />
 
@@ -536,7 +517,6 @@ export default function PainelManutencao() {
                 </div>
                 <div style={{ textAlign: "right", marginLeft: 12, flexShrink: 0 }}>
                   <div style={{ fontSize: 11, color: "#7A7A7A" }}>{fmtDate(m.dataConclusao)}</div>
-                  {m.valorServico > 0 && <div style={{ fontSize: 12, fontWeight: 700, color: "var(--verde)" }}>{fmt(m.valorServico)}</div>}
                 </div>
               </div>
             ))

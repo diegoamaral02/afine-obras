@@ -11,6 +11,7 @@ import { useAgenda } from "../contexts/AgendaContext";
 import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
 import { enviarNotificacao, NOTIF } from "../hooks/useNotificacoes";
 import Modal from "../components/Modal";
+import FinanceiroManutencao from "../components/FinanceiroManutencao";
 import { useToast } from "../hooks/useToast";
 import { exportarExcel, BtnExcel } from "../utils/exportExcel";
 import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
@@ -1068,6 +1069,7 @@ export default function Financeiro() {
     {id:"fluxo",         label:"📊 Fluxo de Caixa"},
     {id:"custo_obra",    label:"🏗️ Custo por Obra"},
     {id:"aging",         label:"⏱ Aging"},
+    {id:"manutencao",    label:"🔧 Manutenção"},
   ];
 
   return (
@@ -1114,6 +1116,7 @@ export default function Financeiro() {
           {aba==="contas_receber"&&<AbaContasReceber  lancs={lancs} obras={obras} addToast={addToast}/>}
           {aba==="fluxo"         &&<AbaFluxoCaixa     lancs={lancs} compras={compras} despesas={despesas}/>}
           {aba==="custo_obra"    &&<AbaCustoObra      lancs={lancs} obras={obras} compras={compras} despesas={despesas} addToast={addToast}/>}
+          {aba==="manutencao"    &&<FinanceiroManutencao/>}
           {aba==="aging"         &&<AbaAging          lancs={lancs} obras={obras} addToast={addToast}/>}
         </>
       )}
