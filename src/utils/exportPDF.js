@@ -50,7 +50,7 @@ export function exportarOSParaPDF(os, contexto) {
   .assin-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:24px}
   .assin-col{text-align:center}
   .assin-col img{max-height:70px;max-width:100%;object-fit:contain;display:block;margin:0 auto 4px}
-  .assin-linha{border-top:1px solid #1a1a1a;margin-top:40px;padding-top:4px}
+  .assin-linha{border-top:1px solid #1a1a1a;margin-top:70px;padding-top:4px}
   .assin-col .papel{font-size:10px;color:#888}
   .assin-col .nome{font-size:12px;font-weight:700;margin-top:2px}
   .assin-col .extra{font-size:11px;color:#444}
@@ -91,13 +91,13 @@ export function exportarOSParaPDF(os, contexto) {
 
 <div class="assin-grid">
   <div class="assin-col">
-    <div class="papel" style="margin-bottom:6px">TELEFONE: ${os.telefoneGerente||"–"}</div>
+    <div class="papel" style="margin-bottom:6px">TELEFONE: ${os.telefoneGerente||"______________"}</div>
     ${os.assinGerente ? `<img src="${os.assinGerente}" alt="Assinatura gerente">` : ""}
     <div class="assin-linha">
-      <div class="nome">${os.nomeGerente||"–"}</div>
-      <div class="extra">CPF: ${os.cpfGerente||"–"}</div>
-      <div class="extra">RG: ${os.rgGerente||"–"}</div>
-      <div class="extra">Tel: ${os.telefoneGerente||"–"}</div>
+      <div class="nome">${os.nomeGerente||"Nome: ______________________"}</div>
+      <div class="extra">CPF: ${os.cpfGerente||"______________"}</div>
+      <div class="extra">RG: ${os.rgGerente||"______________"}</div>
+      <div class="extra">Tel: ${os.telefoneGerente||"______________"}</div>
       <div class="papel">Gerente / Cliente</div>
     </div>
   </div>

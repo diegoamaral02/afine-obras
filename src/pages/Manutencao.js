@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { semEmoji } from "../utils/semEmoji";
 import { STATUS_MANUTENCAO, STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
@@ -284,7 +285,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     || form.clienteNome?.toLowerCase().includes("itaú")||form.clienteNome?.toLowerCase().includes("itau");
   const otOk   = !isItau||form.semOT||form.numeroOT.trim();
   const fotosOk = ambientesOk(fotos);
-  const osOk    = !!osDigital || form.assinaturaFotos.length>0;
+  const osOk    = osAssinada(osDigital, form.assinaturaFotos);
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = isCampo || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
   const podeConcluir = fotosOk&&osOk&&otOk&&matOk;
@@ -312,7 +313,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     if(statusFinal==="CONCLUÍDA"&&manut?.status!=="CONCLUÍDA"&&!podeConcluir){ // já concluídas continuam editáveis
       const msgs=[];
       if(!fotosOk) msgs.push(`• Fotos: ${textoPendencias(fotos)}`);
-      if(!osOk)    msgs.push("• OS digital assinada");
+      if(!osOk)    msgs.push("• Foto da OS assinada");
       if(!otOk)    msgs.push("• Número da OT ou S/OT");
       if(!matOk)   msgs.push("• Materiais utilizados (ou justificar ausência)");
       alert("Para concluir:\n"+msgs.join("\n"));return;
@@ -898,7 +899,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO OS DIGITAL ────────────────────────── */}
       {!noMenu && passo===P_OS && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto da assinatura" pasta={manut?.id||uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+          <FotoDocumento titulo="Foto da OS assinada" pasta={manut?.id||uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
         </div>
       )}
       {!isCampo && passo===P_OS && (
@@ -920,12 +921,14 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
           </div>
 
           {!osDigital?(
-            <button className="btn btn-primary" onClick={()=>setShowOS(true)} style={{padding:"14px",fontSize:14}}>✍️ Assinar OS digital</button>
+            <button className="btn btn-primary" onClick={()=>setShowOS(true)} style={{padding:"14px",fontSize:14}}>📄 Gerar OS para imprimir</button>
           ):(
             <div style={{background:"var(--verde-lt)",border:"1px solid rgba(45,106,31,.3)",borderRadius:8,padding:12,textAlign:"center"}}>
               <div style={{fontSize:32,marginBottom:4}}>✅</div>
-              <div style={{fontWeight:600,color:"var(--verde)"}}>OS assinada!</div>
-              <button className="btn btn-sm" onClick={()=>setOsDigital(null)} style={{marginTop:8,fontSize:11}}>Refazer assinatura</button>
+              <div style={{fontWeight:600,color:"var(--verde)"}}>OS pronta para imprimir</div>
+              <div style={{fontSize:12,color:"#555",margin:"4px 0 8px"}}>Depois de assinada, anexe a foto em "Foto da OS assinada".</div>
+              <button className="btn btn-sm btn-primary" onClick={()=>exportarOSParaPDF(osDigital, {...manut, ...form})} style={{marginRight:8,fontSize:11}}>Baixar PDF</button>
+              <button className="btn btn-sm" onClick={()=>setOsDigital(null)} style={{marginTop:8,fontSize:11}}>Refazer OS</button>
             </div>
           )}
 
@@ -957,7 +960,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
               <ul style={{margin:"6px 0 0 16px",lineHeight:2}}>
                 {!fotosOk&&<li>Fotos: {textoPendencias(fotos)}</li>}
                 {!matOk&&<li>Materiais utilizados</li>}
-                {!osOk&&<li>OS digital assinada</li>}
+                {!osOk&&<li>Foto da OS assinada</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}
               </ul>
             </div>

@@ -1,4 +1,6 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
+import FotoDocumento from "../components/FotoDocumento";
+import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
@@ -128,6 +130,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     relatorioEnviado: obra?.relatorioEnviado||"NÃO",
     // Extra
     subcontratados: obra?.subcontratados||"",
+    assinaturaFotos: obra?.assinaturaFotos||[],
     obs: obra?.obs||"",
     // Cronograma
     etapas: obra?.etapas||[],
@@ -408,7 +411,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
   const fotosOk       = ambientesOk(fotos);
   const matOk         = isCampoUser || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
-  const osOk          = !!osDigital;
+  const osOk          = osAssinada(osDigital, form.assinaturaFotos);
   const endOk         = form.logradouro&&form.numero&&form.cep;
   const descaractOk   = !isDescaracterizacao || itensDescaractPreenchidos >= itensDescaractTotal;
   const podeConcluir  = fotosOk&&matOk&&osOk&&endOk&&descaractOk;
@@ -421,7 +424,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
       const msgs=[];
       if(!fotosOk)     msgs.push(`• Fotos: ${textoPendencias(fotos)}`);
       if(!matOk)       msgs.push("• Materiais utilizados (ou justificar ausência)");
-      if(!osOk)        msgs.push("• OS digital assinada");
+      if(!osOk)        msgs.push("• Foto da OS assinada");
       if(!endOk)       msgs.push("• Endereço completo");
       if(!descaractOk) msgs.push(`• Checklist de descaracterização (${itensDescaractPreenchidos}/${itensDescaractTotal} itens)`);
       alert("Para concluir:\n"+msgs.join("\n"));
@@ -1152,17 +1155,19 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             </div>
           </div>
 
+          <FotoDocumento titulo="Foto da OS assinada" pasta={obra?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+
           {!osDigital?(
-            <button className="btn btn-primary" onClick={()=>setShowOS(true)} style={{padding:"14px",fontSize:14}}>✍️ Assinar OS digital</button>
+            <button className="btn btn-primary" onClick={()=>setShowOS(true)} style={{padding:"14px",fontSize:14}}>📄 Gerar documento para assinatura</button>
           ):(
             <div style={{background:"var(--verde-lt)",border:"1px solid rgba(45,106,31,.3)",borderRadius:8,padding:12,textAlign:"center"}}>
               <div style={{fontSize:32,marginBottom:4}}>✅</div>
               <div style={{fontWeight:600,color:"var(--verde)"}}>
-                {osDigital.modelo==="termo_recebimento"?"Termo de Recebimento assinado!":osDigital.modelo==="termo_chaves"?"Termo de Entrega de Chaves assinado!":"OS assinada!"}
+                {osDigital.modelo==="termo_recebimento"?"Termo de Recebimento assinado!":osDigital.modelo==="termo_chaves"?"Termo de Entrega de Chaves assinado!":"OS pronta para imprimir"}
               </div>
               <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:8}}>
                 <button className="btn btn-sm" onClick={()=> osDigital.modelo==="termo_recebimento" ? exportarTermoRecebimentoParaPDF(osDigital) : osDigital.modelo==="termo_chaves" ? exportarTermoChavesBradescoParaPDF(osDigital) : exportarOSParaPDF(osDigital, form)}><span className="emo">📄</span> Ver PDF</button>
-                <button className="btn btn-sm" onClick={()=>{setOsDigital(null);setModeloOS(null);}} style={{fontSize:11}}>Refazer assinatura</button>
+                <button className="btn btn-sm" onClick={()=>{setOsDigital(null);setModeloOS(null);}} style={{fontSize:11}}>Refazer</button>
               </div>
             </div>
           )}

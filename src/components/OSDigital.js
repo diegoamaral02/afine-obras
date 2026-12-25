@@ -1,6 +1,5 @@
 // src/components/OSDigital.js — recebe descritivos pré-preenchidos da manutenção
 import React, { useState } from "react";
-import AssinaturaDigital from "./AssinaturaDigital";
 
 const SERVICOS_OBRA = [
   "Execução de alvenaria / drywall","Instalação elétrica — infraestrutura","Instalação elétrica — fiação",
@@ -30,9 +29,6 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
   const [servicoCustom,  setServicoCustom]  = useState(servicoInicial || "");
   const [descricaoExtra, setDescricaoExtra] = useState(descExtra || "");
   const [epis,           setEpis]           = useState([]);
-  const [assinPrestador, setAssinPrestador] = useState(null);
-  const [assinGerente,   setAssinGerente]   = useState(null);
-  const [geoGerente,     setGeoGerente]     = useState(null);
   const [nomeGerente,    setNomeGerente]    = useState("");
   const [cpfGerente,     setCpfGerente]     = useState("");
   const [rgGerente,      setRgGerente]      = useState("");
@@ -51,17 +47,10 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
 
   function avancar() {
     if (passo===1 && servicosSel.length===0 && !descricaoExtra.trim()) { alert("Selecione pelo menos um serviço ou descreva o serviço executado."); return; }
-    if (passo===2 && !assinPrestador) { alert("O prestador precisa assinar."); return; }
     setPasso(p=>p+1);
   }
 
   function finalizar() {
-    if (!assinGerente) { alert("O gerente precisa assinar."); return; }
-    if (!geoGerente) { alert("É necessário confirmar a localização do dispositivo para validar a assinatura do gerente."); return; }
-    if (!nomeGerente.trim()) { alert("Informe o nome do gerente."); return; }
-    if (!cpfGerente.trim()) { alert("CPF do gerente é obrigatório."); return; }
-    if (!rgGerente.trim()) { alert("RG do gerente é obrigatório."); return; }
-    if (!telefoneGerente.trim()) { alert("Telefone do gerente é obrigatório."); return; }
     onSalvar({
       numero: `OS-${Date.now()}`,
       data: new Date().toLocaleString("pt-BR"),
@@ -70,9 +59,6 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
       servicos: servicosSel,
       descricaoExtra,
       epis,
-      assinPrestador,
-      assinGerente,
-      geoGerente,
       nomeGerente,
       cpfGerente,
       rgGerente,
@@ -97,7 +83,7 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
 
       {/* Indicador de passo */}
       <div style={{display:"flex",gap:4}}>
-        {["Serviços","Assin. Prestador","Assin. Gerente"].map((l,i)=>(
+        {["Serviços","EPIs","Gerente"].map((l,i)=>(
           <div key={i} style={{flex:1,textAlign:"center",fontSize:10,padding:"4px",borderRadius:6,
             background:passo===i+1?"var(--azul)":passo>i+1?"var(--verde-lt)":"var(--cinza-lt)",
             color:passo===i+1?"#fff":passo>i+1?"var(--verde)":"var(--cinza-med)",fontWeight:500}}>
@@ -156,7 +142,7 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
         </>
       )}
 
-      {/* PASSO 2 — Assinatura prestador */}
+      {/* PASSO 2 — EPIs */}
       {passo===2 && (
         <>
           <div style={{background:"var(--cinza-lt)",borderRadius:6,padding:10,fontSize:12}}>
@@ -174,7 +160,6 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
               </label>
             ))}
           </div>
-          <AssinaturaDigital label="Assinatura do prestador de serviço" assinatura={assinPrestador} onChange={setAssinPrestador}/>
           <div style={{display:"flex",gap:8}}>
             <button className="btn" onClick={()=>setPasso(1)}>← Voltar</button>
             <button className="btn btn-primary" style={{flex:1,justifyContent:"center"}} onClick={avancar}>Próximo →</button>
@@ -182,41 +167,33 @@ export default function OSDigital({ manutencao, descritivos, descExtra, servicoI
         </>
       )}
 
-      {/* PASSO 3 — Assinatura gerente */}
+      {/* PASSO 3 — dados do gerente (assinatura no papel) */}
       {passo===3 && (
         <>
-          <div className="alert alert-warning" style={{fontSize:12}}>
-            📱 <strong>Entregue o celular ao gerente da agência</strong> para assinar. A localização do dispositivo será solicitada para autenticar a identidade do responsável.
+          <div className="alert alert-info" style={{fontSize:12}}>
+            A assinatura é colhida no papel: gere a OS, imprima e peça para assinar no local. Se não souber os dados do gerente, deixe em branco para preencher à mão.
           </div>
           <div className="form-group">
-            <label className="required">Nome do gerente / cliente</label>
+            <label>Nome do gerente / cliente</label>
             <input value={nomeGerente} onChange={e=>setNomeGerente(e.target.value)} placeholder="Nome completo"/>
           </div>
           <div className="form-grid">
             <div className="form-group">
-              <label className="required">CPF</label>
+              <label>CPF</label>
               <input value={cpfGerente} onChange={e=>setCpfGerente(e.target.value)} placeholder="000.000.000-00"/>
             </div>
             <div className="form-group">
-              <label className="required">RG</label>
+              <label>RG</label>
               <input value={rgGerente} onChange={e=>setRgGerente(e.target.value)} placeholder="00.000.000-0"/>
             </div>
           </div>
           <div className="form-group">
-            <label className="required">Telefone do gerente</label>
+            <label>Telefone do gerente</label>
             <input value={telefoneGerente} onChange={e=>setTelefoneGerente(e.target.value)} placeholder="(11) 9xxxx-xxxx"/>
           </div>
-          <AssinaturaDigital
-            label="Assinatura do gerente da agência"
-            assinatura={assinGerente}
-            onChange={setAssinGerente}
-            requererLocalizacao
-            geoInicial={geoGerente}
-            onGeoChange={setGeoGerente}
-          />
           <div style={{display:"flex",gap:8}}>
             <button className="btn" onClick={()=>setPasso(2)}>← Voltar</button>
-            <button className="btn btn-primary" style={{flex:1,justifyContent:"center"}} onClick={finalizar}>✓ Finalizar OS</button>
+            <button className="btn btn-primary" style={{flex:1,justifyContent:"center"}} onClick={finalizar}>✓ Gerar OS para imprimir</button>
           </div>
         </>
       )}

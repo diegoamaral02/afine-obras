@@ -1,4 +1,5 @@
 // src/pages/Emergencial.js — Demandas Emergenciais (múltiplos clientes)
+import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
@@ -24,7 +25,7 @@ import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import OSDigital from "../components/OSDigital";
 import TermoChaves from "../components/TermoChaves";
-import { exportarTermoChavesParaPDF } from "../utils/exportPDF";
+import { exportarTermoChavesParaPDF, exportarOSParaPDF } from "../utils/exportPDF";
 
 const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","CANCELADA"];
 const STATUS_ORC_OPTS = ["Pendente","Aprovado","Reprovado","Aguardando"];
@@ -230,7 +231,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
   const fotosOk = ambientesOk(fotos);
   const chavesOk = (form.termoFotos||[]).length > 0 || form.termoChaves?.temChaveDevolver === "nao" || !!form.termoChaves?.assinatura;
-  const assinaturaOk = !!osDigital || (form.assinaturaFotos||[]).length > 0;
+  const assinaturaOk = osAssinada(osDigital, form.assinaturaFotos);
   const abrirPasso = p => { setPasso(p); setNoMenu(false); };
   const enderecoIr = [form.endereco, form.endNumero, form.endCidade].filter(Boolean).join(", ");
   const passosCampo = [
@@ -643,17 +644,19 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       {/* PASSO 6 — OS DIGITAL */}
       {!noMenu && passoReal === 6 && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto da assinatura" pasta={item?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+          <FotoDocumento titulo="Foto da OS assinada" pasta={item?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
         </div>
       )}
       {!souCampoModal && passoReal === 6 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {!osDigital
-            ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>✍️ Assinar OS digital</button>
+            ? <button className="btn btn-primary" onClick={() => setShowOS(true)} style={{ padding: 14, fontSize: 14 }}>📄 Gerar OS para imprimir</button>
             : <div style={{ background: "var(--verde-lt)", border: "1px solid rgba(45,106,31,.3)", borderRadius: 8, padding: 12, textAlign: "center" }}>
                 <div style={{ fontSize: 32, marginBottom: 4 }}>✅</div>
-                <div style={{ fontWeight: 600, color: "var(--verde)" }}>OS assinada!</div>
-                <button className="btn btn-sm" onClick={() => setOsDigital(null)} style={{ marginTop: 8, fontSize: 11 }}>Refazer assinatura</button>
+                <div style={{ fontWeight: 600, color: "var(--verde)" }}>OS pronta para imprimir</div>
+                <div style={{ fontSize: 12, color: "#555", margin: "4px 0 8px" }}>Depois de assinada, anexe a foto em "Foto da OS assinada".</div>
+                <button className="btn btn-sm btn-primary" onClick={() => exportarOSParaPDF(osDigital, form)} style={{ marginRight: 8, fontSize: 11 }}>Baixar PDF</button>
+                <button className="btn btn-sm" onClick={() => setOsDigital(null)} style={{ marginTop: 8, fontSize: 11 }}>Refazer OS</button>
               </div>
           }
           {showOS && (
