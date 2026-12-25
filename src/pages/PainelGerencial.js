@@ -1,32 +1,14 @@
 // src/pages/PainelGerencial.js — v3: drag & drop + drill-down + comparativo multi-obra
 import { hojeBrasilia } from "../utils/hojeBrasilia";
-import { STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
-import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
-import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
-import { useFinanceiroKPIs, saldoAberto } from "../hooks/useFinanceiroKPIs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
 
 // ── Gráfico de barras (SVG puro) ──────────────────────────────────────────────
-function MiniBarChart({ dados, cor = "#F5C800", altura = 80 }) {
-  const max = useMemo(() => Math.max(...(dados || []).map(d => d.valor || 0), 1), [dados]);
-  if (!dados || dados.length === 0) return <EmptyChart altura={altura} />;
-  return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: altura, padding: "0 4px" }}>
-      {dados.map((d, i) => (
-        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-          <div style={{ width: "100%", background: cor, borderRadius: "3px 3px 0 0",
-            height: `${Math.max(4, (d.valor / max) * altura * 0.85)}px`, opacity: .85 + i * .01 }} />
-          <span style={{ fontSize: 9, color: "#7A7A7A", whiteSpace: "nowrap" }}>{d.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function EmptyChart({ altura = 80 }) {
   return <div style={{ height: altura, display: "flex", alignItems: "center", justifyContent: "center", color: "#7A7A7A", fontSize: 12, background: "var(--cinza-lt)", borderRadius: 6 }}>Sem dados ainda</div>;
 }
@@ -120,22 +102,6 @@ function DrillModal({ titulo, colunas, linhas, onFechar }) {
 }
 
 // ── Widget draggable ──────────────────────────────────────────────────────────
-function DraggableCard({ id, index, onDragStart, onDrop, children }) {
-  const [over, setOver] = useState(false);
-  return (
-    <div
-      draggable
-      onDragStart={() => onDragStart(index)}
-      onDragOver={e => { e.preventDefault(); setOver(true); }}
-      onDragLeave={() => setOver(false)}
-      onDrop={e => { e.preventDefault(); setOver(false); onDrop(index); }}
-      style={{ outline: over ? "2px dashed var(--afine-yellow-dk)" : "none", borderRadius: 12, transition: "outline .1s" }}
-    >
-      {children}
-    </div>
-  );
-}
-
 // ── Seção comparativa multi-obra ──────────────────────────────────────────────
 function ComparativoObras({ obras, lancs }) {
   const [selecionadas, setSelecionadas] = useState([]);
@@ -234,27 +200,15 @@ function ComparativoObras({ obras, lancs }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-const DEFAULT_ORDER = ["obras", "fluxo", "compras", "saude"];
-const STORAGE_KEY   = "painel-widget-order";
-
 // AGUARDANDO VALIDAÇÃO ainda está aberto para o escritório
 const emergAberto = e => ["ABERTA", "ABERTO", "EM ANDAMENTO", "AGUARDANDO VALIDAÇÃO"].includes(e.status);
 
 export default function PainelGerencial() {
   const [obras,   setObras]   = useState([]);
   const [lancs,   setLancs]   = useState([]);
-  const [manuts,  setManuts]  = useState([]);
-  const [compras, setCompras] = useState([]);
-  const [ops,     setOps]     = useState([]);
   const [emerg,   setEmerg]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null); // { titulo, colunas, linhas }
-  const [ordem,   setOrdem]   = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_ORDER; }
-    catch { return DEFAULT_ORDER; }
-  });
-  const dragIdx = useRef(null);
-
   useEffect(() => {
     const u1 = onSnapshot(collection(db, "obras"), snap => {
       setObras(snap.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -262,19 +216,12 @@ export default function PainelGerencial() {
     });
     const u2 = onSnapshot(collection(db, "financeiro"), snap =>
       setLancs(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u3 = onSnapshot(collection(db, "manutencoes"), snap =>
-      setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u4 = onSnapshot(collection(db, "compras"), snap =>
-      setCompras(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    const u5 = onSnapshot(collection(db, "oportunidades"), snap =>
-      setOps(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
     const u6 = onSnapshot(collection(db, "emergenciais"), snap =>
       setEmerg(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    return () => { u1(); u2(); u3(); u4(); u5(); u6(); };
+    return () => { u1(); u2(); u6(); };
   }, []);
 
   const hoje = hojeBrasilia();
-  const kpis = useFinanceiroKPIs(lancs);
 
   const obrasStats = useMemo(() => {
     const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
@@ -292,24 +239,7 @@ export default function PainelGerencial() {
     };
   }, [obras, hoje]);
 
-  const manutsStats = useMemo(() => {
-    const em3dias = new Date(); em3dias.setDate(em3dias.getDate() + 3);
-    const em3ISO  = hojeBrasilia(em3dias);
-    const abertas = manuts.filter(m => STATUS_ABERTOS.includes(m.status));
-    return {
-      abertas,
-      concluidas: manuts.filter(m => m.status === "CONCLUÍDA"),
-      atrasadas:  abertas.filter(m => m.dataPrevista && m.dataPrevista < hoje),
-      aVencer:    abertas.filter(m => m.dataPrevista && m.dataPrevista >= hoje && m.dataPrevista <= em3ISO),
-    };
-  }, [manuts, hoje]);
-
-  const comprasStats = useMemo(() => ({
-    abertas:     compras.filter(c => ["SOLICITAÇÃO", "COTAÇÃO"].includes(c.status)).length,
-    comprometido:compras.filter(c => ["APROVADA", "ORDEM DE COMPRA"].includes(c.status)).reduce((s, c) => s + (c.valorAprovado || 0), 0),
-    porEtapa:    ["SOLICITAÇÃO", "COTAÇÃO", "APROVADA", "ORDEM DE COMPRA", "RECEBIDO", "NF VINCULADA"]
-      .map(e => ({ label: e.slice(0, 5), valor: compras.filter(c => c.status === e).length })),
-  }), [compras]);
+  const atrasado = e => !!e.previsaoConclusao && String(e.previsaoConclusao).slice(0, 10) < hoje;
 
   const emergStats = useMemo(() => {
     const abertos = emerg.filter(emergAberto);
@@ -317,80 +247,9 @@ export default function PainelGerencial() {
       abertos,
       abertas:    abertos.length,
       concluidas: emerg.filter(e => e.status === "CONCLUÍDA").length,
-      atrasadas:  abertos.filter(e => e.previsaoConclusao && String(e.previsaoConclusao).slice(0, 10) < hoje).length,
+      atrasadas:  abertos.filter(atrasado),
     };
   }, [emerg, hoje]);
-
-  const comercialStats = useMemo(() => ({
-    pipeline: ops.filter(o => o.coluna !== "PERDIDO").reduce((s, o) => s + (o.valor || 0), 0),
-    txConv:   ops.length > 0 ? Math.round(ops.filter(o => o.coluna === "CONTRATO").length / ops.length * 100) : 0,
-    contratos:ops.filter(o => o.coluna === "CONTRATO").length,
-  }), [ops]);
-
-  // ── Drag & Drop handlers ──────────────────────────────────────────────────
-  const handleDragStart = useCallback(i => { dragIdx.current = i; }, []);
-  const handleDrop = useCallback(i => {
-    if (dragIdx.current === null || dragIdx.current === i) return;
-    setOrdem(prev => {
-      const next = [...prev];
-      const [removed] = next.splice(dragIdx.current, 1);
-      next.splice(i, 0, removed);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-    dragIdx.current = null;
-  }, []);
-
-  // ── Drill-down helpers ────────────────────────────────────────────────────
-  const drillReceitas = useCallback(() => {
-    const linhas = lancs
-      .filter(l => l.tipo === "RECEBER" && ["ABERTO","VENCIDO","PARCIAL"].includes(l.status))
-      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
-    setDrill({
-      titulo: "💰 A Receber — detalhe",
-      colunas: [
-        { key: "descricao", label: "Descrição" },
-        { key: "obraNome", label: "Obra / Demanda" },
-        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento) },
-        { key: "status", label: "Status", render: r => r.status },
-        { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--verde)" },
-      ],
-      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
-    });
-  }, [lancs]);
-
-  const drillDespesas = useCallback(() => {
-    const linhas = lancs
-      .filter(l => l.tipo === "PAGAR" && ["ABERTO","VENCIDO","PARCIAL"].includes(l.status))
-      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
-    setDrill({
-      titulo: "📤 A Pagar — detalhe",
-      colunas: [
-        { key: "descricao", label: "Descrição" },
-        { key: "obraNome", label: "Obra / Centro de custo" },
-        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento) },
-        { key: "status", label: "Status", render: r => r.status },
-        { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor), cor: () => "var(--vermelho)" },
-      ],
-      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
-    });
-  }, [lancs]);
-
-  const drillVencidos = useCallback(() => {
-    const linhas = lancs
-      .filter(l => ["ABERTO","VENCIDO","PARCIAL"].includes(l.status) && l.vencimento && l.vencimento < hoje)
-      .sort((a, b) => (a.vencimento || "").localeCompare(b.vencimento || ""));
-    setDrill({
-      titulo: "⚠️ Vencidos — detalhe",
-      colunas: [
-        { key: "descricao", label: "Descrição" },
-        { key: "tipo", label: "Tipo", render: r => r.tipo === "RECEBER" ? "A Receber" : "A Pagar" },
-        { key: "vencimento", label: "Vencimento", render: r => fmtDate(r.vencimento), cor: () => "var(--vermelho)" },
-        { key: "valor", label: "Valor", right: true, render: r => fmt(r.valor) },
-      ],
-      linhas: linhas.map(l => ({ ...l, valor: saldoAberto(l) })),
-    });
-  }, [lancs, hoje]);
 
   const drillObras = useCallback(() => {
     setDrill({
@@ -417,32 +276,6 @@ export default function PainelGerencial() {
       linhas: obrasStats.concluidas,
     });
   }, [obrasStats]);
-
-  const drillManuts = useCallback(() => {
-    setDrill({
-      titulo: "🔧 Manutenções abertas — detalhe",
-      colunas: [
-        { key: "titulo", label: "Título" },
-        { key: "cliente", label: "Cliente" },
-        { key: "dataPrevista", label: "Previsão", render: r => fmtDate(r.dataPrevista) },
-        { key: "status", label: "Status", render: r => rotuloStatus(r.status) },
-      ],
-      linhas: manutsStats.abertas,
-    });
-  }, [manutsStats]);
-
-  const drillManutsConc = useCallback(() => {
-    setDrill({
-      titulo: "✅ Manutenções concluídas — detalhe",
-      colunas: [
-        { key: "titulo", label: "Título" },
-        { key: "cliente", label: "Cliente" },
-        { key: "dataConclusao", label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
-        { key: "valorServico", label: "Valor serviço", right: true, render: r => fmt(r.valorServico) },
-      ],
-      linhas: manutsStats.concluidas,
-    });
-  }, [manutsStats]);
 
   const drillEmerg = useCallback(() => {
     setDrill({
@@ -499,58 +332,21 @@ export default function PainelGerencial() {
               );
             })
         }
-        <div style={{ fontSize: 10, color: "#C0C0C0", marginTop: 8, cursor: "move" }}>⠿ arrastar</div>
       </div>
     ),
-    fluxo: (
+    emergenciais: (
       <div className="card">
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">💰</span> Fluxo de caixa projetado</div>
-          <div style={{ fontSize: 11, color: "#7A7A7A" }}>Próximos 6 meses</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">🚨</span> Emergenciais em aberto</div>
+          <div style={{ fontSize: 11, color: "#7A7A7A" }}>{emergStats.abertas} em aberto · {emergStats.atrasadas.length} atrasado(s)</div>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 100 }}>
-          {kpis.fluxo6m.map((m, i) => {
-            const maxVal = Math.max(...kpis.fluxo6m.map(x => Math.abs(x.valor)), 1);
-            const h = Math.abs(m.valor) / maxVal * 80;
-            const pos = m.valor >= 0;
-            return (
-              <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: 100 }}>
-                {pos && <div style={{ width: "100%", height: h, background: "var(--verde)", borderRadius: "4px 4px 0 0", opacity: .85 }} />}
-                <div style={{ width: "100%", height: 1, background: "#E0DED8" }} />
-                {!pos && <div style={{ width: "100%", height: h, background: "var(--vermelho)", borderRadius: "0 0 4px 4px", opacity: .85 }} />}
-                <div style={{ fontSize: 9, color: "#7A7A7A", marginTop: 3 }}>{m.label}</div>
-                <div style={{ fontSize: 8, fontWeight: 700, color: pos ? "var(--verde)" : "var(--vermelho)" }}>{pos ? "+" : ""}{Math.round(m.valor / 1000)}k</div>
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ fontSize: 10, color: "#C0C0C0", marginTop: 8, cursor: "move" }}>⠿ arrastar</div>
-      </div>
-    ),
-    compras: (
-      <div className="card">
-        <div style={{ marginBottom: 14 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">🛒</span> Compras por estágio</div>
-          <div style={{ fontSize: 11, color: "#7A7A7A" }}>{comprasStats.abertas} aguardando · {fmt(comprasStats.comprometido)} comprometido</div>
-        </div>
-        <MiniBarChart dados={comprasStats.porEtapa} cor="#C9A200" altura={90} />
-        <div style={{ fontSize: 10, color: "#C0C0C0", marginTop: 8, cursor: "move" }}>⠿ arrastar</div>
-      </div>
-    ),
-    saude: (
-      <div className="card">
-        <div style={{ marginBottom: 14 }}><div style={{ fontWeight: 600, fontSize: 14 }}><span className="emo">📊</span> Saúde financeira</div></div>
-        <div style={{ display: "flex", gap: 16, justifyContent: "center", marginBottom: 12 }}>
-          <Gauge pct={kpis.totalRec > 0 && (kpis.totalRec + kpis.totalPag) > 0 ? Math.min(100, Math.round(kpis.totalRec / (kpis.totalRec + kpis.totalPag) * 100)) : 0} cor="var(--verde)" label="Receber" />
-          <Gauge pct={kpis.totalPag > 0 && (kpis.totalRec + kpis.totalPag) > 0 ? Math.min(100, Math.round(kpis.totalPag / (kpis.totalRec + kpis.totalPag) * 100)) : 0} cor="var(--vermelho)" label="Pagar" />
-          <Gauge pct={comercialStats.txConv} cor="var(--afine-yellow-dk)" label="Conversão" />
-        </div>
-        <div style={{ fontSize: 12, color: "#7A7A7A" }}>
-          Manutenções abertas: <strong style={{ color: "var(--vermelho)" }}>{manutsStats.abertas.length}</strong>
-          &nbsp;·&nbsp;Concluídas: <strong style={{ color: "var(--verde)" }}>{manutsStats.concluidas.length}</strong>
-          &nbsp;·&nbsp;Pipeline: <strong style={{ color: "var(--afine-yellow-dk)" }}>{fmt(comercialStats.pipeline)}</strong>
-        </div>
-        <div style={{ fontSize: 10, color: "#C0C0C0", marginTop: 8, cursor: "move" }}>⠿ arrastar</div>
+        {emergStats.abertas === 0 && <div style={{ fontSize: 12, color: "#7A7A7A" }}>Nenhum emergencial em aberto.</div>}
+        {[...emergStats.abertos].sort((a, b) => String(a.previsaoConclusao || "9999").localeCompare(String(b.previsaoConclusao || "9999"))).slice(0, 8).map(e => (
+          <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "6px 0", borderTop: "1px solid var(--border)", fontSize: 12 }}>
+            <span><strong>{e.agencias?.[0]?.agenciaNome || e.processo || "–"}</strong> · {e.sintoma || ""}</span>
+            <span style={{ whiteSpace: "nowrap", color: atrasado(e) ? "var(--vermelho)" : "#7A7A7A" }}>{fmtDate(e.previsaoConclusao) || "sem previsão"}</span>
+          </div>
+        ))}
       </div>
     ),
   };
@@ -588,34 +384,16 @@ export default function PainelGerencial() {
 
       {/* KPIs — clicáveis para drill-down */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 20 }}>
-        <KPICard label="A receber"           valor={fmt(kpis.totalRec)}              icon="💰" cor="var(--verde)"                                            sub="em aberto"                                                onClick={drillReceitas} />
-        <KPICard label="A pagar"             valor={fmt(kpis.totalPag)}              icon="📤" cor="var(--vermelho)"                                         sub="em aberto"                                                onClick={drillDespesas} />
-        <KPICard label="Saldo projetado"     valor={fmt(kpis.saldo)}                 icon="🏦" cor={kpis.saldo >= 0 ? "var(--verde)" : "var(--vermelho)"}                                                                                   />
-        <KPICard label="Vencidos"            valor={`${kpis.vencidosCount} lanç`}    icon="⚠️" cor={kpis.vencidosCount > 0 ? "var(--vermelho)" : "var(--verde)"} sub={kpis.vencidosCount > 0 ? "atenção" : "ok"}           onClick={drillVencidos} />
         <KPICard label="Obras ativas"        valor={obrasStats.ativas.length}        icon="🏗️" cor={obrasStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${obrasStats.atrasadas.length} atrasada(s) · ${obrasStats.aVencer.length} vence(m) em 3 dias`}    onClick={drillObras} />
         <KPICard label="Obras concluídas"    valor={obrasStats.concluidas.length}    icon="✅" cor="var(--verde)"                                             sub={`${obrasStats.paralisadas.length} paralisada/cancelada`}  onClick={drillObrasConc} />
-        <KPICard label="Manutenções abertas" valor={manutsStats.abertas.length}      icon="🔧" cor={manutsStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${manutsStats.atrasadas.length} atrasada(s) · ${manutsStats.aVencer.length} vence(m) em 3 dias`}  onClick={drillManuts} />
-        <KPICard label="Manutenções concl."  valor={manutsStats.concluidas.length}   icon="🔩" cor="var(--verde)"                                             sub="concluídas"                                               onClick={drillManutsConc} />
         <KPICard label="Prog. médio obras"   valor={`${obrasStats.progMedio}%`}      icon="📊" cor="var(--afine-yellow-dk)"                                                                                                             />
-        <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas} atrasado(s)`} onClick={drillEmerg} />
+        <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas.length} atrasado(s)`} onClick={drillEmerg} />
         <KPICard label="Emergenciais concl." valor={emergStats.concluidas}            icon="✔️" cor="var(--verde)"                                             sub="concluídos"                                                          onClick={drillEmergConc} />
-        <KPICard label="Pipeline"            valor={fmt(comercialStats.pipeline)}    icon="📈" cor="var(--afine-yellow-dk)"                                                                                                             />
-        <KPICard label="Conversão"           valor={`${comercialStats.txConv}%`}     icon="🎯" sub={`${comercialStats.contratos} contratos`}                                                                                            />
       </div>
 
-      {kpis.vencidosCount > 0 && (
-        <div className="alert alert-danger" style={{ marginBottom: 16 }}>
-          ⚠️ <strong>{kpis.vencidosCount} lançamento(s) vencido(s)</strong> — acesse Financeiro para regularizar.
-        </div>
-      )}
-
-      {/* Widgets — drag & drop, 2 colunas */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-        {ordem.map((id, i) => (
-          <DraggableCard key={id} id={id} index={i} onDragStart={handleDragStart} onDrop={handleDrop}>
-            {widgets[id]}
-          </DraggableCard>
-        ))}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 16, marginBottom: 16, alignItems: "start" }}>
+        {widgets.obras}
+        {widgets.emergenciais}
       </div>
 
       {/* Comparativo multi-obra */}
@@ -648,32 +426,15 @@ export default function PainelGerencial() {
         </div>
       )}
 
-      {/* Alertas — Manutenções atrasadas */}
-      {manutsStats.atrasadas.length > 0 && (
+      {emergStats.atrasadas.length > 0 && (
         <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🔧</span> Manutenções com desvio de prazo</div>
-          {manutsStats.atrasadas.map(m => {
-            const atrasada = m.dataPrevista < hoje;
-            return (
-              <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
-                <div>
-                  <div style={{ fontWeight: 500, fontSize: 13 }}>{m.titulo || m.nome || "–"}</div>
-                  <div style={{ fontSize: 11, color: "#7A7A7A" }}>
-                    {m.cliente}{m.agencia && ` · ${m.agencia}`}{m.cidade && ` · ${m.cidade}`}
-                  </div>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: 11, color: atrasada ? "var(--vermelho)" : "var(--afine-yellow-dk)", fontWeight: 600 }}>
-                    Previsto: {fmtDate(m.dataPrevista)}
-                  </div>
-                  {atrasada
-                    ? <span className="badge badge-red">ATRASADA</span>
-                    : <span className="badge badge-amber">⚠ A VENCER</span>
-                  }
-                </div>
-              </div>
-            );
-          })}
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🚨</span> Emergenciais atrasados</div>
+          {emergStats.atrasadas.map(e => (
+            <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--border)", fontSize: 13 }}>
+              <span>{e.agencias?.[0]?.agenciaNome || e.processo || "–"} · {e.sintoma || ""}</span>
+              <span style={{ whiteSpace: "nowrap", color: "var(--vermelho)", fontWeight: 600 }}>Previsto: {fmtDate(e.previsaoConclusao)}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
