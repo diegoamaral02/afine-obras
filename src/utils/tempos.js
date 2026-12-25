@@ -30,7 +30,8 @@ const SITUACAO = {
   }),
   obras: d => ({
     fiscal: !!d.responsavelId,
-    enviado: d.orcamentoEnviado === "SIM",
+    enviado: d.orcamentoEnviado === "SIM" || ["Aguardando aprovação", ...RESPONDIDO].includes(d.statusAprovacao),
+    resposta: RESPONDIDO.includes(d.statusAprovacao),
     fim: !!d.concluidoCampoEm || ENTREGUE.includes(d.status),
   }),
 };

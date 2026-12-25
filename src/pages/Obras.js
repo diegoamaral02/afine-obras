@@ -124,6 +124,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     status: obra?.status||"EM ANDAMENTO", progresso: obra?.progresso||0,
     // Financeiro
     orcamentoEnviado: obra?.orcamentoEnviado||"NÃO",
+    statusAprovacao: obra?.statusAprovacao||"",
     valorOrcamento: obra?.valorOrcamento||"",
     relatorioEnviado: obra?.relatorioEnviado||"NÃO",
     // Extra
@@ -704,6 +705,12 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             <div className="form-group"><label>Orçamento enviado?</label>
               <select value={form.orcamentoEnviado} onChange={e=>set("orcamentoEnviado",e.target.value)}>
                 {["NÃO","SIM","PENDENTE"].map(s=><option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label>Aprovação da gerenciadora</label>
+              <select value={form.statusAprovacao} onChange={e=>set("statusAprovacao",e.target.value)}>
+                <option value="">Não enviado</option>
+                {["Aguardando aprovação","Aprovado","Rejeitado"].map(s=><option key={s}>{s}</option>)}
               </select>
             </div>
             <div className="form-group"><label>Valor do orçamento (R$)</label><input type="number" value={form.valorOrcamento} onChange={e=>set("valorOrcamento",e.target.value)} placeholder="0,00"/></div>
