@@ -8,6 +8,7 @@ import { db, storage } from "../firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { statusBadge, fmtDate } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import { clientesDoModulo, apareceEm } from "../utils/clientesModulo";
 import AvisoProgramacao from "../components/AvisoProgramacao";
 import { isCampo, isGestorOuAdm, isExterno } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
@@ -561,7 +562,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                 set("agenciaId",""); set("agenciaNome","");
               }}>
                 <option value="">Selecione o cliente...</option>
-                {(clientes||[]).map(c=><option key={c.id} value={c.id}>{c.razaoSocial}</option>)}
+                {clientesDoModulo((clientes||[]),"obras").concat((clientes||[]).filter(c=>c.id===form.clienteId&&!apareceEm(c,"obras"))).map(c=><option key={c.id} value={c.id}>{c.razaoSocial}</option>)}
               </select>
               {!form.clienteId && (
                 <input value={form.cliente} onChange={e=>set("cliente",e.target.value)} placeholder="Ou digite o nome (cliente não cadastrado)" style={{marginTop:6}}/>

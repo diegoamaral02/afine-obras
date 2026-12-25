@@ -8,6 +8,7 @@ import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, upda
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import { clientesDoModulo, apareceEm, ehDoCliente } from "../utils/clientesModulo";
 import AvisoProgramacao from "../components/AvisoProgramacao";
 import Modal from "../components/Modal";
 import DevolucaoMaterial from "../components/DevolucaoMaterial";
@@ -479,7 +480,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 set("agenciaId",""); set("agencia","");
               }}>
                 <option value="">Selecione o cliente...</option>
-                {(clientes||[]).map(c=><option key={c.id} value={c.id}>{c.razaoSocial}</option>)}
+                {clientesDoModulo((clientes||[]),"manutencao").concat((clientes||[]).filter(c=>c.id===form.clienteId&&!apareceEm(c,"manutencao"))).map(c=><option key={c.id} value={c.id}>{c.razaoSocial}</option>)}
               </select>
               {!form.clienteId && (
                 <input value={form.cliente} onChange={e=>set("cliente",e.target.value)} placeholder="Ou digite (cliente não cadastrado)" style={{marginTop:6}}/>
@@ -1217,7 +1218,7 @@ export default function Manutencao({ obraAtual }) {
   const [manutsBrutas, setManuts]       = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);
   // Importações antigas apagavam o nome do gestor e mantinham o responsavelId
-  const manuts = useMemo(()=>manutsBrutas.map(m=>{
+  const todasDemandas = useMemo(()=>manutsBrutas.map(m=>{
     if(m.responsavelNome||!m.responsavelId) return m;
     const f = funcionarios.find(x=>x.id===m.responsavelId||x.uid===m.responsavelId);
     return f ? {...m, responsavelNome:f.nome} : m;
@@ -1260,20 +1261,28 @@ export default function Manutencao({ obraAtual }) {
   // Abre modal diretamente se navegou do Painel com state.abrirId
   useEffect(()=>{
     const id = location?.state?.abrirId;
-    if (!id || abrirIdHandled.current || loading || manuts.length === 0) return;
-    const encontrado = manuts.find(m => m.id === id);
+    if (!id || abrirIdHandled.current || loading || todasDemandas.length === 0) return;
+    const encontrado = todasDemandas.find(m => m.id === id);
     if (encontrado) {
       abrirIdHandled.current = true;
       setAba("todas");
       setModal({ manut: encontrado });
     }
-  },[location?.state?.abrirId, manuts, loading]);
+  },[location?.state?.abrirId, todasDemandas, loading]);
 
   useEffect(()=>{
     return onSnapshot(collection(db,"clientes"),snap=>{
       setClientes(snap.docs.map(d=>({id:d.id,...d.data()})));
     });
   },[]);
+
+  // Seletor de cliente: abre sempre no primeiro (Itaú). O campo vê todas as suas demandas.
+  const [clienteSel, setClienteSel] = useState("");
+  const clientesDaTela = useMemo(()=>clientesDoModulo(clientes,"manutencao"),[clientes]);
+  const clienteAtual = clienteSel==="todos" ? null : clientesDaTela.find(c=>c.id===clienteSel) || clientesDaTela[0] || null;
+  const manuts = useMemo(()=>isCampo||!clienteAtual ? todasDemandas : todasDemandas.filter(m=>ehDoCliente(m,clienteAtual)),
+    [todasDemandas,clienteAtual,isCampo]);
+  const abertasDe = c => todasDemandas.filter(m=>STATUS_ABERTOS.includes(m.status)&&(!c||ehDoCliente(m,c))).length;
 
   // Demandas alocadas para mim (campo) — excluindo concluídas
   const minhasDemandas = useMemo(()=>{
@@ -1447,7 +1456,7 @@ export default function Manutencao({ obraAtual }) {
     <div>
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
 
-      {!isCampo && <DevolucaoMaterial tipo="manutencao" colecao="manutencoes" demandas={manuts}
+      {!isCampo && <DevolucaoMaterial tipo="manutencao" colecao="manutencoes" demandas={todasDemandas}
         nomeDe={m=>[`OT ${m.numeroCaso||m.numeroOT||"–"}`, m.agencia||m.agenciaNome||m.cliente, m.titulo].filter(Boolean).join(" · ")}/>}
 
       <div className="panel-header">
@@ -1458,6 +1467,23 @@ export default function Manutencao({ obraAtual }) {
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
+
+      {!isCampo && clientesDaTela.length>0 && (
+        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8,marginBottom:12}}>
+          <span style={{fontSize:12,color:"#7A7A7A"}}>Cliente:</span>
+          {[...clientesDaTela,null].map(c=>{
+            const ativo = (c?.id||"todos")===(clienteAtual?.id||"todos");
+            return (
+              <button key={c?.id||"todos"} type="button" aria-pressed={ativo}
+                onClick={()=>{ setClienteSel(c?.id||"todos"); setKpiFiltro(""); setFiltros(f=>({...f,clienteNome:""})); }}
+                style={{border:`1px solid ${ativo?"#1A1A1A":"var(--border)"}`,background:ativo?"#1A1A1A":"#fff",color:ativo?"#fff":"#333",
+                  borderRadius:20,padding:"6px 14px",fontSize:13,cursor:"pointer"}}>
+                {c ? (c.razaoSocial||c.nome) : "Todos"} <strong>{abertasDe(c)}</strong>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Prioridades */}
       {!isCampo && (
@@ -2028,7 +2054,7 @@ export default function Manutencao({ obraAtual }) {
           criadoPor={{ nome:userProfile?.nome||currentUser?.email, uid:currentUser?.uid }}
           onClose={()=>setModal(null)}
           addToast={addToast}
-          todasManuts={manuts}
+          todasManuts={todasDemandas}
         />
       )}
     </div>

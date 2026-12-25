@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
+import { clientesDoModulo } from "../utils/clientesModulo";
 import AvisoProgramacao from "../components/AvisoProgramacao";
 import { isGestorOuAdm, isNivelIntermediario, isCampo as isCampoHelper } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
@@ -122,7 +123,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
   // Agências disponíveis para seleção (todas as agências de todos os clientes)
   const todasAgencias = useMemo(() => {
     const lista = [];
-    clientes.forEach(c => {
+    clientesDoModulo(clientes, "emergencial").forEach(c => {
       (c.agencias || []).forEach(a => {
         lista.push({
           clienteId: c.id,
@@ -302,7 +303,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
             <select value={clienteFiltro} onChange={e => { setClienteFiltro(e.target.value); setBuscaAg(""); }}
               style={{ flex: "0 0 220px", fontSize: 13 }}>
               <option value="">Todos os clientes</option>
-              {clientes.map(c => <option key={c.id} value={c.id}>{c.razaoSocial || c.nomeFantasia}</option>)}
+              {clientesDoModulo(clientes, "emergencial").map(c => <option key={c.id} value={c.id}>{c.razaoSocial || c.nomeFantasia}</option>)}
             </select>
             <input
               value={buscaAg}
