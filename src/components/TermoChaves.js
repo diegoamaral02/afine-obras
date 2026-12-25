@@ -1,6 +1,5 @@
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useState } from "react";
-import AssinaturaDigital from "./AssinaturaDigital";
 import { exportarTermoChavesBradescoParaPDF } from "../utils/exportPDF";
 
 const hoje = () => hojeBrasilia();
@@ -22,20 +21,17 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
     // Recebedor (Gerência da Agência)
     nomeRecebedor: "",
     dataRecebedor: hoje(),
-    assinRecebedor: null,
     // Entregador (Construtora)
     nomeEntregador: "Diego Amaral",
     celularEntregador: "(11) 99188-5538",
     agenciaEntregador: obra?.agenciaNome || "",
-    assinEntregador: null,
   });
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const podeAvancar = () => {
     if (etapa === 1) return form.projeto && form.agencia;
-    if (etapa === 2) return !!form.assinRecebedor;
-    if (etapa === 3) return !!form.assinEntregador;
+    if (etapa === 2) return !!form.nomeRecebedor;
     return true;
   };
 
@@ -54,7 +50,7 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
     <div style={{ padding: "0 0 24px" }}>
       {/* Steps */}
       <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-        {["Informações", "Assin. Recebedor", "Assin. Entregador"].map((label, i) => (
+        {["Informações", "Recebedor", "Entregador"].map((label, i) => (
           <div key={i} style={{
             flex: 1, textAlign: "center", padding: "6px 4px", borderRadius: 6,
             background: etapa === i + 1 ? "var(--amarelo)" : etapa > i + 1 ? "var(--verde)" : "#eee",
@@ -130,11 +126,7 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
               <input type="date" className="form-control" value={form.dataRecebedor} onChange={e => set("dataRecebedor", e.target.value)} />
             </div>
           </div>
-          <AssinaturaDigital
-            label="Assinatura do Recebedor"
-            assinatura={form.assinRecebedor}
-            onChange={v => set("assinRecebedor", v)}
-          />
+          <div style={{fontSize:12,color:"#555"}}>A assinatura é colhida no papel, no PDF impresso.</div>
         </div>
       )}
 
@@ -157,11 +149,7 @@ export default function TermoChaves({ obra, onSalvar, onCancelar }) {
               <input className="form-control" value={form.agenciaEntregador} onChange={e => set("agenciaEntregador", e.target.value)} />
             </div>
           </div>
-          <AssinaturaDigital
-            label="Assinatura do Entregador"
-            assinatura={form.assinEntregador}
-            onChange={v => set("assinEntregador", v)}
-          />
+          <div style={{fontSize:12,color:"#555"}}>A assinatura é colhida no papel, no PDF impresso.</div>
         </div>
       )}
 

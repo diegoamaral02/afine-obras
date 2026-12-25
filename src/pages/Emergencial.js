@@ -24,7 +24,6 @@ import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import OSDigital from "../components/OSDigital";
 import TermoChaves from "../components/TermoChaves";
-import AssinaturaDigital from "../components/AssinaturaDigital";
 import { exportarTermoChavesParaPDF } from "../utils/exportPDF";
 
 const STATUS_OPTS = ["ABERTA","EM ANDAMENTO","AGUARDANDO VALIDAÇÃO","CONCLUÍDA","CANCELADA"];
@@ -602,11 +601,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
                 </div>
               </div>
 
-              <AssinaturaDigital
-                label="Assinatura de quem recebeu as chaves"
-                assinatura={form.termoChaves?.assinatura}
-                onChange={(b64)=>setTermoChaves("assinatura",b64)}
-              />
+              <div style={{fontSize:12,color:"#555",marginBottom:8}}>A assinatura é colhida no papel: gere o PDF, imprima e peça para assinar no local.</div>
 
               <div style={{display:"flex",gap:8,marginBottom:8}}>
                 <button type="button" onClick={()=>setTermoChavesModelo("afine")}

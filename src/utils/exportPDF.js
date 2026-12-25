@@ -718,7 +718,7 @@ export function exportarTermoChavesParaPDF(termo) {
   .corpo p{margin-bottom:16px}
   .corpo strong{font-weight:700}
   .data-local{text-align:right;margin:40px 0 60px}
-  .assinatura-area{text-align:center;margin-top:10px}
+  .assinatura-area{text-align:center;margin-top:80px}
   .assinatura-area img{max-height:90px;max-width:280px;object-fit:contain;display:block;margin:0 auto 6px}
   .linha-assinatura{border-top:1px solid #1a1a1a;width:320px;margin:0 auto 6px}
   .nome-recebeu{font-size:13px;font-weight:700;margin-top:4px}
@@ -742,7 +742,6 @@ export function exportarTermoChavesParaPDF(termo) {
 </div>
 <div class="data-local">São Paulo, ${dia} de ${mes} de ${ano}</div>
 <div class="assinatura-area">
-  ${termo.assinatura ? `<img src="${termo.assinatura}" alt="assinatura">` : ""}
   <div class="linha-assinatura"></div>
   <div style="font-size:11px;color:#888">(assinatura)</div>
   <div class="nome-recebeu">${termo.nomeRecebeu||"–"}</div>

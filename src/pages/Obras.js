@@ -30,7 +30,6 @@ import { ambientesOk, textoPendencias, resumoAmbientes } from "../components/Pla
 import OSDigital from "../components/OSDigital";
 import TermoRecebimento from "../components/TermoRecebimento";
 import TermoChaves from "../components/TermoChaves";
-import AssinaturaDigital from "../components/AssinaturaDigital";
 import CustosDemanda from "../components/CustosDemanda";
 import CustosMaoDeObra from "../components/CustosMaoDeObra";
 import { useToast } from "../hooks/useToast";
@@ -1281,11 +1280,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                 </div>
               </div>
 
-              <AssinaturaDigital
-                label="Assinatura de quem recebeu as chaves"
-                assinatura={form.termoChaves.assinatura}
-                onChange={(b64)=>setTermoChaves("assinatura",b64)}
-              />
+              <div style={{fontSize:12,color:"#555",marginBottom:8}}>A assinatura é colhida no papel: gere o PDF, imprima e peça para assinar no local.</div>
 
               {/* Seletor de formato */}
               <div style={{display:"flex",gap:8,marginBottom:8}}>
@@ -1320,7 +1315,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                 />
               ) : (
                 (() => {
-                  const faltam = !form.termoChaves.nomeRecebeu||!form.termoChaves.quantidadeChaves||!form.termoChaves.cpf||!form.termoChaves.rg||!form.termoChaves.assinatura;
+                  const faltam = !form.termoChaves.nomeRecebeu||!form.termoChaves.quantidadeChaves||!form.termoChaves.cpf||!form.termoChaves.rg;
                   return (
                     <>
                       <button className="btn btn-primary" style={{padding:14,fontSize:14}}
@@ -1332,13 +1327,12 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
                           quantidadeChaves: form.termoChaves.quantidadeChaves,
                           nomeRecebeu: form.termoChaves.nomeRecebeu,
                           cpf: form.termoChaves.cpf, rg: form.termoChaves.rg,
-                          assinatura: form.termoChaves.assinatura,
                           dataDocumento: form.termoChaves.dataDocumento,
                         })}>
                         <span className="emo">📄</span> Gerar PDF do Termo de Entrega de Chaves
                       </button>
                       {faltam && (
-                        <div style={{fontSize:11,color:"var(--vermelho)"}}>Preencha quantidade, nome, CPF, RG e assinatura para gerar o PDF.</div>
+                        <div style={{fontSize:11,color:"var(--vermelho)"}}>Preencha quantidade, nome, CPF e RG para gerar o PDF.</div>
                       )}
                     </>
                   );
