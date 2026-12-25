@@ -436,18 +436,36 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         {!ambientesOk(fotos) && <div className="alert alert-warning" style={{ fontSize:12, marginBottom:8 }}>{textoPendencias(fotos)}</div>}
         {onChange && <>
           <PlantaAmbientes fotos={fotos} ambiente={ambiente} onAmbiente={setAmbiente} />
-          <div className="planta-acao">
-            {!ambiente ? <div className="alert alert-info">Toque no ambiente para tirar a foto.</div> : <>
-              <strong>{ambiente}</strong>
-              <div className="planta-momento">
-                {[["antes","Antes"],["depois","Depois"]].map(([v,n]) => <button type="button" key={v} aria-pressed={momento===v} onClick={()=>setMomento(v)}>{n}</button>)}
+          {!ambiente && <div className="alert alert-info">Toque no ambiente para anexar as fotos.</div>}
+          {ambiente && createPortal(
+            <div className="modal-bg" onClick={e => e.target === e.currentTarget && setAmbiente("")}>
+              <div className="modal">
+                <div className="modal-header">
+                  <h2>{ambiente}</h2>
+                  <button type="button" className="btn-close" aria-label="Fechar" onClick={()=>setAmbiente("")}>×</button>
+                </div>
+                <div className="modal-header-bar" />
+                <div className="modal-body">
+                  <div className="planta-acao">
+                    <div className="planta-momento">
+                      {[["antes","Antes"],["depois","Depois"]].map(([v,n]) => <button type="button" key={v} aria-pressed={momento===v} onClick={()=>setMomento(v)}>
+                        {n} ({fotos.filter(x => x.ambiente===ambiente && !x.croqui && (x.momento==="depois" ? "depois" : "antes")===v).length}/5)
+                      </button>)}
+                    </div>
+                    <button type="button" className="btn btn-primary" style={{ width:"100%" }} onClick={()=>cameraRef.current.click()} disabled={loading}>
+                      {loading ? "Enviando..." : `Tirar foto (${momento})`}
+                    </button>
+                    <button type="button" className="btn" style={{ width:"100%", marginTop:6 }} onClick={()=>galeriaRef.current.click()} disabled={loading}>Escolher da galeria</button>
+                  </div>
+                  <div className="photo-grid" style={{ marginTop:10 }}>
+                    {fotos.map((foto, idx) => ({ foto, idx })).filter(x => x.foto.ambiente === ambiente).map(({ foto, idx }) => renderThumb(foto, idx))}
+                  </div>
+                  <button type="button" className="btn" style={{ width:"100%", marginTop:10 }} onClick={()=>setAmbiente("")}>Pronto</button>
+                </div>
               </div>
-              <button type="button" className="btn btn-primary" style={{ width:"100%" }} onClick={()=>cameraRef.current.click()} disabled={loading}>
-                {loading ? "Enviando..." : `Tirar foto (${momento})`}
-              </button>
-              <button type="button" className="btn" style={{ width:"100%", marginTop:6 }} onClick={()=>galeriaRef.current.click()} disabled={loading}>Escolher da galeria</button>
-            </>}
-          </div>
+            </div>,
+            document.body
+          )}
           <input ref={cameraRef} type="file" accept="image/*" multiple capture="environment" onChange={handleFiles} style={{ display:"none" }} />
           <input ref={galeriaRef} type="file" accept="image/*" multiple onChange={handleFiles} style={{ display:"none" }} />
         </>}
