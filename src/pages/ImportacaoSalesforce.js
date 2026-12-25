@@ -11,7 +11,7 @@ import RevisaoCotacoes from "../components/RevisaoCotacoes";
 import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compararImportacao";
 import JSZip from "jszip";
 import { lerXlsx } from "../utils/lerXlsx";
-import { emModoRobo, avisarRobo, protegerStatus, mudancasDeStatus, notificarFiscais, registrarAtualizacao } from "../utils/robo";
+import { emModoRobo, avisarRobo, exigirValidacao, protegerStatus, mudancasDeStatus, notificarFiscais, registrarAtualizacao } from "../utils/robo";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 
 const CHAVE_PREF = "afine-import-sf";
@@ -445,7 +445,8 @@ export default function ImportacaoSalesforce() {
         linhas.map(r => normalizarLinha(r, mapaUsado)),
         snap.docs.map(d => ({ ...d.data(), id: d.id }))
       );
-      setAnalise(emModoRobo() ? protegerStatus(res) : res);
+      const validar = exigirValidacao(res);
+      setAnalise(emModoRobo() ? protegerStatus(validar) : validar);
       setGrupo(GRUPOS.find(g => res.itens.some(i => i.tipo === g.tipo))?.tipo || "novo");
       setReabrir(false);
       setEtapa("preview");
@@ -551,7 +552,7 @@ export default function ImportacaoSalesforce() {
               }
             : {
                 ...mudancas,
-                ...(mudancas.status === "CONCLUÍDA" ? { dataConclusao: hojeBrasilia() } : {}),
+                ...((mudancas.statusSalesforce || mudancas.status) === "CONCLUÍDA" && !atual.dataConclusao ? { dataConclusao: hojeBrasilia() } : {}),
                 ...("cliente" in mudancas ? vinculo : {}),
                 ...(atual.clienteId ? {} : { clienteId, clienteNome: clienteNomeStr }),
                 updatedAt: agora, importadoEm: agora,
