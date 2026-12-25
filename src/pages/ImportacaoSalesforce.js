@@ -1,6 +1,7 @@
 // src/pages/ImportacaoSalesforce.js
 import React, { useState, useRef, useEffect } from "react";
 import { collection, writeBatch, doc, Timestamp, getDocs, updateDoc, setDoc } from "firebase/firestore";
+import { lancarReceber, idsParaReceber } from "../utils/receber";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { isGestorOuAdm, getDepartamentoEfetivo } from "../constants/departamentos";
@@ -563,6 +564,8 @@ export default function ImportacaoSalesforce() {
 
       try { localStorage.setItem(CHAVE_PREF, JSON.stringify({ mapa, clienteSel: clienteId })); } catch {}
 
+      await lancarReceber(...idsParaReceber(gravar.filter(i => i.atual).map(i => ({ id: i.id, dados: i.mudancas }))))
+        .catch(e => console.error("Contas a receber:", e));
       await notificarFiscais(mudancasDeStatus(gravar)).catch(e => console.error("Aviso aos fiscais:", e));
 
       const criadas = gravar.filter(i => i.tipo === "novo").length;

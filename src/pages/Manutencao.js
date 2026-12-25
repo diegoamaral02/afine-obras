@@ -5,6 +5,7 @@ import { buscarCEP, geocodificar } from "../utils/cep";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, updateDoc } from "firebase/firestore";
+import { lancarReceber } from "../utils/receber";
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
@@ -362,33 +363,12 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
             .then(snap => snap.docs.forEach(d => enviarNotificacao(d.id, NOTIF.SEM_OT(form.titulo||"Manutenção")).catch(()=>{})))
             .catch(()=>{});
         }
-        // Manutenção CONCLUÍDA: upsert do lançamento A RECEBER no Financeiro
+        // Concluída com orçamento aprovado: cria a conta a receber (ou atualiza o valor em aberto)
         if (statusFinal === "CONCLUÍDA" && manut?.id) {
-          const mesAtual = hojeBrasilia().slice(0,7);
-          const proxMes  = new Date(); proxMes.setMonth(proxMes.getMonth() + 1);
-          const venc15   = `${proxMes.getFullYear()}-${String(proxMes.getMonth()+1).padStart(2,"0")}-15`;
-          const agora    = new Date().toISOString();
-          const novoValor = Number(form.valorServico) || 0;
           try {
-            const snap = await getDocs(query(
-              collection(db, "financeiro"),
-              where("demandaId", "==", manut.id),
-              where("tipo", "==", "RECEBER"),
-              limit(1)
-            ));
-            if (!snap.empty) {
-              // Já existe: atualizar valor e dados
-              await updateDoc(doc(db, "financeiro", snap.docs[0].id), {
-                valor:       novoValor,
-                obraNome:    form.cliente || "",
-                cliente:     form.cliente || "",
-                demandaNome: form.titulo  || "",
-                updatedAt:   agora,
-              });
-              addToast("✓ Lançamento a receber atualizado no Financeiro!");
-            } else {
-              addToast("⚠️ Nenhum lançamento a receber encontrado no Financeiro para esta manutenção.", "warning");
-            }
+            const r = await lancarReceber(manut.status !== "CONCLUÍDA" || manut.statusAprovacao !== form.statusAprovacao ? [manut.id] : [], [manut.id]);
+            if (r.criadas) addToast("✓ Conta a receber criada no Financeiro.");
+            else if (r.atualizadas) addToast("✓ Conta a receber atualizada no Financeiro.");
           } catch(e) {
             addToast("Aviso: erro ao sincronizar Financeiro: " + e.message, "warning");
           }
@@ -1329,6 +1309,7 @@ export default function Manutencao({ obraAtual }) {
         : kpi==="pausado"    ? m.status==="PAUSADO"
         : kpi==="pendencias" ? m.status==="PENDÊNCIAS"
         : kpi==="validacao"  ? m.status==="AGUARDANDO VALIDAÇÃO"
+        : kpi==="pecas"      ? m.status==="AGUARDANDO PEÇAS"
         : kpi==="concluidas" ? true
         : kpi==="garantia"   ? m.garantia==="SIM"
         : kpi==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
@@ -1393,6 +1374,7 @@ export default function Manutencao({ obraAtual }) {
   const emAberto   = manuts.filter(m=>STATUS_ABERTOS.includes(m.status)).length;
   const pausados   = manuts.filter(m=>m.status==="PAUSADO").length;
   const pendencias = manuts.filter(m=>m.status==="PENDÊNCIAS").length;
+  const pecas      = manuts.filter(m=>m.status==="AGUARDANDO PEÇAS").length;
   const validacao  = manuts.filter(m=>m.status==="AGUARDANDO VALIDAÇÃO").length;
   const garantia   = manuts.filter(m=>m.garantia==="SIM").length;
   const semOT      = manuts.filter(m=>m.semOT).length;
@@ -1519,6 +1501,7 @@ export default function Manutencao({ obraAtual }) {
           {id:"andamento", label:"Em andamento",         val:emAndamento, color:"var(--azul)"},
           {id:"pausado",   label:"Pausado",              val:pausados,    color:"#8B5CF6"},
           {id:"pendencias",label:"Pendências",           val:pendencias,  color:"#EA580C"},
+          {id:"pecas",     label:"Aguardando peças",     val:pecas,       color:"#A16207"},
           {id:"validacao", label:"Aguardando validação", val:validacao,   color:"#0E7490"},
           {id:"concluidas",label:"Concluídas",           val:concl,       color:"var(--verde)"},
           {id:"garantia",  label:"Em garantia",          val:garantia,    color:"var(--azul)"},

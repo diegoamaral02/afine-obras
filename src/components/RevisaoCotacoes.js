@@ -1,6 +1,7 @@
 // Revisão e gravação dos valores orçados vindos do relatório de cotações
 import React, { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, writeBatch, Timestamp } from "firebase/firestore";
+import { lancarReceber, idsParaReceber } from "../utils/receber";
 import { db } from "../firebase";
 import { compararCotacoes } from "../utils/compararCotacoes";
 import { valorServicoSugerido } from "../utils/compararImportacao";
@@ -82,6 +83,7 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair, auto, onFim }
         await batch.commit();
         feitas += lote.length;
       }
+      await lancarReceber(...idsParaReceber(paraGravar)).catch(e => console.error("Contas a receber:", e));
       setGravadas(feitas);
       setEstado("fim");
     } catch (e) {

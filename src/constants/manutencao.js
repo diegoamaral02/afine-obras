@@ -22,7 +22,7 @@ export const STATUS_MANUTENCAO = ["ABERTA","EM ANDAMENTO","PAUSADO","PENDÊNCIAS
 // "ABERTA" continua sendo o valor gravado; na tela aparece como "NOVO"
 export const rotuloStatus = s => s === "ABERTA" ? "NOVO" : s;
 // Demandas ainda não encerradas (contam como "em aberto")
-export const STATUS_ABERTOS = ["ABERTA","EM ANDAMENTO","PAUSADO","PENDÊNCIAS","AGUARDANDO VALIDAÇÃO"];
+export const STATUS_ABERTOS = ["ABERTA","EM ANDAMENTO","PAUSADO","PENDÊNCIAS","AGUARDANDO PEÇAS","AGUARDANDO VALIDAÇÃO"];
 export const TIPOS_MANUTENCAO  = ["corretiva","preventiva","preditiva","emergencial"];
 export const PRIORIDADES       = ["baixa","normal","alta","urgente"];
 
