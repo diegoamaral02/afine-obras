@@ -17,3 +17,6 @@ export function ehDoCliente(demanda, c) {
   const nomes = nomesDe(c);
   return nomes.includes(simples(demanda.clienteNome)) || nomes.includes(simples(demanda.cliente));
 }
+
+// cadastro antigo, sem a escolha: só o Itaú usa Salesforce
+export const usaSalesforce = c => c.usaSalesforce ?? ehItau(c);

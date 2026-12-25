@@ -8,7 +8,7 @@ import { collection, onSnapshot, query, where, doc, getDoc, getDocs, limit, upda
 import { db } from "../firebase";
 import { statusBadge, fmtDate, initials } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
-import { clientesDoModulo, apareceEm, ehDoCliente } from "../utils/clientesModulo";
+import { clientesDoModulo, apareceEm, ehDoCliente, usaSalesforce } from "../utils/clientesModulo";
 import AvisoProgramacao from "../components/AvisoProgramacao";
 import Modal from "../components/Modal";
 import DevolucaoMaterial from "../components/DevolucaoMaterial";
@@ -1463,7 +1463,7 @@ export default function Manutencao({ obraAtual }) {
         <div>
           <div className="panel-title">Manutenções</div>
           <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {emAberto} em aberto</div>
-          {!isCampo && <AvisoRobo />}
+          {!isCampo && (clienteAtual ? usaSalesforce(clienteAtual) : !clientesDaTela.length || clientesDaTela.some(usaSalesforce)) && <AvisoRobo />}
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>

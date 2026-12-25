@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
-import { MODULOS_CLIENTE } from "../utils/clientesModulo";
+import { MODULOS_CLIENTE, usaSalesforce } from "../utils/clientesModulo";
 import Modal from "../components/Modal";
 import KanbanBoard from "../components/KanbanBoard";
 import { useToast } from "../hooks/useToast";
@@ -184,6 +184,7 @@ function ClienteModal({ cliente, onClose, addToast }) {
     obs:          cliente?.obs          || "",
     agencias:     cliente?.agencias     || [],
     modulos:      cliente?.modulos      || MODULOS_CLIENTE.map(m=>m[0]),
+    usaSalesforce: cliente ? usaSalesforce(cliente) : false,
   });
   const [saving, setSaving] = useState(false);
   const [novaAgencia, setNovaAgencia] = useState({ nome:"", agenciaFilial:"", cep:"", endereco:"", numero:"", bairro:"", cidade:"", uf:"" });
@@ -303,6 +304,12 @@ function ClienteModal({ cliente, onClose, addToast }) {
                 </label>
               ))}
             </div>
+          </div>
+          <div className="form-group span-2">
+            <label style={{display:"inline-flex",alignItems:"center",gap:6,cursor:"pointer",fontSize:13}}>
+              <input type="checkbox" style={{width:17,height:17}} checked={form.usaSalesforce} onChange={e=>set("usaSalesforce",e.target.checked)}/>
+              Usa Salesforce
+            </label>
           </div>
           <div className="form-group"><label>Status</label>
             <select value={form.status} onChange={e=>set("status",e.target.value)}>
