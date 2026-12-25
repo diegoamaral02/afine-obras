@@ -12,6 +12,7 @@ import { compararImportacao, valorNumero, STATUS_FINAIS } from "../utils/compara
 import JSZip from "jszip";
 import { lerXlsx } from "../utils/lerXlsx";
 import { emModoRobo, avisarRobo, protegerStatus, mudancasDeStatus, notificarFiscais, registrarAtualizacao } from "../utils/robo";
+import { hojeBrasilia } from "../utils/hojeBrasilia";
 
 const CHAVE_PREF = "afine-import-sf";
 const GRUPOS = [
@@ -550,6 +551,7 @@ export default function ImportacaoSalesforce() {
               }
             : {
                 ...mudancas,
+                ...(mudancas.status === "CONCLUÍDA" ? { dataConclusao: hojeBrasilia() } : {}),
                 ...("cliente" in mudancas ? vinculo : {}),
                 ...(atual.clienteId ? {} : { clienteId, clienteNome: clienteNomeStr }),
                 updatedAt: agora, importadoEm: agora,
