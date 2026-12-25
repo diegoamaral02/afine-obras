@@ -20,6 +20,8 @@ import { abrirRelatorio } from "../utils/relatorioDia";
 const COLECOES = { manutencao: "manutencoes", emergencial: "emergenciais", obra: "obras" };
 const br = iso => iso.split("-").reverse().slice(0, 2).join("/");
 
+const otDe = d => d.numeroOT || d.salesforceId || d.numeroCaso || "";
+
 function normalizar(tipo, d) {
   const prazo = String((tipo === "manutencao" ? d.dataPrevista : tipo === "emergencial" ? d.previsaoConclusao : d.termino) || "").slice(0, 10);
   const ag = agenciasDe(d)[0];
@@ -109,7 +111,7 @@ export default function ProgramarDia() {
   // a lista mostra só o tipo e a zona escolhidos; o que já foi marcado continua na programação
   const sugestoes = grupos.map(g => ({ ...g, visiveis: g.itens.filter(i => !tipo || i.tipo === tipo) })).filter(g => g.visiveis.length &&
     (!zona || g.regiao === zona) &&
-    (!termo || [g.nome, ...g.visiveis.map(i => `${i.numeroCaso || i.numeroOT || ""} ${i.resumo}`)].join(" ").toLowerCase().includes(termo)));
+    (!termo || [g.nome, ...g.visiveis.map(i => `${otDe(i)} ${i.numeroCaso || ""} ${i.resumo}`)].join(" ").toLowerCase().includes(termo)));
   const contagem = t => demandas.filter(d => aberta(d) && (!t || d.tipo === t)).length;
 
   const alternar = g => {
@@ -291,6 +293,7 @@ export default function ProgramarDia() {
                   <label className="prog-linha">
                     <input type="checkbox" checked={marcadas > 0} onChange={() => alternar(g)} />
                     <span className="prog-nome">{g.nome}
+                      {g.visiveis.some(otDe) && <small style={{ color: "#1A1A1A" }}>OT {g.visiveis.map(otDe).filter(Boolean).join(", ")}</small>}
                       <small>{[...new Set(g.visiveis.map(i => NOME_TIPO[i.tipo]))].join(" + ")} · <span style={{ color: corPrazo(g.prazo), fontWeight: g.prazo && g.prazo < hoje ? 700 : 400 }}>{prazoTexto(g.prazo)}</span> · {g.regiao}</small>
                     </span>
                     <span className="prog-qtd">{g.visiveis.length} {g.visiveis.length === 1 ? "demanda" : "demandas"}</span>
@@ -298,7 +301,7 @@ export default function ProgramarDia() {
                   {marcadas > 0 && g.visiveis.map(i => (
                     <label key={i.id} className="prog-demanda">
                       <input type="checkbox" checked={marcados.includes(i.id)} onChange={() => alternarItem(i.id)} />
-                      <span><strong>{NOME_TIPO[i.tipo]}</strong> {i.numeroCaso || i.numeroOT || ""} · {i.resumo} <span style={{ color: corPrazo(i.prazo) }}>({prazoTexto(i.prazo)})</span></span>
+                      <span><strong>{NOME_TIPO[i.tipo]}</strong> {otDe(i) && `OT ${otDe(i)}`} · {i.resumo} <span style={{ color: corPrazo(i.prazo) }}>({prazoTexto(i.prazo)})</span></span>
                     </label>
                   ))}
                 </div>
