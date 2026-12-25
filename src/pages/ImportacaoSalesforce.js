@@ -1,4 +1,5 @@
 // src/pages/ImportacaoSalesforce.js
+import { carimbar } from "../utils/tempos";
 import React, { useState, useRef, useEffect } from "react";
 import { collection, writeBatch, doc, Timestamp, getDocs, updateDoc, setDoc } from "firebase/firestore";
 import { lancarReceber, idsParaReceber } from "../utils/receber";
@@ -317,6 +318,11 @@ function sugerirMapa(headers) {
 }
 
 // ── Componente principal ───────────────────────────────────────────────────────
+const marcosDaImportacao = (atual, mudancas) => {
+  const marcos = carimbar("manutencoes", atual, { ...atual, ...mudancas }, new Date().toISOString());
+  return Object.keys(marcos).length ? { marcos } : {};
+};
+
 export default function ImportacaoSalesforce() {
   const { userProfile } = useAuth();
   const fileRef = useRef(null);
@@ -556,6 +562,7 @@ export default function ImportacaoSalesforce() {
                 ...((mudancas.statusSalesforce || mudancas.status) === "CONCLUÍDA" && !atual.dataConclusao ? { dataConclusao: hojeBrasilia() } : {}),
                 ...("cliente" in mudancas ? vinculo : {}),
                 ...(atual.clienteId ? {} : { clienteId, clienteNome: clienteNomeStr }),
+                ...marcosDaImportacao(atual, mudancas),
                 updatedAt: agora, importadoEm: agora,
               }, { merge: true });
         });

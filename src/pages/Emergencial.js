@@ -1,4 +1,5 @@
 // src/pages/Emergencial.js — Demandas Emergenciais (múltiplos clientes)
+import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -69,6 +70,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
     status: "ABERTA",
     entrada: "",
     inicioObra: "",
+    dataVistoria: "",
     previsaoConclusao: "",
     conclusaoReal: "",
     agenda: "",
@@ -372,6 +374,10 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
           <div className="form-group">
             <label>Entrada</label>
             <input type="date" value={form.entrada} onChange={e => set("entrada", e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Data da Vistoria</label>
+            <input type="date" value={form.dataVistoria} onChange={e => set("dataVistoria", e.target.value)} />
           </div>
           <div className="form-group">
             <label>Início de Obra</label>
@@ -683,6 +689,7 @@ export default function Emergencial() {
   const { toasts, addToast } = useToast();
   const isGestor = isGestorOuAdm(userProfile) || isNivelIntermediario(userProfile);
   const souCampo = isCampoHelper(userProfile);
+  const [verTempos, setVerTempos] = useState(false);
 
   const [items, setItems] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -744,6 +751,14 @@ export default function Emergencial() {
     return c;
   }, [items]);
 
+  if (verTempos && !souCampo) return (
+    <div>
+      <div className="panel-header"><div className="panel-title">Emergencial</div></div>
+      <AbasTempos tempos onMudar={setVerTempos} />
+      <TemposDoProcesso colecao="emergenciais" demandas={items} clientes={clientes} />
+    </div>
+  );
+
   return (
     <div>
       <div className="toast-container">{toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
@@ -758,6 +773,8 @@ export default function Emergencial() {
         </div>
         {isGestor && <button className="btn btn-primary" onClick={() => setModal({ item: null })}>+ Nova demanda</button>}
       </div>
+
+      {!souCampo && <AbasTempos tempos={false} onMudar={setVerTempos} />}
 
       {/* KPIs */}
       <div className="metrics-grid" style={{ marginBottom: 16 }}>

@@ -1,4 +1,5 @@
 // Revisão e gravação dos valores orçados vindos do relatório de cotações
+import { carimbar } from "../utils/tempos";
 import React, { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, writeBatch, Timestamp } from "firebase/firestore";
 import { lancarReceber, idsParaReceber } from "../utils/receber";
@@ -59,7 +60,10 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair, auto, onFim }
   const paraGravar = analise.itens
     .map(i => {
       const servico = novoServico(i);
+      const marcos = preencher && i.aprovacao
+        ? carimbar("manutencoes", { status: i.demandaStatus }, { statusAprovacao: i.aprovacao }, new Date().toISOString()) : {};
       return { id: i.id, dados: {
+        ...(Object.keys(marcos).length ? { marcos } : {}),
         ...i.mudancas,
         ...(preencher && i.aprovacao ? { statusAprovacao: i.aprovacao } : {}),
         ...(servico !== undefined ? { valorServico: servico } : {}),

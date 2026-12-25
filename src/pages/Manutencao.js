@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { semEmoji } from "../utils/semEmoji";
 import { STATUS_MANUTENCAO, STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import { buscarCEP, geocodificar } from "../utils/cep";
@@ -1258,6 +1259,7 @@ export default function Manutencao({ obraAtual }) {
 
   // Seletor de cliente: abre sempre no primeiro (Itaú). O campo vê todas as suas demandas.
   const [clienteSel, setClienteSel] = useState("");
+  const [verTempos, setVerTempos] = useState(false);
   const clientesDaTela = useMemo(()=>clientesDoModulo(clientes,"manutencao"),[clientes]);
   const clienteAtual = clienteSel==="todos" ? null : clientesDaTela.find(c=>c.id===clienteSel) || clientesDaTela[0] || null;
   const manuts = useMemo(()=>isCampo||!clienteAtual ? todasDemandas : todasDemandas.filter(m=>ehDoCliente(m,clienteAtual)),
@@ -1434,6 +1436,14 @@ export default function Manutencao({ obraAtual }) {
     else setAba("lista");
   },[isCampo]);
 
+  if (verTempos && !isCampo) return (
+    <div>
+      <div className="panel-header"><div className="panel-title">Manutenções</div></div>
+      <AbasTempos tempos onMudar={setVerTempos}/>
+      <TemposDoProcesso colecao="manutencoes" demandas={todasDemandas} clientes={clientes} clienteInicial={clienteSel}/>
+    </div>
+  );
+
   return (
     <div>
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
@@ -1449,6 +1459,7 @@ export default function Manutencao({ obraAtual }) {
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
+      {!isCampo && <AbasTempos tempos={false} onMudar={setVerTempos}/>}
 
       {!isCampo && clientesDaTela.length>0 && (
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8,marginBottom:12}}>

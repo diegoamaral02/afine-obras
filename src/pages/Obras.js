@@ -1,4 +1,5 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
+import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { semEmoji } from "../utils/semEmoji";
 import React, { useEffect, useState, useMemo } from "react";
@@ -1399,6 +1400,8 @@ function ModalConfirmacaoExclusao({ nome, onConfirmar, onCancelar }) {
 export default function Obras({ onObraSelect }) {
   const { userProfile, currentUser } = useAuth();
   const souCampo = isCampo(userProfile);
+  const [verTempos, setVerTempos] = useState(false);
+  const podeTempos = !souCampo && !isExterno(userProfile);
   const isMobile = useIsMobile();
   const { toasts, addToast } = useToast();
   const [obras,   setObras]   = useState([]);
@@ -1500,11 +1503,21 @@ export default function Obras({ onObraSelect }) {
     { tipo:"multi", key:"status", label:"Status", largo:true, opcoes: statusList.map(s=>({value:s,label:s})) },
   ];
 
+  if (verTempos && podeTempos) return (
+    <div>
+      <div className="panel-header"><div className="panel-title">Obras</div></div>
+      <AbasTempos tempos onMudar={setVerTempos}/>
+      <TemposDoProcesso colecao="obras" demandas={obras} clientes={clientes}/>
+    </div>
+  );
+
   return (
     <div>
       <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
       {!souCampo && <DevolucaoMaterial tipo="obra" colecao="obras" demandas={obras}
         nomeDe={o=>[o.nome, o.agenciaNome].filter(Boolean).join(" · ")||"Obra"}/>}
+
+      {podeTempos && <AbasTempos tempos={false} onMudar={setVerTempos}/>}
 
       <div className="panel-header">
         <div>

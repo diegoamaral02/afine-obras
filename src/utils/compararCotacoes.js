@@ -71,6 +71,7 @@ export function compararCotacoes(linhas, cols, existentes) {
       // só preenche a aprovação de quem está sem nenhuma
       aprovacao: atual.statusAprovacao ? "" : c.aprovacao,
       statusAtual: atual.statusAprovacao || "",
+      demandaStatus: atual.status || "",
       servicoAtual: atual.valorServico || "",
       mudancas,
     });
