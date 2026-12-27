@@ -869,10 +869,10 @@ export default function DRE() {
       {loading&&<div className="spinner"/>}
       {!loading&&(
         <>
-          {aba==="mensal"     &&<AbaVisaoMensal       lancs={lancs} compras={compras} despesas={despesas}/>}
-          {aba==="resultado"  &&<AbaResultadoProjeto lancs={lancs} obras={obras} compras={compras} despesas={despesas} manuts={manuts} transferencias={transferencias}/>}
-          {aba==="comparativo"&&<AbaComparativo      lancs={lancs} obras={obras} compras={compras} despesas={despesas}/>}
-          {aba==="clientes"   &&<AbaCliente          lancs={lancs} obras={obras} compras={compras} despesas={despesas}/>}
+          {aba==="mensal"     &&<AbaVisaoMensal       lancs={lancs.filter(l=>!l.compraId)} compras={compras} despesas={despesas}/>}
+          {aba==="resultado"  &&<AbaResultadoProjeto lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas} manuts={manuts} transferencias={transferencias}/>}
+          {aba==="comparativo"&&<AbaComparativo      lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas}/>}
+          {aba==="clientes"   &&<AbaCliente          lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas}/>}
           {aba==="indicadores"&&<AbaIndicadores      lancs={lancs} obras={obras} compras={compras} manuts={manuts}/>}
           {aba==="abc"        &&<AbaCurvaABC         movs={movs} mats={mats}/>}
         </>

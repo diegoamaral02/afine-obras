@@ -1,4 +1,5 @@
 // src/pages/Compras.js — v5: permissões revisadas + recusa/revisão + rastreio por etapa + PDF + catálogo de itens
+import { sincronizarPagar } from "../utils/pagar";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import ReactDOM from "react-dom";
@@ -1021,6 +1022,13 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     await batch.commit();
   }
 
+  async function atualizarContaPagar(id) {
+    try {
+      const r = await sincronizarPagar(id);
+      if (r) addToast(`✓ Conta a pagar ${r} no Financeiro.`);
+    } catch (e) { addToast("Compra salva, mas a conta a pagar não foi atualizada: " + e.message, "warning"); }
+  }
+
   async function salvar(novoStatus, paraDemanda) {
     if (!titulo) { addToast("Informe o título.","error"); return; }
     if (isNova && !itens.length) { addToast("Adicione pelo menos 1 item.","error"); return; }
@@ -1051,6 +1059,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
     setSaving(true);
     try {
       const data = buildPayload(novoStatus);
+      if (novoStatus === "APROVADA" && etapaAtual !== "APROVADA") data.gerarPagar = true;
       // Confirma recebimento conforme → lança entrada no estoque central uma única vez
       const confirmandoRecebimentoConforme =
         compra?.id && etapaAtual==="RECEBIDO" && novoStatus==="AGUARD. NF" &&
@@ -1060,6 +1069,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
       if (compra?.id) {
         await updateComAuditoria("compras", compra.id, data, currentUser?.uid, nomeUser);
         if (confirmandoRecebimentoConforme) await lancarEntradaEstoque(paraDemanda);
+        await atualizarContaPagar(compra.id);
         // Notificar solicitante quando compra for aprovada
         if (novoStatus === "APROVADA" && compra.solicitanteId && compra.solicitanteId !== currentUser?.uid) {
           await enviarNotificacao(compra.solicitanteId, NOTIF.COMPRA_APROVADA(titulo)).catch(()=>{});
@@ -1096,6 +1106,7 @@ function CompraModal({ compra, obras, manutencoes, emergenciais, fornecedores, o
         atorRecusa:   nomeUser,
         recusadoEm:   agora(),
       }, currentUser?.uid, nomeUser);
+      await atualizarContaPagar(compra.id);
       addToast(tipo==="recusa"?"Compra recusada.":"Enviado para revisão.");
       onClose();
     } catch(err) { addToast("Erro: "+err.message,"error"); }
@@ -1934,6 +1945,7 @@ export default function Compras() {
                 onClick={async()=>{
                   try{
                     await deleteComAuditoria("compras",excluindo.id,currentUser?.uid,nomeUser,{titulo:excluindo.titulo});
+                    await sincronizarPagar(excluindo.id).catch(()=>addToast("A conta a pagar desta compra não foi cancelada. Confira no Financeiro.","warning"));
                     addToast(`Compra "${excluindo.titulo}" excluída.`);
                   }catch(e){addToast("Erro ao excluir: "+e.message,"error");}
                   setExcluindo(null);

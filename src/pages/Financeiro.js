@@ -1114,8 +1114,8 @@ export default function Financeiro() {
           {aba==="lancamentos"   &&<AbaLancamentos    lancs={lancs} obras={obras} addToast={addToast}/>}
           {aba==="contas_pagar"  &&<AbaContasPagar    lancs={lancs} obras={obras} addToast={addToast}/>}
           {aba==="contas_receber"&&<AbaContasReceber  lancs={lancs} obras={obras} addToast={addToast}/>}
-          {aba==="fluxo"         &&<AbaFluxoCaixa     lancs={lancs} compras={compras} despesas={despesas}/>}
-          {aba==="custo_obra"    &&<AbaCustoObra      lancs={lancs} obras={obras} compras={compras} despesas={despesas} addToast={addToast}/>}
+          {aba==="fluxo"         &&<AbaFluxoCaixa     lancs={lancs} compras={compras.filter(c=>!lancs.some(l=>l.compraId===c.id))} despesas={despesas}/>}
+          {aba==="custo_obra"    &&<AbaCustoObra      lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas} addToast={addToast}/>}
           {aba==="manutencao"    &&<FinanceiroManutencao/>}
           {aba==="aging"         &&<AbaAging          lancs={lancs} obras={obras} addToast={addToast}/>}
         </>
