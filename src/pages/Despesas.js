@@ -550,8 +550,8 @@ export default function Despesas() {
     const q1 = query(collection(db,"despesas"), where("data",">=",de), where("data","<=",ate), orderBy("data","desc"), limit(500));
     const u1 = onSnapshot(q1, snap=>{ setDespesas(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false); }, ()=>setLoading(false));
     const u2 = onSnapshot(query(collection(db,"usuarios"),limit(200)), snap=>setFuncionarios(snap.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status==="ATIVO"||!f.status)));
-    const u3 = onSnapshot(query(collection(db,"manutencoes"),limit(500)), snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    const u4 = onSnapshot(query(collection(db,"emergenciais"),limit(500)), snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const u3 = onSnapshot(collection(db,"manutencoes"), snap=>setManutencoes(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    const u4 = onSnapshot(collection(db,"emergenciais"), snap=>setEmergenciais(snap.docs.map(d=>({id:d.id,...d.data()}))));
     return ()=>{u1();u2();u3();u4();};
   },[anoFiltro]);
 
@@ -572,7 +572,7 @@ export default function Despesas() {
   const filtradas = useMemo(()=>{
     const q = search.toLowerCase();
     return despesasVisiveis.filter(d=>{
-      const mQ = !q || d.descricao?.toLowerCase().includes(q) || d.funcionarioNome?.toLowerCase().includes(q) || d.obraNome?.toLowerCase().includes(q) || d.manutencaoTitulo?.toLowerCase().includes(q);
+      const mQ = !q || d.descricao?.toLowerCase().includes(q) || d.funcionarioNome?.toLowerCase().includes(q) || d.obraNome?.toLowerCase().includes(q) || d.manutencaoTitulo?.toLowerCase().includes(q) || d.emergencialLabel?.toLowerCase().includes(q);
       const mPeriodo = dentroPeriodo(d.data, filtros.periodo);
       const mFunc = !filtros.funcionarioNome || d.funcionarioNome===filtros.funcionarioNome;
       const mMetodo = !filtros.metodoPagamento || d.metodoPagamento===filtros.metodoPagamento;
@@ -618,6 +618,7 @@ export default function Despesas() {
       { key:"funcionarioNome", header:"Funcionário" },
       { key:"obraNome", header:"Obra (centro de custo)" },
       { key:"manutencaoTitulo", header:"Manutenção" },
+      { key:"emergencialLabel", header:"Emergencial" },
       { key:"obs", header:"Observações" },
     ]);
   }
@@ -664,7 +665,7 @@ export default function Despesas() {
 
       {/* Filtros */}
       <div className="search-bar" style={{marginBottom:8,position:"relative",display:"flex",alignItems:"center"}}>
-        🔍<input placeholder="Buscar por descrição, funcionário, obra ou manutenção..." value={search} onChange={e=>setSearch(e.target.value)} style={{paddingRight:search?28:undefined}}/>
+        🔍<input placeholder="Buscar por descrição, funcionário, obra, manutenção ou emergencial..." value={search} onChange={e=>setSearch(e.target.value)} style={{paddingRight:search?28:undefined}}/>
         {search && <button onClick={()=>setSearch("")} title="Limpar busca" style={{position:"absolute",right:8,background:"none",border:"none",cursor:"pointer",color:"#7A7A7A",fontSize:16,lineHeight:1,padding:0}}>✕</button>}
       </div>
 
@@ -711,7 +712,8 @@ export default function Despesas() {
                   <td>
                     {d.obraNome && <span className="badge badge-blue" style={{fontSize:10}}><span className="emo">🏗️</span> {d.obraNome}</span>}
                     {d.manutencaoTitulo && <span className="badge badge-amber" style={{fontSize:10}}><span className="emo">🔧</span> {d.manutencaoTitulo}</span>}
-                    {!d.obraNome && !d.manutencaoTitulo && <span style={{color:"#B8B6AE",fontSize:12}}>Sem vínculo</span>}
+                    {d.emergencialLabel && <span className="badge badge-red" style={{fontSize:10}}><span className="emo">🚨</span> {d.emergencialLabel}</span>}
+                    {!d.obraNome && !d.manutencaoTitulo && !d.emergencialLabel && <span style={{color:"#B8B6AE",fontSize:12}}>Sem vínculo</span>}
                   </td>
                   <td>{d.metodoPagamento||"–"}{d.cartao&&<div style={{fontSize:10,color:"#7A7A7A"}}>{d.cartaoPessoal?"💳 pessoal: ":"💳 "}{d.cartao}</div>}</td>
                   <td>
@@ -770,9 +772,10 @@ export default function Despesas() {
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Método</label>
                   <div style={{fontSize:13,color:"#1a1a1a"}}>{resumo.metodoPagamento||"–"}{resumo.cartao&&<span style={{fontSize:11,color:"#7A7A7A"}}> · {resumo.cartao}</span>}</div></div>
               </div>
-              {(resumo.obraNome||resumo.manutencaoTitulo)&&(
+              {(resumo.obraNome||resumo.manutencaoTitulo||resumo.emergencialLabel)&&(
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Vínculo</label>
                   {resumo.obraNome&&<span className="badge badge-blue" style={{fontSize:11}}><span className="emo">🏗️</span> {resumo.obraNome}</span>}
+                  {resumo.emergencialLabel&&<span className="badge badge-red" style={{fontSize:11}}><span className="emo">🚨</span> {resumo.emergencialLabel}</span>}
                   {resumo.manutencaoTitulo&&<span className="badge badge-amber" style={{fontSize:11}}><span className="emo">🔧</span> {resumo.manutencaoTitulo}</span>}
                 </div>
               )}
