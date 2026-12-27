@@ -537,7 +537,7 @@ export default function Despesas() {
   const [loading,       setLoading]      = useState(true);
   const [anoFiltro,     setAnoFiltro]    = useState(anoAtual);
   const [search,        setSearch]       = useState("");
-  const [filtros,       setFiltros]      = useState({ periodo:{de:"",ate:""}, funcionarioNome:"", metodoPagamento:"", obraId:"", categoria:"", statusReembolso:"", revisado:"" });
+  const [filtros,       setFiltros]      = useState({ periodo:{de:"",ate:""}, funcionarioNome:"", metodoPagamento:"", vinculo:"", demandaId:"", categoria:"", statusReembolso:"", revisado:"" });
   const { confirm, confirmModal } = useConfirm();
   const [modal,         setModal]        = useState(null);
   const [preview,       setPreview]      = useState(null);
@@ -569,6 +569,16 @@ export default function Despesas() {
     return d.reembolsado ? "reembolsado" : "pendente";
   }
 
+  // demandas do tipo escolhido (ou de todos), para o filtro de centro de custo
+  const opcoesDemanda = useMemo(()=>{
+    const quer = v => !filtros.vinculo || filtros.vinculo===v;
+    return [
+      ...(quer("obra") ? obras.map(o=>({value:o.id,label:`Obra · ${o.nome||"sem nome"}`})) : []),
+      ...(quer("manutencao") ? manutencoes.map(m=>({value:m.id,label:["Manutenção", m.numeroOT && `OT ${m.numeroOT}`, m.agencia||m.agenciaNome, m.titulo].filter(Boolean).join(" · ")})) : []),
+      ...(quer("emergencial") ? emergenciais.map(e=>({value:e.id,label:["Emergencial", e.processo, e.agencias?.[0]?.agenciaNome, e.sintoma].filter(Boolean).join(" · ")})) : []),
+    ].sort((a,b)=>a.label.localeCompare(b.label));
+  },[obras,manutencoes,emergenciais,filtros.vinculo]);
+
   const filtradas = useMemo(()=>{
     const q = search.toLowerCase();
     return despesasVisiveis.filter(d=>{
@@ -576,11 +586,13 @@ export default function Despesas() {
       const mPeriodo = dentroPeriodo(d.data, filtros.periodo);
       const mFunc = !filtros.funcionarioNome || d.funcionarioNome===filtros.funcionarioNome;
       const mMetodo = !filtros.metodoPagamento || d.metodoPagamento===filtros.metodoPagamento;
-      const mObra = !filtros.obraId || d.obraId===filtros.obraId;
+      const tipo = d.obraId || d.obraNome ? "obra" : d.manutencaoId || d.manutencaoTitulo ? "manutencao" : d.emergencialId || d.emergencialLabel ? "emergencial" : "nenhum";
+      const mVinculo = !filtros.vinculo || tipo===filtros.vinculo;
+      const mDemanda = !filtros.demandaId || [d.obraId, d.manutencaoId, d.emergencialId].includes(filtros.demandaId);
       const mCategoria = !filtros.categoria || d.categoria===filtros.categoria;
       const mReemb = !filtros.statusReembolso || statusReembolsoDe(d)===filtros.statusReembolso;
       const mRevisado = filtros.revisado==="" || (filtros.revisado===true ? !!d.revisado : !d.revisado);
-      return mQ && mPeriodo && mFunc && mMetodo && mObra && mCategoria && mReemb && mRevisado;
+      return mQ && mPeriodo && mFunc && mMetodo && mVinculo && mDemanda && mCategoria && mReemb && mRevisado;
     });
   },[despesas,search,filtros]);
 
@@ -672,7 +684,8 @@ export default function Despesas() {
       <FiltroAvancado
         campos={[
           { tipo:"periodo", key:"periodo", label:"Período" },
-          { tipo:"select", key:"obraId", label:"Obra (centro de custo)", opcoes: obras.map(o=>({value:o.id,label:o.nome})) },
+          { tipo:"select", key:"vinculo", label:"Tipo de vínculo", opcoes: [{value:"obra",label:"Obra"},{value:"manutencao",label:"Manutenção"},{value:"emergencial",label:"Emergencial"},{value:"nenhum",label:"Sem vínculo"}] },
+          { tipo:"select", key:"demandaId", label:"Demanda (centro de custo)", opcoes: opcoesDemanda },
           { tipo:"select", key:"funcionarioNome", label:"Funcionário", opcoes: nomesFuncionarios.map(n=>({value:n,label:n})) },
           { tipo:"select", key:"categoria", label:"Categoria", opcoes: CATEGORIAS.map(c=>({value:c,label:c})) },
           { tipo:"select", key:"metodoPagamento", label:"Método de pagamento", opcoes: METODOS.map(m=>({value:m,label:m})) },
@@ -681,8 +694,8 @@ export default function Despesas() {
           ]},
           ...(podeEditarDespesas ? [{ tipo:"bool", key:"revisado", label:"Revisado" }] : []),
         ]}
-        valores={filtros} onChange={setFiltros}
-        onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, funcionarioNome:"", metodoPagamento:"", obraId:"", categoria:"", statusReembolso:"", revisado:"" })}
+        valores={filtros} onChange={f=>setFiltros(f.vinculo!==filtros.vinculo ? {...f, demandaId:""} : f)}
+        onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, funcionarioNome:"", metodoPagamento:"", vinculo:"", demandaId:"", categoria:"", statusReembolso:"", revisado:"" })}
       />
 
       {loading && <div className="spinner"/>}
