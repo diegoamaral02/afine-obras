@@ -199,14 +199,16 @@ function BuscaDemandaDRE({ demandas, itemFiltro, onChange }) {
 
   const selecionada = demandas.find(d => d._id === itemFiltro);
 
-  const filtradas = demandas.filter(d =>
-    (d.nome||"").toLowerCase().includes(busca.toLowerCase()) ||
-    (d.cliente||"").toLowerCase().includes(busca.toLowerCase())
-  );
+  const sem = v => String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  // texto da demanda já escolhida não filtra a lista
+  const termo = selecionada ? "" : sem(busca).trim().replace(/^ot\s*/,"");
+  const achadas = termo ? demandas.filter(d => [d.nome, d.cliente, d.numeroOT, d.numeroCaso, d.processo, d.agencia, d.agenciaNome, d.contrato].some(v => sem(v).includes(termo))) : demandas;
+  const filtradas = achadas.slice(0, 100);
+  const numero = d => d._tipo==="manutencao" ? (d.numeroOT && `OT ${d.numeroOT}`) : d.processo || d.contrato || "";
 
   function selecionar(dm) {
     onChange(dm._id);
-    setBusca(dm.nome + (dm.cliente ? ` — ${dm.cliente}` : ""));
+    setBusca([numero(dm), dm.nome, dm.cliente].filter(Boolean).join(" — "));
     setAberto(false);
   }
 
@@ -225,7 +227,7 @@ function BuscaDemandaDRE({ demandas, itemFiltro, onChange }) {
           onChange={e => { setBusca(e.target.value); onChange(""); setAberto(true); }}
           onFocus={() => setAberto(true)}
           onBlur={() => setTimeout(() => setAberto(false), 150)}
-          placeholder={selecionada ? "" : `📊 Resultado consolidado — ${demandas.length} demanda(s) no filtro`}
+          placeholder={selecionada ? "" : `Buscar por nome ou nº OT/demanda — ${demandas.length} no filtro`}
           autoComplete="off"
           style={{
             width:"100%", boxSizing:"border-box",
@@ -271,6 +273,7 @@ function BuscaDemandaDRE({ demandas, itemFiltro, onChange }) {
             <span>Resultado consolidado <span style={{color:"#aaa",fontWeight:400}}>— {demandas.length} demanda(s)</span></span>
           </div>
 
+          {achadas.length > filtradas.length && <div style={{padding:"8px 14px",fontSize:11,color:"#7A7A7A"}}>Mostrando 100 de {achadas.length}. Digite o nome ou o número.</div>}
           {/* Demandas filtradas */}
           {filtradas.length === 0 && busca && (
             <div style={{padding:"12px 14px",fontSize:13,color:"#aaa"}}>Nenhuma demanda encontrada.</div>
@@ -288,7 +291,8 @@ function BuscaDemandaDRE({ demandas, itemFiltro, onChange }) {
               onMouseLeave={e=>e.currentTarget.style.background=dm._id===itemFiltro?"#fffbea":"transparent"}
             >
               <div style={{display:"flex",alignItems:"center",gap:6}}>
-                <span>{dm._tipo==="manutencao"?"🔧":"🏗️"}</span>
+                <span>{dm._tipo==="manutencao"?"🔧":dm._tipo==="emergencial"?"🚨":"🏗️"}</span>
+                {numero(dm) && <strong>{numero(dm)}</strong>}
                 <span>{dm.nome}</span>
                 {dm.cliente && <span style={{fontSize:11,color:"#aaa"}}>— {dm.cliente}</span>}
               </div>
@@ -300,11 +304,13 @@ function BuscaDemandaDRE({ demandas, itemFiltro, onChange }) {
   );
 }
 
-function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], transferencias=[] }) {
+const vinculo = x => x.obraId || x.manutencaoId || x.emergencialId || x.demandaId || "";
+
+function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], emergs=[], transferencias=[] }) {
   const [itemFiltro, setItemFiltro] = useState("");
   const [filtros, setFiltros] = useState({ periodo:{de:"",ate:""}, clienteNome:"", status:[], tipo:"" });
 
-  const clientesLista = useMemo(()=>[...new Set([...obras,...manuts].map(o=>o.cliente).filter(Boolean))].sort(),[obras,manuts]);
+  const clientesLista = useMemo(()=>[...new Set([...obras,...manuts,...emergs.map(e=>({cliente:e.agencias?.[0]?.clienteNome}))].map(o=>o.cliente).filter(Boolean))].sort(),[obras,manuts,emergs]);
   const statusObraLista = ["EM ANDAMENTO","CONCLUÍDA","PLANEJAMENTO","PARALISADA"];
   const statusManutLista = [...STATUS_ABERTOS,"CONCLUÍDA","CANCELADA"];
 
@@ -312,7 +318,9 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
   const todasDemandas = useMemo(()=>[
     ...obras.map(o=>({...o, _tipo:"obra",  _id:o.id})),
     ...manuts.map(m=>({...m, _tipo:"manutencao", _id:m.id, nome:m.titulo||m.nome||"", inicio:m.dataAbertura||""})),
-  ],[obras,manuts]);
+    ...emergs.map(e=>{ const agencia=(e.agencias||[]).map(a=>a.agenciaNome).filter(Boolean).join(", ");
+      return {...e, _tipo:"emergencial", _id:e.id, agencia, cliente:e.agencias?.[0]?.clienteNome||"", nome:[agencia,e.sintoma].filter(Boolean).join(" · ")||"Emergencial", inicio:e.entrada||""}; }),
+  ],[obras,manuts,emergs]);
 
   const demandasFiltradas = useMemo(()=>{
     return todasDemandas.filter(d=>{
@@ -329,11 +337,10 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
   const d = useMemo(()=>{
     // Sem seleção: consolida todas as demandas do filtro
     if (!itemFiltro) {
-      const idsObras   = demandasFiltradas.filter(x=>x._tipo==="obra").map(x=>x._id);
-      const idsManuts  = demandasFiltradas.filter(x=>x._tipo==="manutencao").map(x=>x._id);
-      const l = lancs.filter(x=>idsObras.includes(x.obraId)||idsManuts.includes(x.manutencaoId));
-      const c = compras.filter(x=>idsObras.includes(x.demandaId)||idsManuts.includes(x.demandaId));
-      const dep = despesas.filter(x=>idsObras.includes(x.obraId)||idsManuts.includes(x.manutencaoId));
+      const ids = new Set(demandasFiltradas.map(x=>x._id));
+      const l = lancs.filter(x=>ids.has(vinculo(x)));
+      const c = compras.filter(x=>ids.has(x.demandaId));
+      const dep = despesas.filter(x=>ids.has(vinculo(x)));
       const receita       = l.filter(x=>x.tipo==="RECEBER"&&(x.status==="PAGO"||x.status==="RECEBIDO")).reduce((s,x)=>s+(x.valor||0),0);
       const custoLanc     = l.filter(x=>x.tipo==="PAGAR"&&x.status==="PAGO"&&["Materiais","Mão de obra","Subempreiteiro"].includes(x.categoria)).reduce((s,x)=>s+(x.valor||0),0);
       const custoCompras  = c.filter(x=>["RECEBIDO","AGUARD. NF","NF VINCULADA"].includes(x.status)).reduce((s,x)=>s+(x.valorAprovado||x.valorCotado||0),0);
@@ -348,10 +355,9 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
       return { receita, custoMatMO, custoLanc, custoCompras, custoDespesas, custosAdmin, margBruta, margLiq, comprometido, aReceber, aPagar, margBrutaPct:pctN(margBruta,receita), margLiqPct:pctN(margLiq,receita) };
     }
     // Com seleção: calcula só para a demanda escolhida
-    const tipo = demandaSelecionada?._tipo || "obra";
-    const l   = lancs.filter(x=>tipo==="obra"?x.obraId===itemFiltro:x.manutencaoId===itemFiltro);
+    const l   = lancs.filter(x=>vinculo(x)===itemFiltro);
     const c   = compras.filter(x=>x.demandaId===itemFiltro);
-    const dep = despesas.filter(x=>tipo==="obra"?x.obraId===itemFiltro:x.manutencaoId===itemFiltro);
+    const dep = despesas.filter(x=>vinculo(x)===itemFiltro);
     const receita       = l.filter(x=>x.tipo==="RECEBER"&&(x.status==="PAGO"||x.status==="RECEBIDO")).reduce((s,x)=>s+(x.valor||0),0);
     const custoLanc     = l.filter(x=>x.tipo==="PAGAR"&&x.status==="PAGO"&&["Materiais","Mão de obra","Subempreiteiro"].includes(x.categoria)).reduce((s,x)=>s+(x.valor||0),0);
     const custoCompras  = c.filter(x=>["RECEBIDO","AGUARD. NF","NF VINCULADA"].includes(x.status)).reduce((s,x)=>s+(x.valorAprovado||x.valorCotado||0),0);
@@ -387,12 +393,18 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
         campos={[
           { tipo:"periodo", key:"periodo",     label:"Período de início" },
           { tipo:"select",  key:"clienteNome", label:"Cliente", opcoes: clientesLista.map(c=>({value:c,label:c})) },
-          { tipo:"select",  key:"tipo",        label:"Tipo", opcoes: [{value:"obra",label:"🏗️ Obras"},{value:"manutencao",label:"🔧 Manutenções"}] },
+          { tipo:"select",  key:"tipo",        label:"Tipo", opcoes: [{value:"obra",label:"🏗️ Obras"},{value:"manutencao",label:"🔧 Manutenções"},{value:"emergencial",label:"🚨 Emergencial"}] },
           { tipo:"multi",   key:"status",      label:"Status", largo:true, opcoes: [...new Set([...statusObraLista,...statusManutLista])].map(s=>({value:s,label:s})) },
         ]}
         valores={filtros} onChange={setFiltros}
         onLimpar={()=>{ setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", status:[], tipo:"" }); setItemFiltro(""); }}
       />
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+        {[["","Todos"],["obra","Obras"],["manutencao","Manutenção"],["emergencial","Emergencial"]].map(([v,n])=>(
+          <button key={v} type="button" className={`btn btn-sm${filtros.tipo===v?" btn-primary":""}`} aria-pressed={filtros.tipo===v}
+            onClick={()=>{ setFiltros(f=>({...f,tipo:v})); setItemFiltro(""); }}>{n}</button>
+        ))}
+      </div>
       {/* Seletor */}
       <BuscaDemandaDRE
         demandas={demandasFiltradas}
@@ -405,7 +417,7 @@ function AbaResultadoProjeto({ lancs, obras, compras, despesas, manuts=[], trans
         <div style={{background:"#1A1A1A",borderRadius:10,padding:"12px 16px",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div>
             <div style={{fontSize:15,fontWeight:700,color:"#F5C800"}}>{demandaSelecionada.nome}</div>
-            <div style={{fontSize:12,color:"rgba(255,255,255,.4)"}}>{demandaSelecionada.cliente} · {demandaSelecionada.status} · {demandaSelecionada._tipo==="manutencao"?"Manutenção":"Obra"}</div>
+            <div style={{fontSize:12,color:"rgba(255,255,255,.4)"}}>{demandaSelecionada.cliente} · {demandaSelecionada.status} · {demandaSelecionada._tipo==="manutencao"?"Manutenção":demandaSelecionada._tipo==="emergencial"?"Emergencial":"Obra"}</div>
           </div>
           <span className={`badge ${lucro?"badge-green":"badge-red"}`} style={{fontSize:12}}>{lucro?"✓ Lucrativo":"⚠ Prejuízo"}</span>
         </div>
@@ -805,26 +817,26 @@ export default function DRE() {
   const [movs,           setMovs]           = useState([]);
   const [compras,        setCompras]        = useState([]);
   const [manuts,         setManuts]         = useState([]);
+  const [emergs,         setEmergs]         = useState([]);
   const [despesas,       setDespesas]       = useState([]);
   const [transferencias, setTransferencias] = useState([]);
   const [loading,        setLoading]        = useState(true);
   const [aba,            setAba]            = useState("mensal");
 
-  const [avisoLimite, setAvisoLimite] = useState([]);
   useEffect(()=>{
-    const avisos=[];
-    const check=(col,lim,snap)=>{if(snap.docs.length>=lim&&!avisos.includes(col)){avisos.push(col);setAvisoLimite([...avisos]);}};
-    // financeiro, compras e despesas: real-time — dados financeiros ativos
-    const u2=onSnapshot(query(collection(db,"financeiro"),limit(500)),snap=>{check("financeiro",500,snap);setLancs(snap.docs.map(d=>({id:d.id,...d.data()})));});
-    const u5=onSnapshot(query(collection(db,"compras"),limit(300)),   snap=>{check("compras",300,snap);setCompras(snap.docs.map(d=>({id:d.id,...d.data()})));});
-    const u7=onSnapshot(query(collection(db,"despesas"),limit(500)),  snap=>setDespesas(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    // sem limite: os totais precisam de todos os registros
+    const ler = d => d.docs.map(x=>({id:x.id,...x.data()}));
+    const u2=onSnapshot(collection(db,"financeiro"), snap=>setLancs(ler(snap)));
+    const u5=onSnapshot(collection(db,"compras"),    snap=>setCompras(ler(snap)));
+    const u7=onSnapshot(collection(db,"despesas"),   snap=>setDespesas(ler(snap)));
     // demais: leitura única — dados de referência e histórico que não mudam durante a sessão
-    getDocs(query(collection(db,"obras"),limit(200))).then(snap=>{
-      check("obras",200,snap); setObras(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
+    getDocs(collection(db,"obras")).then(snap=>{
+      setObras(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
     });
     getDocs(query(collection(db,"materiais_estoque"),limit(500))).then(snap=>setMats(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"movimentacoes"),limit(1000))).then(snap=>setMovs(snap.docs.map(d=>({id:d.id,...d.data()})).map(m=>({...m, materialId:m.materialId||m.itemId, materialNome:m.materialNome||m.itemNome}))));
-    getDocs(query(collection(db,"manutencoes"),limit(500))).then(snap=>setManuts(snap.docs.map(d=>({id:d.id,...d.data()}))));
+    getDocs(collection(db,"manutencoes")).then(snap=>setManuts(ler(snap)));
+    getDocs(collection(db,"emergenciais")).then(snap=>setEmergs(ler(snap)));
     getDocs(query(collection(db,"transferencias_material"),limit(1000))).then(snap=>setTransferencias(snap.docs.map(d=>({id:d.id,...d.data()}))));
     return()=>{u2();u5();u7();};
   },[]);
@@ -840,11 +852,6 @@ export default function DRE() {
 
   return (
     <div>
-      {avisoLimite.length > 0 && (
-        <div className="alert alert-warning" style={{fontSize:12,marginBottom:12}}>
-          ⚠️ Atenção: os dados de <strong>{avisoLimite.join(", ")}</strong> estão truncados pelo limite de consulta. Registros mais antigos podem não aparecer nos relatórios.
-        </div>
-      )}
       <div className="panel-header">
         <div>
           <div className="panel-title">Resultados</div>
@@ -870,7 +877,7 @@ export default function DRE() {
       {!loading&&(
         <>
           {aba==="mensal"     &&<AbaVisaoMensal       lancs={lancs.filter(l=>!l.compraId)} compras={compras} despesas={despesas}/>}
-          {aba==="resultado"  &&<AbaResultadoProjeto lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas} manuts={manuts} transferencias={transferencias}/>}
+          {aba==="resultado"  &&<AbaResultadoProjeto lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas} manuts={manuts} emergs={emergs} transferencias={transferencias}/>}
           {aba==="comparativo"&&<AbaComparativo      lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas}/>}
           {aba==="clientes"   &&<AbaCliente          lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas}/>}
           {aba==="indicadores"&&<AbaIndicadores      lancs={lancs} obras={obras} compras={compras} manuts={manuts}/>}
