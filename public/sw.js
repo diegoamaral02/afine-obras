@@ -1,5 +1,5 @@
 // public/sw.js — Service Worker v7: offline, background sync, push notifications
-const CACHE = "afine-v7";
+const CACHE = "afine-v8";
 const STATIC = ["/", "/index.html", "/logo.png", "/manifest.json"];
 
 // ── Install: cache static assets ──────────────────────────────────────────────
@@ -28,6 +28,20 @@ self.addEventListener("fetch", e => {
   ) {
     e.respondWith(
       fetch(e.request).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
+  // Arquivos com código no nome nunca mudam: usa a cópia guardada
+  if (e.request.url.startsWith(self.location.origin + "/static/")) {
+    e.respondWith(
+      caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+        if (res && res.status === 200 && res.type === "basic" && !(res.headers.get("content-type") || "").includes("text/html")) {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return res;
+      }))
     );
     return;
   }

@@ -1,7 +1,6 @@
 // src/App.js — v8: sidebar persist + notificações + loading granular
 import { hojeBrasilia } from "./utils/hojeBrasilia";
 import IconeMenu from "./components/IconeMenu";
-import Rastreamento from "./pages/Rastreamento";
 import CampoShell from "./components/CampoShell";
 import { STATUS_ABERTOS } from "./constants/manutencao";
 import React, { useEffect, useState, useCallback, memo } from "react";
@@ -19,39 +18,40 @@ import { getAcesso, podeVer, isCampo, resolverPerfilMenu } from "./constants/dep
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 
 import Login           from "./pages/Login";
-import PainelGerencial from "./pages/PainelGerencial";
-import PainelManutencao     from "./pages/PainelManutencao";
-import ImportacaoSalesforce  from "./pages/ImportacaoSalesforce";
 import Obras           from "./pages/Obras";
 import Emergencial     from "./pages/Emergencial";
 import Diario          from "./pages/Diario";
 import Manutencao      from "./pages/Manutencao";
-import Funcionarios    from "./pages/Funcionarios";
-import Fornecedores    from "./pages/Fornecedores";
 import Compras         from "./pages/Compras";
-import FinanceiroUnificado from "./pages/FinanceiroUnificado";
-import Financeiro      from "./pages/Financeiro";
-import Despesas        from "./pages/Despesas";
-import DRE             from "./pages/DRE";
 import Medicao         from "./pages/Medicao";
-import Calendario      from "./pages/Calendario";
-import Comercial       from "./pages/Comercial";
 import MateriaisGlobal from "./pages/Materiais";
-import Ferramentas    from "./pages/Ferramentas";
-import Gerenciamento   from "./pages/Gerenciamento";
-import SeedPage        from "./pages/SeedPage";
-import ChecklistTemplates from "./pages/ChecklistTemplates";
 import PontoEletronico from "./pages/PontoEletronico";
-import AuditLog       from "./pages/AuditLog";
-import BITendencias   from "./pages/BITendencias";
-import Garantias      from "./pages/Garantias";
 import { Equipe, Ocorrencias } from "./pages/Equipe";
 import OcorrenciasCanteiro from "./pages/OcorrenciasCanteiro";
-import AnalistasContatos from "./pages/AnalistasContatos";
 import NotFound from "./pages/NotFound";
-import ProgramarDia from "./pages/ProgramarDia";
 
 import "./index.css";
+import telaSobDemanda from "./utils/telaSobDemanda";
+
+const PainelGerencial = telaSobDemanda(() => import("./pages/PainelGerencial"));
+const PainelManutencao = telaSobDemanda(() => import("./pages/PainelManutencao"));
+const ImportacaoSalesforce = telaSobDemanda(() => import("./pages/ImportacaoSalesforce"));
+const ProgramarDia = telaSobDemanda(() => import("./pages/ProgramarDia"));
+const Calendario = telaSobDemanda(() => import("./pages/Calendario"));
+const Comercial = telaSobDemanda(() => import("./pages/Comercial"));
+const Gerenciamento = telaSobDemanda(() => import("./pages/Gerenciamento"));
+const Funcionarios = telaSobDemanda(() => import("./pages/Funcionarios"));
+const Fornecedores = telaSobDemanda(() => import("./pages/Fornecedores"));
+const FinanceiroUnificado = telaSobDemanda(() => import("./pages/FinanceiroUnificado"));
+const Despesas = telaSobDemanda(() => import("./pages/Despesas"));
+const Ferramentas = telaSobDemanda(() => import("./pages/Ferramentas"));
+const ChecklistTemplates = telaSobDemanda(() => import("./pages/ChecklistTemplates"));
+const Rastreamento = telaSobDemanda(() => import("./pages/Rastreamento"));
+const Garantias = telaSobDemanda(() => import("./pages/Garantias"));
+const BITendencias = telaSobDemanda(() => import("./pages/BITendencias"));
+const AnalistasContatos = telaSobDemanda(() => import("./pages/AnalistasContatos"));
+const AuditLog = telaSobDemanda(() => import("./pages/AuditLog"));
+const SeedPage = telaSobDemanda(() => import("./pages/SeedPage"));
 
 function Protected({ children }) {
   const { currentUser } = useAuth();
@@ -524,6 +524,7 @@ function AppShell() {
         )}
 
         <div className="page">
+          <React.Suspense fallback={<div className="spinner"/>}>
           <Routes>
             <Route path="/"                   element={isCampoUser ? <Navigate to="/manutencao" replace/> : <PainelGerencial/>}/>
             <Route path="/painel"             element={<Navigate to="/" replace/>}/>
@@ -557,6 +558,7 @@ function AppShell() {
             <Route path="/seed"               element={<SeedPage/>}/>
             <Route path="*"                   element={<NotFound/>}/>
           </Routes>
+          </React.Suspense>
         </div>
       </div>
 
