@@ -1,4 +1,6 @@
 // src/pages/Emergencial.js — Demandas Emergenciais (múltiplos clientes)
+import { faturavel } from "../utils/emergencial";
+import { lancarReceber } from "../utils/receber";
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
@@ -216,14 +218,26 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
     try {
       if (isEdicao) {
         await updateComAuditoria("emergenciais", item.id, payload, currentUser?.uid, userProfile?.nome);
+        await contaAReceber(item.id, payload, item);
         addToast(opts.entrega ? "✓ Enviado para o escritório!" : souCampoModal ? "✓ Guardado!" : "✓ Emergencial atualizado!");
       } else {
-        await addComAuditoria("emergenciais", payload, currentUser?.uid, userProfile?.nome);
+        const novo = await addComAuditoria("emergenciais", payload, currentUser?.uid, userProfile?.nome);
+        await contaAReceber(novo.id, payload);
         addToast("✓ Emergencial cadastrado!");
       }
       if (fechar) onClose(); else setSaving(false);
     } catch (err) { addToast("Erro: " + err.message, "error"); setSaving(false); }
     setSaving(false);
+  }
+
+  // Concluído com orçamento aprovado: cria a conta a receber (ou atualiza o valor em aberto)
+  async function contaAReceber(id, depois, antes) {
+    if (!faturavel(depois)) return;
+    try {
+      const r = await lancarReceber(faturavel(antes) ? [] : [id], [id], "emergenciais");
+      if (r.criadas) addToast("✓ Conta a receber criada no Financeiro.");
+      else if (r.atualizadas) addToast("✓ Conta a receber atualizada no Financeiro.");
+    } catch (e) { addToast("Demanda salva, mas a conta a receber não foi criada: " + e.message, "warning"); }
   }
 
   // Para campo/empreiteiro/terceiro, o passo visual 1 = conteúdo do passo 3 (Materiais)

@@ -1,4 +1,5 @@
 // Abas "Manutenção" e "Emergencial" do Financeiro: valores faturados, totais e previsão
+import { comoManutencao } from "../utils/emergencial";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -9,20 +10,6 @@ import Faturamento from "./Faturamento";
 
 const soma = l => l.reduce((s, m) => s + (Number(m.valorServico) || 0), 0);
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const APROVACAO = { Aprovado: "Aprovado", Reprovado: "Rejeitado", Aguardando: "Aguardando Aprovação" };
-const numero = v => typeof v === "number" ? v : Number(String(v || "").replace(/[^0-9,]/g, "").replace(",", ".")) || 0;
-// o emergencial guarda os mesmos dados com outros nomes
-const comoManutencao = e => ({
-  ...e,
-  valorServico: numero(e.valorOrc), valorOrcamento: 0,
-  statusAprovacao: APROVACAO[e.statusOrc] || "",
-  dataConclusao: e.conclusaoReal || String(e.concluidoCampoEm || "").slice(0, 10),
-  dataPrevista: e.previsaoConclusao || "",
-  numeroOT: e.processo || "",
-  agencia: (e.agencias || []).map(a => a.agenciaNome).filter(Boolean).join(", "),
-  titulo: e.sintoma || "",
-});
 
 export default function FinanceiroManutencao({ emergencial = false }) {
   const [manuts, setManuts] = useState(null);
