@@ -829,16 +829,16 @@ export default function DRE() {
     const u2=onSnapshot(collection(db,"financeiro"), snap=>setLancs(ler(snap)));
     const u5=onSnapshot(collection(db,"compras"),    snap=>setCompras(ler(snap)));
     const u7=onSnapshot(collection(db,"despesas"),   snap=>setDespesas(ler(snap)));
-    // demais: leitura única — dados de referência e histórico que não mudam durante a sessão
-    getDocs(collection(db,"obras")).then(snap=>{
+    // obras, manutenções e emergenciais usam a cópia local; o restante é leitura única
+    const u1=onSnapshot(collection(db,"obras"), snap=>{
       setObras(snap.docs.map(d=>({id:d.id,...d.data()}))); setLoading(false);
     });
     getDocs(query(collection(db,"materiais_estoque"),limit(500))).then(snap=>setMats(snap.docs.map(d=>({id:d.id,...d.data()}))));
     getDocs(query(collection(db,"movimentacoes"),limit(1000))).then(snap=>setMovs(snap.docs.map(d=>({id:d.id,...d.data()})).map(m=>({...m, materialId:m.materialId||m.itemId, materialNome:m.materialNome||m.itemNome}))));
-    getDocs(collection(db,"manutencoes")).then(snap=>setManuts(ler(snap)));
-    getDocs(collection(db,"emergenciais")).then(snap=>setEmergs(ler(snap)));
+    const u3=onSnapshot(collection(db,"manutencoes"), snap=>setManuts(ler(snap)));
+    const u4=onSnapshot(collection(db,"emergenciais"), snap=>setEmergs(ler(snap)));
     getDocs(query(collection(db,"transferencias_material"),limit(1000))).then(snap=>setTransferencias(snap.docs.map(d=>({id:d.id,...d.data()}))));
-    return()=>{u2();u5();u7();};
+    return()=>{u1();u2();u3();u4();u5();u7();};
   },[]);
 
   const ABAS = [

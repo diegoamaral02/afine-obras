@@ -1,7 +1,7 @@
 // src/contexts/AuthContext.js — v2 sem credencial hardcoded
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, terminate, clearIndexedDbPersistence, waitForPendingWrites } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 const AuthContext = createContext();
@@ -11,6 +11,15 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile,  setUserProfile]  = useState(null);
   const [loading,      setLoading]      = useState(true);
+
+  const entrou = useRef(false);
+
+  // Apaga a cópia local dos dados e recarrega. Com outra aba aberta, a última a sair apaga.
+  async function apagarCopia() {
+    try { await terminate(db); await clearIndexedDbPersistence(db); }
+    catch (e) { console.warn("Cópia local não apagada:", e.code || e.message); }
+    window.location.replace("/login");
+  }
 
   async function fetchProfile(uid) {
     try {
@@ -36,9 +45,15 @@ export function AuthProvider({ children }) {
     return sendPasswordResetEmail(auth, email);
   }
 
-  function logout() {
-    setUserProfile(null);
-    return signOut(auth);
+  // Devolve false se a pessoa desistir de sair
+  async function logout() {
+    const enviado = await Promise.race([
+      waitForPendingWrites(db).then(() => true),
+      new Promise(r => setTimeout(() => r(false), 4000)),
+    ]);
+    if (!enviado && !window.confirm("Há alterações que ainda não foram enviadas (sem internet?). Se sair agora elas serão perdidas.\n\nSair mesmo assim?")) return false;
+    await signOut(auth);
+    return true;
   }
 
   useEffect(() => {
@@ -54,7 +69,9 @@ export function AuthProvider({ children }) {
         }
         setUserProfile(profile);
         setCurrentUser(user);
+        entrou.current = true;
       } else {
+        if (entrou.current) { setLoading(true); setTimeout(apagarCopia, 0); return; }
         setCurrentUser(null);
         setUserProfile(null);
       }

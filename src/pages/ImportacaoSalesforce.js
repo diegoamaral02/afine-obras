@@ -1,7 +1,7 @@
 // src/pages/ImportacaoSalesforce.js
 import { carimbar } from "../utils/tempos";
 import React, { useState, useRef, useEffect } from "react";
-import { collection, writeBatch, doc, Timestamp, getDocs, updateDoc, setDoc } from "firebase/firestore";
+import { collection, writeBatch, doc, Timestamp, getDocs, getDocsFromServer, updateDoc, setDoc } from "firebase/firestore";
 import { lancarReceber, idsParaReceber } from "../utils/receber";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
@@ -447,7 +447,7 @@ export default function ImportacaoSalesforce() {
     setErro("");
     setAnalisando(true);
     try {
-      const snap = await getDocs(collection(db, "manutencoes"));
+      const snap = await getDocsFromServer(collection(db, "manutencoes"));
       const res = compararImportacao(
         linhas.map(r => normalizarLinha(r, mapaUsado)),
         snap.docs.map(d => ({ ...d.data(), id: d.id }))

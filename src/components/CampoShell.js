@@ -20,8 +20,7 @@ export default function CampoShell({ filaOffline, online, onObraSelect }) {
 
   async function sair() {
     if (!window.confirm("Sair do sistema?")) return;
-    await logout();
-    navigate("/login");
+    if (await logout()) navigate("/login");
   }
 
   return (

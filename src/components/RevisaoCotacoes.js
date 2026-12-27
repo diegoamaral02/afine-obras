@@ -1,7 +1,7 @@
 // Revisão e gravação dos valores orçados vindos do relatório de cotações
 import { carimbar } from "../utils/tempos";
 import React, { useEffect, useRef, useState } from "react";
-import { collection, doc, getDocs, writeBatch, Timestamp } from "firebase/firestore";
+import { collection, doc, getDocsFromServer, writeBatch, Timestamp } from "firebase/firestore";
 import { lancarReceber, idsParaReceber } from "../utils/receber";
 import { db } from "../firebase";
 import { compararCotacoes } from "../utils/compararCotacoes";
@@ -24,7 +24,7 @@ export default function RevisaoCotacoes({ linhas, colunas, onSair, auto, onFim }
   const [gravadas, setGravadas] = useState(0);
 
   useEffect(() => {
-    getDocs(collection(db, "manutencoes"))
+    getDocsFromServer(collection(db, "manutencoes"))
       .then(snap => {
         setAnalise(compararCotacoes(linhas, colunas, snap.docs.map(d => ({ ...d.data(), id: d.id }))));
         setEstado("revisao");

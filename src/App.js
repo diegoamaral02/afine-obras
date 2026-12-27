@@ -224,7 +224,7 @@ function Sidebar({ obraAtual, badges, sideOpen, setSideOpen }) {
   const { currentUser, userProfile, logout } = useAuth();
   const navigate = useNavigate();
   const onNavigate = useCallback(()=>setSideOpen(false),[setSideOpen]);
-  async function handleLogout() { await logout(); navigate("/login"); }
+  async function handleLogout() { if (await logout()) navigate("/login"); }
 
   // Perfil efetivo para exibição e controle de menu
   const perfilMenu = resolverPerfilMenu(userProfile);
