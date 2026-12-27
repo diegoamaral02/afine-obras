@@ -16,7 +16,7 @@ const ENCERRADO = ["CONCLUÍDA", "CONCLUÍDO", "CANCELADA", "CANCELADO"];
 const SITUACAO = {
   manutencoes: d => ({
     fiscal: !!d.responsavelId,
-    enviado: !!d.dataOrcamento || ["Aguardando aprovação", ...RESPONDIDO].includes(d.statusAprovacao),
+    enviado: !!d.dataOrcamento || ["Aguardando Aprovação", "Aguardando aprovação", ...RESPONDIDO].includes(d.statusAprovacao),
     resposta: RESPONDIDO.includes(d.statusAprovacao),
     inicio: d.status === "EM ANDAMENTO",
     fim: !!d.concluidoCampoEm || ENTREGUE.includes(d.status),
@@ -30,7 +30,7 @@ const SITUACAO = {
   }),
   obras: d => ({
     fiscal: !!d.responsavelId,
-    enviado: d.orcamentoEnviado === "SIM" || ["Aguardando aprovação", ...RESPONDIDO].includes(d.statusAprovacao),
+    enviado: d.orcamentoEnviado === "SIM" || ["Aguardando Aprovação", "Aguardando aprovação", ...RESPONDIDO].includes(d.statusAprovacao),
     resposta: RESPONDIDO.includes(d.statusAprovacao),
     fim: !!d.concluidoCampoEm || ENTREGUE.includes(d.status),
   }),

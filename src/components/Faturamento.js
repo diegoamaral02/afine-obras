@@ -8,7 +8,7 @@ import { fmtDate } from "../utils/helpers";
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const nomeMes = m => new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
-export default function Faturamento({ manuts, hoje, onAbrir }) {
+export default function Faturamento({ manuts, hoje, onAbrir, rotuloNumero = "OT" }) {
   const [mes, setMes] = useState(hoje.slice(0, 7));
   const [aberto, setAberto] = useState("");
   const r = useMemo(() => resumoFaturamento(manuts, mes, hoje), [manuts, mes, hoje]);
@@ -24,7 +24,7 @@ export default function Faturamento({ manuts, hoje, onAbrir }) {
     status: rotuloStatus(m.status), data: m.dataFat ? fmtDate(m.dataFat) + (m.estimada ? " (estimada)" : "") : fmtDate(m.dataPrevista) || "", valor: valorDe(m),
   }));
   const excel = () => exportarExcel(linhas(), `faturamento_${aberto}_${mes}`, [
-    { key: "ot", header: "OT" }, { key: "agencia", header: "Agência" }, { key: "titulo", header: "Título" },
+    { key: "ot", header: rotuloNumero }, { key: "agencia", header: "Agência" }, { key: "titulo", header: "Título" },
     { key: "status", header: "Status" }, { key: "data", header: "Data" }, { key: "valor", header: "Valor", format: v => Number(v).toFixed(2).replace(".", ",") },
   ]);
   const celula = { padding: "6px 8px", borderTop: "1px solid var(--border)", textAlign: "left" };
@@ -58,7 +58,7 @@ export default function Faturamento({ manuts, hoje, onAbrir }) {
         <div style={{ marginTop: 10, maxHeight: 340, overflow: "auto" }}>
           <button type="button" className="btn btn-sm" onClick={excel} disabled={!lista.length}>Excel</button>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginTop: 6 }}>
-            <thead><tr>{["OT", "Agência", "Título", "Status", "Data", "Valor"].map(h => <th key={h} style={celula}>{h}</th>)}</tr></thead>
+            <thead><tr>{[rotuloNumero, "Agência", "Título", "Status", "Data", "Valor"].map(h => <th key={h} style={celula}>{h}</th>)}</tr></thead>
             <tbody>
               {linhas().map((l, i) => (
                 <tr key={lista[i].id} onClick={() => onAbrir(lista[i])} style={{ cursor: "pointer" }}>

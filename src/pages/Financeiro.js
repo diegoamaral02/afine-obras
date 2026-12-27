@@ -1070,6 +1070,7 @@ export default function Financeiro() {
     {id:"custo_obra",    label:"🏗️ Custo por Obra"},
     {id:"aging",         label:"⏱ Aging"},
     {id:"manutencao",    label:"🔧 Manutenção"},
+    {id:"emergencial",   label:"🚨 Emergencial"},
   ];
 
   return (
@@ -1116,7 +1117,8 @@ export default function Financeiro() {
           {aba==="contas_receber"&&<AbaContasReceber  lancs={lancs} obras={obras} addToast={addToast}/>}
           {aba==="fluxo"         &&<AbaFluxoCaixa     lancs={lancs} compras={compras.filter(c=>!lancs.some(l=>l.compraId===c.id))} despesas={despesas}/>}
           {aba==="custo_obra"    &&<AbaCustoObra      lancs={lancs.filter(l=>!l.compraId)} obras={obras} compras={compras} despesas={despesas} addToast={addToast}/>}
-          {aba==="manutencao"    &&<FinanceiroManutencao/>}
+          {aba==="manutencao"    &&<FinanceiroManutencao key="manutencao"/>}
+          {aba==="emergencial"   &&<FinanceiroManutencao key="emergencial" emergencial/>}
           {aba==="aging"         &&<AbaAging          lancs={lancs} obras={obras} addToast={addToast}/>}
         </>
       )}
