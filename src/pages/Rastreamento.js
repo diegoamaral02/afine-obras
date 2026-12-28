@@ -8,6 +8,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { diaDeCorte } from "../utils/trajeto";
 import RastreamentoHistorico from "./RastreamentoHistorico";
+import CompartilharRastreio from "../components/CompartilharRastreio";
 
 export const DEPS_RASTREIO = ["adm", "gestao", "financeiro", "comercial", "fiscal", "compras"];
 const SEM_SINAL_MIN = 10;
@@ -107,6 +108,7 @@ export default function Rastreamento() {
         <div className="card"><b>{total("semSinal")}</b>Sem sinal há {SEM_SINAL_MIN} min</div>
         <div className="card"><b>{total("parado")}</b>Encerrados ou em almoço</div>
       </div>
+      <CompartilharRastreio pessoas={pessoas} />
       <div className="rastreio-grade">
         <div ref={divMapa} className="rastreio-mapa" />
         <div>

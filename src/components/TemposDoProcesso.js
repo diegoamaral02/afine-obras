@@ -12,7 +12,7 @@ const nomeMes = m => new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { 
 const caixa = { background: "#fff", border: "1px solid var(--border)", borderRadius: 10, padding: 12 };
 const celula = { padding: "6px 8px", borderTop: "1px solid var(--border)", textAlign: "left" };
 
-export function AbasTempos({ tempos, onMudar }) {
+export function AbasTempos({ tempos, onMudar, extra }) {
   const { userProfile } = useAuth();
   // só escritório
   if (isCampo(userProfile) || isExterno(userProfile)) return null;
@@ -21,6 +21,7 @@ export function AbasTempos({ tempos, onMudar }) {
       {[["Demandas", false], ["⏱ Tempos do processo", true]].map(([nome, v]) => (
         <button key={nome} type="button" className={`btn btn-sm${tempos === v ? " btn-primary" : ""}`} aria-pressed={tempos === v} onClick={() => onMudar(v)}>{nome}</button>
       ))}
+      {extra}
     </div>
   );
 }

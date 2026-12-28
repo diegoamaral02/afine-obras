@@ -41,6 +41,29 @@ async function enviar(uid, campos) {
   if (r.status !== 200) throw new Error("envio " + r.status);
 }
 
+// Links compartilhados com clientes: recebem a mesma posição enquanto não vencem
+async function atualizarLinks(uid, campos, mascara) {
+  const base = `https://firestore.googleapis.com/v1/projects/${app.options.projectId}/databases/(default)/documents`;
+  const headers = { Authorization: `Bearer ${await obterToken()}`, "Content-Type": "application/json" };
+  const r = await CapacitorHttp.post({
+    url: `${base}:runQuery`, headers,
+    data: { structuredQuery: { from: [{ collectionId: "links_rastreio" }],
+      where: { fieldFilter: { field: { fieldPath: "tecnicoId" }, op: "EQUAL", value: { stringValue: uid } } } } },
+  });
+  if (r.status !== 200) return;
+  const fields = {};
+  Object.entries(campos).forEach(([chave, v]) => {
+    fields[chave] = typeof v === "number" ? { doubleValue: v }
+      : typeof v === "boolean" ? { booleanValue: v } : { stringValue: String(v) };
+  });
+  const caminhos = mascara.map(c => `updateMask.fieldPaths=${c}`).join("&");
+  for (const { document } of r.data) {
+    const f = document?.fields;
+    if (!f?.ativo?.booleanValue || Date.parse(f.expiraEm?.timestampValue) <= Date.now()) continue;
+    await CapacitorHttp.patch({ url: `https://firestore.googleapis.com/v1/${document.name}?${caminhos}`, headers, data: { fields } });
+  }
+}
+
 // Trilha do dia: fica guardada no celular até ser enviada, para não haver buracos sem internet
 const chaveTrilha = uid => `afine-trilha-${uid}`;
 const lerTrilha = uid => { try { return JSON.parse(localStorage.getItem(chaveTrilha(uid))) || []; } catch { return []; } };
@@ -117,6 +140,7 @@ export default function useRastreio() {
           const agora = new Date().toISOString();
           gravarTrilha(uid, [...lerTrilha(uid), { t: agora, lat: p.latitude, lng: p.longitude, p: Math.round(p.accuracy) }]);
           enviarTrilha(uid).catch(() => {});
+          atualizarLinks(uid, { lat: p.latitude, lng: p.longitude, atualizado: agora, trabalhando: true }, ["lat", "lng", "atualizado", "trabalhando"]).catch(() => {});
           enviar(uid, {
             nome, local, ativo: true, lat: p.latitude, lng: p.longitude,
             precisao: Math.round(p.accuracy), atualizado: agora,
@@ -133,6 +157,8 @@ export default function useRastreio() {
       // saiu para almoço, encerrou o dia ou saiu do sistema
       enviarTrilha(uid).catch(() => {});
       enviar(uid, { ativo: false, atualizado: new Date().toISOString() }).catch(() => {});
+      // fora do expediente o cliente não vê posição: lat e lng são apagados do link
+      atualizarLinks(uid, { trabalhando: false }, ["trabalhando", "lat", "lng"]).catch(() => {});
     };
   }, [trabalhando, uid, nome, local]);
 

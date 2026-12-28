@@ -1,6 +1,7 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
+import Preventivas from "../components/Preventivas";
 import { semEmoji } from "../utils/semEmoji";
 import { STATUS_MANUTENCAO, STATUS_ABERTOS, rotuloStatus } from "../constants/manutencao";
 import { buscarCEP, geocodificar } from "../utils/cep";
@@ -1257,6 +1258,7 @@ export default function Manutencao({ obraAtual }) {
   // Seletor de cliente: abre sempre no primeiro (Itaú). O campo vê todas as suas demandas.
   const [clienteSel, setClienteSel] = useState("");
   const [verTempos, setVerTempos] = useState(false);
+  const [verPreventivas, setVerPreventivas] = useState(false);
   const clientesDaTela = useMemo(()=>clientesDoModulo(clientes,"manutencao"),[clientes]);
   const clienteAtual = clienteSel==="todos" ? null : clientesDaTela.find(c=>c.id===clienteSel) || clientesDaTela[0] || null;
   const manuts = useMemo(()=>isCampo||!clienteAtual ? todasDemandas : todasDemandas.filter(m=>ehDoCliente(m,clienteAtual)),
@@ -1433,6 +1435,15 @@ export default function Manutencao({ obraAtual }) {
     else setAba("lista");
   },[isCampo]);
 
+  if (verPreventivas && !isCampo) return (
+    <div>
+      <div className="toast-container">{toasts.map(t=><div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}</div>
+      <div className="panel-header"><div className="panel-title">Preventivas recorrentes</div></div>
+      <button type="button" className="btn btn-sm" style={{marginBottom:14}} onClick={()=>setVerPreventivas(false)}>← Voltar às demandas</button>
+      <Preventivas clientes={clientes} funcionarios={funcionarios} addToast={addToast}/>
+    </div>
+  );
+
   if (verTempos && !isCampo) return (
     <div>
       <div className="panel-header"><div className="panel-title">Manutenções</div></div>
@@ -1456,7 +1467,7 @@ export default function Manutencao({ obraAtual }) {
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
-      {!isCampo && <AbasTempos tempos={false} onMudar={setVerTempos}/>}
+      {!isCampo && <AbasTempos tempos={false} onMudar={setVerTempos} extra={<button type="button" className="btn btn-sm" onClick={()=>setVerPreventivas(true)}>🔁 Preventivas</button>}/>}
 
       {!isCampo && clientesDaTela.length>0 && (
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8,marginBottom:12}}>

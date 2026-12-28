@@ -14,7 +14,7 @@ import { usePushNotificacoes } from "./hooks/usePushNotificacoes";
 import { useFilaOffline } from "./hooks/useFilaOffline";
 import { initials } from "./utils/helpers";
 import { LOGO_BASE64 } from "./utils/assets";
-import { getAcesso, podeVer, isCampo, resolverPerfilMenu } from "./constants/departamentos";
+import { getAcesso, podeVer, isCampo, isExterno, resolverPerfilMenu } from "./constants/departamentos";
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 
 import Login           from "./pages/Login";
@@ -47,6 +47,7 @@ const FinanceiroUnificado = telaSobDemanda(() => import("./pages/FinanceiroUnifi
 const Despesas = telaSobDemanda(() => import("./pages/Despesas"));
 const Ferramentas = telaSobDemanda(() => import("./pages/Ferramentas"));
 const ChecklistTemplates = telaSobDemanda(() => import("./pages/ChecklistTemplates"));
+const Acompanhar = telaSobDemanda(() => import("./pages/Acompanhar"));
 const Rastreamento = telaSobDemanda(() => import("./pages/Rastreamento"));
 const Garantias = telaSobDemanda(() => import("./pages/Garantias"));
 const BITendencias = telaSobDemanda(() => import("./pages/BITendencias"));
@@ -381,6 +382,12 @@ function AppShell() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
 
+  // cria as demandas das preventivas que venceram (só escritório tem permissão)
+  useEffect(()=>{
+    if (!userProfile || isCampo(userProfile) || isExterno(userProfile)) return;
+    import("./services/gerarPreventivas").then(m=>m.default()).catch(e=>console.warn("Preventivas:", e.code||e.message));
+  },[userProfile]);
+
   const hoje = hojeBrasilia();
   const agsHoje = agendamentosDodia(hoje).length;
 
@@ -574,6 +581,7 @@ function AppRoot() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/acompanhar/:codigo" element={<React.Suspense fallback={<div className="spinner"/>}><Acompanhar/></React.Suspense>}/>
           <Route path="/login" element={currentUser?<Navigate to="/" replace/>:<Login/>}/>
           <Route path="/*" element={
             <Protected>

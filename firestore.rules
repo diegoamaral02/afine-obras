@@ -65,6 +65,27 @@ service cloud.firestore {
       }
     }
 
+    // ── Link para o cliente acompanhar o técnico ─────────────────
+    // Sem login só se abre um link específico, ativo e dentro do prazo (nunca listar).
+    match /links_rastreio/{id} {
+      function escritorio() { return isAuth() && (isAdmUser() || dep() in ['adm','gestao','gestor','financeiro','comercial','fiscal','compras']); }
+      allow get:  if (resource.data.ativo == true && resource.data.expiraEm > request.time) || escritorio();
+      allow list: if escritorio() || (isCampoDept() && resource.data.tecnicoId == uid());
+      allow create: if escritorio()
+        && request.resource.data.expiraEm > request.time
+        && request.resource.data.expiraEm < request.time + duration.value(25, 'h');
+      // escritório só encerra; o técnico só grava a própria posição
+      allow update: if (escritorio() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ativo']))
+        || (isCampoDept() && resource.data.tecnicoId == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat','lng','atualizado','trabalhando']));
+      allow delete: if escritorio();
+    }
+
+    // ── Preventivas recorrentes ──────────────────────────────────
+    match /preventivas/{id} {
+      allow read, write: if isEncarregado();
+    }
+
     // ── Obras ────────────────────────────────────────────────────
     match /obras/{id} {
       allow read:   if isAuth();
