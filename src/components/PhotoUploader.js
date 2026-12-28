@@ -2,9 +2,10 @@
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { ref as storageRef, uploadBytes, getDownloadURL, getBlob } from "firebase/storage";
+import { ref as storageRef, getBlob } from "firebase/storage";
 import { storage } from "../firebase";
 import IconeCampo from "./IconeCampo";
+import { enviarFoto } from "../utils/fotosOffline";
 import CroquiFoto from "./CroquiFoto";
 import RelatorioFotografico from "./RelatorioFotografico";
 import PlantaAmbientes, { ORDEM_AMBIENTES, ambientesOk, textoPendencias, resumoAmbientes } from "./PlantaAmbientes";
@@ -43,13 +44,11 @@ function capturarGPS() {
 }
 
 /** Faz upload de um Blob para Firebase Storage e retorna a URL pública */
-async function uploadParaStorage(blob, nome, storagePath) {
+async function uploadParaStorage(blob, nome, storagePath, registro) {
   const uid = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
   const ext  = nome.split(".").pop().toLowerCase() || "jpg";
   const path = `${storagePath}/${uid}.${ext}`;
-  const sr   = storageRef(storage, path);
-  const snap = await uploadBytes(sr, blob, { contentType: "image/jpeg" });
-  return await getDownloadURL(snap.ref);
+  return enviarFoto(blob, path, registro); // { url } ou { url, pendente }
 }
 
 // storagePath: prefixo do caminho no Storage (ex: "fotos/manutencoes").
@@ -203,7 +202,7 @@ function Lightbox({ fotos, startIdx, onClose }) {
   );
 }
 
-export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande, planta, relatorio }) {
+export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, readOnly, grande, planta, relatorio, registro }) {
   const [verRelatorio, setVerRelatorio] = useState(false);
   const MIN = minFotos !== undefined ? minFotos : DEFAULT_MIN;
   const cameraRef  = useRef();
@@ -218,9 +217,9 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
   const [croquiIdx, setCroquiIdx] = useState(null);
 
   async function salvarCroqui(blob) {
-    const { base64, url: antiga, ...dados } = fotos[croquiIdx];
+    const { base64, url: antiga, pendente, ...dados } = fotos[croquiIdx];
     const imagem = storagePath
-      ? { url: await uploadParaStorage(blob, "croqui.jpg", storagePath) }
+      ? await uploadParaStorage(blob, "croqui.jpg", storagePath, registro)
       : { base64: await new Promise(res => { const r = new FileReader(); r.onload = ev => res(ev.target.result); r.readAsDataURL(blob); }) };
     onChange([...fotos, { ...dados, ...imagem, nome: "croqui.jpg", addedAt: new Date().toISOString(), croqui: true }]);
     setCroquiIdx(null);
@@ -236,8 +235,8 @@ export default function PhotoUploader({ fotos, onChange, minFotos, storagePath, 
         files.map(async f => {
           const { blob, nome } = await comprimirImagem(f);
           if (storagePath) {
-            const url = await uploadParaStorage(blob, nome, storagePath);
-            return { url, nome, caption: "", addedAt: new Date().toISOString(), gps };
+            const enviada = await uploadParaStorage(blob, nome, storagePath, registro);
+            return { ...enviada, nome, caption: "", addedAt: new Date().toISOString(), gps };
           }
           // fallback: base64 (sem Storage)
           return new Promise(res => {

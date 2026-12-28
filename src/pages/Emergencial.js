@@ -550,14 +550,14 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
 
       {/* PASSO 4 — FOTOS */}
       {!noMenu && passoReal === 4 && (
-        <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/emergenciais" planta
+        <PhotoUploader fotos={fotos} registro={item?.id && `emergenciais/${item.id}`} onChange={setFotos} storagePath="fotos/emergenciais" planta
           relatorio={souCampoModal ? null : { colecao: "emergenciais", id: item?.id, agencia: (form.agencias || []).map(a => a.agenciaNome).filter(Boolean).join(", "), ot: form.processo, data: form.conclusaoReal, responsavel: form.responsavelNome || userProfile?.nome }} />
       )}
 
       {/* PASSO 5 — TERMO DE CHAVES */}
       {!noMenu && passoReal === 5 && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto do termo de entrega" pasta={item?.id||currentUser?.uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
+          <FotoDocumento registro={item?.id && `emergenciais/${item.id}`} titulo="Foto do termo de entrega" pasta={item?.id||currentUser?.uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
           {souCampoModal && !(form.termoFotos||[]).length && (
             <button type="button" className={`campo-btn${form.termoChaves?.temChaveDevolver==="nao"?" azul":""}`} style={{marginTop:12}}
               onClick={()=>setTermoChaves("temChaveDevolver",form.termoChaves?.temChaveDevolver==="nao"?"":"nao")}>
@@ -658,7 +658,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       {/* PASSO 6 — OS DIGITAL */}
       {!noMenu && passoReal === 6 && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto da OS assinada" pasta={item?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+          <FotoDocumento registro={item?.id && `emergenciais/${item.id}`} titulo="Foto da OS assinada" pasta={item?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
         </div>
       )}
       {!souCampoModal && passoReal === 6 && (

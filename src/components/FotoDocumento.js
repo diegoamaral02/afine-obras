@@ -1,8 +1,7 @@
 // Foto de documento assinado: escaneia sozinho e guarda no campo do próprio documento
 import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from "../firebase";
+import { enviarFoto } from "../utils/fotosOffline";
 import { detectar, recortar } from "../utils/escanear";
 import IconeCampo from "./IconeCampo";
 
@@ -45,7 +44,7 @@ function AjustarCantos({ foto, onCortar, onRefazer }) {
   );
 }
 
-export default function FotoDocumento({ titulo, fotos = [], onChange, pasta }) {
+export default function FotoDocumento({ titulo, fotos = [], onChange, pasta, registro }) {
   const input = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [ampliada, setAmpliada] = useState(null);
@@ -78,9 +77,8 @@ export default function FotoDocumento({ titulo, fotos = [], onChange, pasta }) {
       const blob = await recortar(img, cantos);
       // Pasta já liberada pelas regras do Storage
       const caminho = `fotos/manutencoes/documentos/${pasta}/${Date.now()}.jpg`;
-      const enviado = await uploadBytes(storageRef(storage, caminho), blob, { contentType: "image/jpeg" });
-      const url = await getDownloadURL(enviado.ref);
-      onChange([...fotos, { url, addedAt: new Date().toISOString() }]);
+      const enviada = await enviarFoto(blob, caminho, registro);
+      onChange([...fotos, { ...enviada, addedAt: new Date().toISOString() }]);
     } catch (err) {
       alert("Não foi possível guardar a foto. Tente de novo. " + (err?.message || ""));
     }

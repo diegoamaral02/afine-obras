@@ -833,7 +833,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO FOTOS — FOTOS & CHECKLIST ─────────────────── */}
       {!noMenu && passo===P_FOTOS && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/manutencoes" planta
+          <PhotoUploader fotos={fotos} registro={manut?.id && `manutencoes/${manut.id}`} onChange={setFotos} storagePath="fotos/manutencoes" planta
             relatorio={isCampo?null:{ colecao:"manutencoes", id:manut?.id, agencia:form.agencia, ot:form.numeroOT, data:form.dataConclusao, responsavel:form.responsavelNome }}/>
 
           {/* Badge de template carregado */}
@@ -899,7 +899,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO OS DIGITAL ────────────────────────── */}
       {!noMenu && passo===P_OS && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto da OS assinada" pasta={manut?.id||uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+          <FotoDocumento registro={manut?.id && `manutencoes/${manut.id}`} titulo="Foto da OS assinada" pasta={manut?.id||uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
         </div>
       )}
       {!isCampo && passo===P_OS && (
@@ -971,7 +971,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO TERMO — TERMO DE ENTREGA DE CHAVES ──────────── */}
       {!noMenu && passo===P_TERMO && (
         <div style={{marginBottom:14}}>
-          <FotoDocumento titulo="Foto do termo de entrega" pasta={manut?.id||uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
+          <FotoDocumento registro={manut?.id && `manutencoes/${manut.id}`} titulo="Foto do termo de entrega" pasta={manut?.id||uid} fotos={form.termoFotos||[]} onChange={v=>set("termoFotos",v)}/>
           {isCampo && !(form.termoFotos||[]).length && (
             <button type="button" className={`campo-btn${form.termoChaves?.temChaveDevolver==="nao"?" azul":""}`} style={{marginTop:12}}
               onClick={()=>setTermoChaves("temChaveDevolver",form.termoChaves?.temChaveDevolver==="nao"?"":"nao")}>

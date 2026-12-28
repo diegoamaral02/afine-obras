@@ -1,5 +1,6 @@
 // public/sw.js — Service Worker v7: offline, background sync, push notifications
-const CACHE = "afine-v8";
+const CACHE = "afine-v9";
+const FOTOS = "afine-fotos"; // fotos ainda não enviadas: nunca apagar na troca de versão
 const STATIC = ["/", "/index.html", "/logo.png", "/manifest.json"];
 
 // ── Install: cache static assets ──────────────────────────────────────────────
@@ -12,7 +13,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE && k !== FOTOS).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -29,6 +30,12 @@ self.addEventListener("fetch", e => {
     e.respondWith(
       fetch(e.request).catch(() => caches.match(e.request))
     );
+    return;
+  }
+
+  // Fotos tiradas sem internet, guardadas no aparelho
+  if (e.request.url.startsWith(self.location.origin + "/foto-local/")) {
+    e.respondWith(caches.open(FOTOS).then(c => c.match(e.request.url)).then(r => r || new Response("", { status: 404 })));
     return;
   }
 

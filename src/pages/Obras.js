@@ -892,7 +892,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
 
       {aba==="fotos_checklist" && (
         <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <PhotoUploader fotos={fotos} onChange={setFotos} storagePath="fotos/obras" planta
+          <PhotoUploader fotos={fotos} registro={obra?.id && `obras/${obra.id}`} onChange={setFotos} storagePath="fotos/obras" planta
             relatorio={isCampoUser?null:{ colecao:"obras", id:obra?.id, agencia:form.agenciaNome||form.nome, ot:form.numeroOT||"", data:form.conclusaoReal, responsavel:form.responsavelNome }}/>
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em"}}>
             Checklist de vistoria ({Object.values(checklist).filter(Boolean).length}/{checklistItens.length})
@@ -1155,7 +1155,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             </div>
           </div>
 
-          <FotoDocumento titulo="Foto da OS assinada" pasta={obra?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
+          <FotoDocumento registro={obra?.id && `obras/${obra.id}`} titulo="Foto da OS assinada" pasta={obra?.id||currentUser?.uid} fotos={form.assinaturaFotos||[]} onChange={v=>set("assinaturaFotos",v)}/>
 
           {!osDigital?(
             <button className="btn btn-primary" onClick={()=>setShowOS(true)} style={{padding:"14px",fontSize:14}}>📄 Gerar documento para assinatura</button>

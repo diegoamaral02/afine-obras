@@ -32,6 +32,7 @@ import NotFound from "./pages/NotFound";
 
 import "./index.css";
 import telaSobDemanda from "./utils/telaSobDemanda";
+import AvisoFotos from "./components/AvisoFotos";
 
 const PainelGerencial = telaSobDemanda(() => import("./pages/PainelGerencial"));
 const PainelManutencao = telaSobDemanda(() => import("./pages/PainelManutencao"));
@@ -578,6 +579,7 @@ function AppRoot() {
             <Protected>
               <AgendaProvider>
                 <AppShell/>
+                <AvisoFotos/>
               </AgendaProvider>
             </Protected>
           }/>
