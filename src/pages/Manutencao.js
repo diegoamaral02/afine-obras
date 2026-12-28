@@ -36,6 +36,7 @@ import FiltroAvancado, { dentroPeriodo } from "../components/FiltroAvancado";
 import { isGestorOuAdm, isCampo as isCampoHelper } from "../constants/departamentos";
 import { valorServicoSugerido } from "../utils/compararImportacao";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
+import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alternar } from "../utils/filtroStatus";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
@@ -1208,8 +1209,10 @@ export default function Manutencao({ obraAtual }) {
   const [clienteExpandido, setClienteExpandido] = useState(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
-  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:"" });
-  const [kpiFiltro,    setKpiFiltro]    = useState(""); // "abertas"|"concluidas"|"garantia"|"atrasadas"|"urgentes"|"semOT"
+  const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] });
+  const [priFiltro,    setPriFiltro]    = useState(""); // "etapa:faixa" da tabela de prioridades
+  const [situacoes,    setSituacoes]    = useState([]); // chips de status
+  const [alertas,      setAlertas]      = useState([]); // garantia, atrasadas, urgentes, semOT
   const [search,       setSearch]       = useState("");
   const [modal,        setModal]        = useState(null);
 
@@ -1294,57 +1297,40 @@ export default function Manutencao({ obraAtual }) {
   const porCliente           = useMemo(()=>buildPorCliente(manutsAtivas),    [manutsAtivas]);
   const porClienteConcluidas = useMemo(()=>buildPorCliente(manutsConcluidas),[manutsConcluidas]);
 
-  // Todos os filtros menos o de aprovação (base dos cards de aprovação)
+  // Cada contagem considera os outros grupos marcados, menos o próprio
   const [semFiltroAprov, baseFunil] = useMemo(()=>{
     const q=search.toLowerCase();
-    const base = kpiFiltro==="concluidas" ? manutsConcluidas : manutsAtivas;
-    const passa = (m, kpi) => {
+    const comConcluidas = situacoes.includes("concluidas");
+    const base = !comConcluidas ? manutsAtivas : situacoes.length===1 ? manutsConcluidas : [...manutsAtivas,...manutsConcluidas];
+    const passa = m => {
       const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q);
       const mPeriodo = dentroPeriodo(m.dataAbertura, filtros.periodo);
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
-      const mKpi = !kpi ? true
-        : kpi==="abertas"    ? m.status==="ABERTA"
-        : kpi==="andamento"  ? m.status==="EM ANDAMENTO"
-        : kpi==="pausado"    ? m.status==="PAUSADO"
-        : kpi==="pendencias" ? m.status==="PENDÊNCIAS"
-        : kpi==="validacao"  ? m.status==="AGUARDANDO VALIDAÇÃO"
-        : kpi==="pecas"      ? m.status==="AGUARDANDO PEÇAS"
-        : kpi==="concluidas" ? true
-        : kpi==="garantia"   ? m.garantia==="SIM"
-        : kpi==="atrasadas"  ? (m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
-        : kpi==="urgentes"   ? (m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status))
-        : kpi==="semOT"      ? !!m.semOT
-        : kpi.startsWith("pri:")  ? noFunil(m, kpi.split(":")[1], kpi.split(":")[2], hoje, foiOrcado(m))
-        : true;
-      return mQ && mPeriodo && mCliente && mResp && mStatus && mKpi;
+      return mQ && mPeriodo && mCliente && mResp && mStatus && passaSituacao(m,situacoes) && passaAlerta(m,alertas,hoje);
     };
-    const ap = filtros.processoAprovacao;
+    const [etapa,faixa] = priFiltro.split(":");
     return [
-      base.filter(m=>passa(m, kpiFiltro)),
-      manutsAtivas.filter(m=>STATUS_ABERTOS.includes(m.status) && passa(m, "") &&
-        (!ap || (ap==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===ap))),
+      base.filter(m=>passa(m) && (!priFiltro || noFunil(m,etapa,faixa,hoje,foiOrcado(m)))),
+      base.filter(m=>passa(m) && STATUS_ABERTOS.includes(m.status) && passaAprovacao(m,filtros.processoAprovacao,foiOrcado(m))),
     ];
-  },[manutsAtivas,manutsConcluidas,filtros,search,kpiFiltro,hoje]);
+  },[manutsAtivas,manutsConcluidas,filtros,search,situacoes,alertas,priFiltro,hoje]);
 
+  const emFunil = !!priFiltro;
+  const [etapaSel, tipoSel] = priFiltro.split(":");
   const filtered = useMemo(()=>{
-    const f = filtros.processoAprovacao;
-    const lista = !f ? semFiltroAprov
-      : semFiltroAprov.filter(m=> f==="__sem_orcamento__" ? !foiOrcado(m) : m.statusAprovacao===f);
-    if(!kpiFiltro.startsWith("pri:")) return lista;
+    const lista = semFiltroAprov.filter(m=>passaAprovacao(m,filtros.processoAprovacao,foiOrcado(m)));
+    if(!priFiltro) return lista;
     // no funil, o prazo mais antigo vem primeiro
-    const etapa = kpiFiltro.split(":")[1];
+    const etapa = priFiltro.split(":")[0];
     const chave = m => prazoPrioridade(m, etapa) || "9999";
     return [...lista].sort((a,b)=>chave(a).localeCompare(chave(b)));
-  },[semFiltroAprov,filtros.processoAprovacao,kpiFiltro]);
-
-  const emFunil = kpiFiltro.startsWith("pri:");
-  const [, etapaSel, tipoSel] = kpiFiltro.split(":");
+  },[semFiltroAprov,filtros.processoAprovacao,priFiltro]);
   const contar = (etapa,tipo) => baseFunil.filter(m=>noFunil(m,etapa,tipo,hoje,foiOrcado(m))).length;
   const escolherFunil = (etapa,tipo) => {
-    const id = `pri:${etapa}:${tipo}`;
-    setKpiFiltro(p=>p===id?"":id); setAba("lista");
+    const id = `${etapa}:${tipo}`;
+    setPriFiltro(p=>p===id?"":id); setAba("lista");
   };
   const chip = (id, rotulo, valor, cor, ativo, aoClicar) => (
     <button key={id} type="button" onClick={aoClicar} aria-pressed={ativo}
@@ -1355,9 +1341,13 @@ export default function Manutencao({ obraAtual }) {
       {rotulo} <strong>{valor}</strong>{ativo?" ✕":""}
     </button>
   );
+  const limparRapidos = () => { setPriFiltro(""); setSituacoes([]); setAlertas([]); setFiltros(f=>({...f,processoAprovacao:[]})); };
+  const marcarSituacao = id => { setSituacoes(p=>alternar(p,id)); setAba("lista"); };
+  const marcarAlerta = id => { setAlertas(p=>alternar(p,id)); setAba("lista"); };
+  const temRapido = !!(priFiltro || situacoes.length || alertas.length || filtros.processoAprovacao.length);
   const rotuloFaixa = {width:74,fontSize:11,color:"#7A7A7A",flexShrink:0};
   const celula = (etapa,tipo,cor,fundo) => {
-    const ativo = kpiFiltro===`pri:${etapa}:${tipo}`;
+    const ativo = priFiltro===`${etapa}:${tipo}`;
     return (
       <button type="button" onClick={()=>escolherFunil(etapa,tipo)} aria-pressed={ativo}
         style={{border:"none",borderRadius:6,padding:"7px 0",fontSize:16,fontWeight:700,cursor:"pointer",
@@ -1380,7 +1370,7 @@ export default function Manutencao({ obraAtual }) {
   const garantia   = manuts.filter(m=>m.garantia==="SIM").length;
   const semOT      = manuts.filter(m=>m.semOT).length;
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
-  const atrasadas  = manuts.filter(m=>m.dataPrevista&&m.dataPrevista<hoje&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
+  const atrasadas  = manuts.filter(m=>temAlerta(m,"atrasadas",hoje)).length;
 
   // KPIs de Aprovação: acompanham os filtros ativos
   const aprovados        = semFiltroAprov.filter(m=>m.statusAprovacao==="Aprovado").length;
@@ -1421,7 +1411,7 @@ export default function Manutencao({ obraAtual }) {
     { tipo:"select", key:"clienteNome", label:"Cliente", opcoes: clientesNomes.map(c=>({value:c,label:c})) },
     { tipo:"select", key:"responsavelId", label:"Responsável", opcoes: responsaveisList.map(f=>({value:f.id,label:f.nome})) },
     { tipo:"multi", key:"status", label:"Status", largo:true, opcoes: STATUS_MANUT.map(s=>({value:s,label:rotuloStatus(s)})) },
-    { tipo:"select", key:"processoAprovacao", label:"Processo de Aprovação", opcoes: [
+    { tipo:"multi", key:"processoAprovacao", label:"Processo de Aprovação", opcoes: [
       { value:"Aprovado",              label:"Aprovado" },
       { value:"Aguardando Aprovação",  label:"Aguardando Aprovação" },
       { value:"Rejeitado",             label:"Rejeitado" },
@@ -1476,7 +1466,7 @@ export default function Manutencao({ obraAtual }) {
             const ativo = (c?.id||"todos")===(clienteAtual?.id||"todos");
             return (
               <button key={c?.id||"todos"} type="button" aria-pressed={ativo}
-                onClick={()=>{ setClienteSel(c?.id||"todos"); setKpiFiltro(""); setFiltros(f=>({...f,clienteNome:""})); }}
+                onClick={()=>{ setClienteSel(c?.id||"todos"); limparRapidos(); setFiltros(f=>({...f,clienteNome:""})); }}
                 style={{border:`1px solid ${ativo?"#1A1A1A":"var(--border)"}`,background:ativo?"#1A1A1A":"#fff",color:ativo?"#fff":"#333",
                   borderRadius:20,padding:"6px 14px",fontSize:13,cursor:"pointer"}}>
                 {c ? (c.razaoSocial||c.nome) : "Todos"} <strong>{abertasDe(c)}</strong>
@@ -1504,7 +1494,7 @@ export default function Manutencao({ obraAtual }) {
               {celula(e.id,"a7","#2D6A1F","#E8F5E3")}
               <button type="button" onClick={()=>escolherFunil(e.id,"t")}
                 style={{border:"none",background:"none",textAlign:"right",fontSize:13,cursor:"pointer",padding:0,
-                  fontWeight:kpiFiltro===`pri:${e.id}:t`?700:400,textDecoration:"underline"}}>
+                  fontWeight:priFiltro===`${e.id}:t`?700:400,textDecoration:"underline"}}>
                 {contar(e.id,"t")}
               </button>
             </div>
@@ -1523,11 +1513,18 @@ export default function Manutencao({ obraAtual }) {
           {id:"pecas",     label:"Aguardando peças",     val:pecas,       color:"#A16207"},
           {id:"validacao", label:"Aguardando validação", val:validacao,   color:"#0E7490"},
           {id:"concluidas",label:"Concluídas",           val:concl,       color:"var(--verde)"},
+        ].map(k=>chip(k.id,k.label,k.val,k.color,situacoes.includes(k.id),()=>marcarSituacao(k.id)))}
+      </div>
+
+      {/* Alertas */}
+      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:8}}>
+        <span style={rotuloFaixa}>Alertas</span>
+        {[
           {id:"garantia",  label:"Em garantia",          val:garantia,    color:"var(--azul)"},
           ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)"}]:[]),
           ...(urgentes>0?[{id:"urgentes",label:"Urgentes",val:urgentes,color:"var(--vermelho)"}]:[]),
           ...(semOT>0?[{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)"}]:[]),
-        ].map(k=>chip(k.id,k.label,k.val,k.color,kpiFiltro===k.id,()=>setKpiFiltro(p=>p===k.id?"":k.id)))}
+        ].map(k=>chip(k.id,k.label,k.val,k.color,alertas.includes(k.id),()=>marcarAlerta(k.id)))}
       </div>
 
       {/* Processo de aprovação */}
@@ -1540,9 +1537,21 @@ export default function Manutencao({ obraAtual }) {
             {val:"Rejeitado",           label:"Rejeitado",         count:rejeitados,      color:"var(--vermelho)"},
             {val:"__sem_orcamento__",   label:"Sem orçamento",     count:semOrcamento,    color:"#9E9E9E"},
           ].map(k=>{
-            const ativo = filtros.processoAprovacao===k.val;
-            return chip(k.val,k.label,k.count,k.color,ativo,()=>setFiltros(f=>({...f,processoAprovacao:ativo?"":k.val})));
+            const ativo = filtros.processoAprovacao.includes(k.val);
+            return chip(k.val,k.label,k.count,k.color,ativo,()=>setFiltros(f=>({...f,processoAprovacao:alternar(f.processoAprovacao,k.val)})));
           })}
+        </div>
+      )}
+
+      {!isCampo && temRapido && (
+        <div role="status" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",background:"var(--cinza-lt)",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:12}}>
+          <span>Mostrando <strong>{filtered.length}</strong>: {[
+            priFiltro && `${ETAPAS.find(e=>e.id===etapaSel)?.rotulo.replace(/^\d+\. /,"")} (${{v:"vencidas",a3:"até 3 dias",a7:"4 a 7 dias",t:"todas"}[tipoSel]})`,
+            situacoes.map(x=>rotuloStatus(SITUACOES[x])).join(" ou "),
+            filtros.processoAprovacao.map(v=>v==="__sem_orcamento__"?"Sem orçamento":v).join(" ou "),
+            alertas.map(a=>({garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"})[a]).join(" ou "),
+          ].filter(Boolean).join(" + ")}</span>
+          <button type="button" className="btn btn-sm" onClick={limparRapidos}>Limpar tudo</button>
         </div>
       )}
 
@@ -1614,7 +1623,7 @@ export default function Manutencao({ obraAtual }) {
         <>
           <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
             <FiltroAvancado campos={camposFiltroManut} valores={filtros} onChange={setFiltros}
-              onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:"" })}/>
+              onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] })}/>
             <BtnExcel onClick={()=>exportarExcel(filtered,"Manutencoes",excelCols)}/>
           </div>
           <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência ou OT..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
