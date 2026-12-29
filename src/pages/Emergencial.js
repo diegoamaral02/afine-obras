@@ -11,7 +11,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { clientesDoModulo } from "../utils/clientesModulo";
 import AvisoProgramacao from "../components/AvisoProgramacao";
 import { isGestorOuAdm, isNivelIntermediario, isCampo as isCampoHelper } from "../constants/departamentos";
-import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
+import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
 import { fmtDate } from "../utils/helpers";
 import { geocodificar } from "../utils/cep";
 import Modal from "../components/Modal";
@@ -711,7 +711,6 @@ export default function Emergencial() {
   const [search, setSearch] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
   const [resumo, setResumo] = useState(null);
-  const [excluindo, setExcluindo] = useState(null);
 
   useEffect(() => onSnapshot(collection(db, "emergenciais"), snap => {
     setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -748,14 +747,6 @@ export default function Emergencial() {
       return vb - va;
     });
   }, [items, search, filtroStatus]);
-
-  async function excluir(id, processo) {
-    try {
-      await deleteComAuditoria("emergenciais", id, currentUser?.uid, userProfile?.nome, { processo });
-      addToast("Emergencial excluído.");
-    } catch (err) { addToast("Erro: " + err.message, "error"); }
-    setExcluindo(null);
-  }
 
   const contadores = useMemo(() => {
     const c = {};
@@ -876,21 +867,6 @@ export default function Emergencial() {
               ))}
             </tbody>
           </table>
-        </div>
-      )}
-
-      {/* Confirmação de exclusão */}
-      {excluindo && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1300,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-          <div style={{background:"#fff",borderRadius:10,padding:28,maxWidth:380,width:"100%",textAlign:"center",boxShadow:"0 12px 48px rgba(0,0,0,.3)"}}>
-            <div style={{fontSize:36,marginBottom:10}}>🗑️</div>
-            <div style={{fontWeight:700,fontSize:16,marginBottom:8}}>Excluir emergencial?</div>
-            <div style={{fontSize:13,color:"#7A7A7A",marginBottom:20}}>Esta ação não pode ser desfeita.</div>
-            <div style={{display:"flex",gap:10,justifyContent:"center"}}>
-              <button className="btn" onClick={()=>setExcluindo(null)}>Cancelar</button>
-              <button className="btn btn-danger" onClick={()=>excluir(excluindo, items.find(i=>i.id===excluindo)?.processo)}>Excluir</button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -1048,7 +1024,6 @@ export default function Emergencial() {
             {/* Footer */}
             <div style={{ padding: "12px 20px", borderTop: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa", borderRadius: "0 0 10px 10px" }}>
               <div style={{ display: "flex", gap: 6 }}>
-                {isGestor && <button className="btn btn-sm btn-icon" title="Excluir" style={{ color: "var(--vermelho)" }} onClick={() => { setResumo(null); setExcluindo(resumo.id); }}>🗑️</button>}
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
