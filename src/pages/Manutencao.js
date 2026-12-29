@@ -38,7 +38,7 @@ import { valorServicoSugerido } from "../utils/compararImportacao";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alternar } from "../utils/filtroStatus";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
-import ResumoFiscal, { ACOES, chaveFiscal } from "../components/ResumoFiscal";
+import ResumoFiscal, { ACOES, chaveFiscal, acaoDoFiscal } from "../components/ResumoFiscal";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
@@ -1110,6 +1110,17 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
 // ── Situação de orçamento / aprovação ─────────────────────────────────────────
 const foiOrcado = m => !!m.statusAprovacao || m.orcamentoEnviado === "SIM" || Number(m.valorOrcamento) > 0;
 
+function SeloAcao({ m, hoje }) {
+  const a = acaoDoFiscal(m, hoje, foiOrcado(m));
+  if(!a) return <span style={{fontSize:12,color:"#7A7A7A"}}>–</span>;
+  return (
+    <div>
+      <span style={{fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:10,whiteSpace:"nowrap",color:a.cor,background:a.fundo}}>{a.texto}</span>
+      {!m.responsavelId&&!m.responsavelNome&&<div style={{fontSize:10,color:"#B83232",marginTop:2}}>sem fiscal</div>}
+    </div>
+  );
+}
+
 function SeloOrcamento({ m }) {
   const [texto, cor, fundo] =
       m.statusAprovacao === "Aprovado"             ? ["✓ Aprovado",        "#2D6A1F", "#E8F5E3"]
@@ -1404,7 +1415,7 @@ export default function Manutencao({ obraAtual }) {
   const excelCols=[
     {key:"titulo",header:"Título"},{key:"cliente",header:"Cliente"},{key:"agencia",header:"Agência"},
     {key:"tipo",header:"Tipo"},{key:"prioridade",header:"Prioridade"},{key:"status",header:"Status",format:rotuloStatus},
-    {key:"numeroOT",header:"OT"},{key:"responsavelNome",header:"Responsável"},{key:"alocadoNomes",header:"Alocado para",format:v=>(v||[]).join(", ")},
+    {key:"numeroOT",header:"OT"},{key:"responsavelNome",header:"Responsável"},{key:"acaoFiscalTexto",header:"Ação do fiscal"},{key:"alocadoNomes",header:"Alocado para",format:v=>(v||[]).join(", ")},
     {key:"criadoPorNome",header:"Criado por"},{key:"dataAbertura",header:"Abertura"},{key:"dataConclusao",header:"Conclusão"},{key:"dataVistoria",header:"Vistoria"},
   ];
 
@@ -1648,7 +1659,7 @@ export default function Manutencao({ obraAtual }) {
           <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
             <FiltroAvancado campos={camposFiltroManut} valores={filtros} onChange={setFiltros}
               onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] })}/>
-            <BtnExcel onClick={()=>exportarExcel(filtered,"Manutencoes",excelCols)}/>
+            <BtnExcel onClick={()=>exportarExcel(filtered.map(m=>({...m,acaoFiscalTexto:acaoDoFiscal(m,hoje,foiOrcado(m))?.texto||""})),"Manutencoes",excelCols)}/>
           </div>
           <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência, OT ou fiscal/responsável..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
           {loading&&<div className="spinner"/>}
@@ -1662,6 +1673,7 @@ export default function Manutencao({ obraAtual }) {
                   <th style={{minWidth:160}}>Agência</th>
                   <th style={{minWidth:120}}>Sintoma</th>
                   <th style={{minWidth:100}}>Status</th>
+                  <th style={{minWidth:150}}>Ação do fiscal</th>
                   <th style={{minWidth:140}}>Orçamento / Aprovação</th>
                   <th style={{minWidth:90}}>Entrada</th>
                   <th style={{minWidth:140}}>Data Limite 1º Atend.</th>
@@ -1687,6 +1699,7 @@ export default function Manutencao({ obraAtual }) {
                       </td>
                       <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
                       <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span></td>
+                      <td><SeloAcao m={m} hoje={hoje}/></td>
                       <td><SeloOrcamento m={m}/></td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
@@ -1713,7 +1726,7 @@ export default function Manutencao({ obraAtual }) {
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
                     <div style={{flex:1,minWidth:0}}>
                       <div className="card-title">{m.titulo}</div>
-                      <div style={{margin:"4px 0"}}><SeloOrcamento m={m}/></div>
+                      <div style={{margin:"4px 0",display:"flex",gap:6,flexWrap:"wrap",alignItems:"flex-start"}}><SeloAcao m={m} hoje={hoje}/><SeloOrcamento m={m}/></div>
                       {m.agencia&&<div className="card-sub"><span className="emo">📍</span> {m.agencia}</div>}
                       {m.dataPrevista&&!["CONCLUÍDA","CANCELADA"].includes(m.status)&&(
                         <div className="card-sub" style={{color:diasAte(m.dataPrevista,hoje)<0?"var(--vermelho)":diasAte(m.dataPrevista,hoje)<=3?"#8A5A00":diasAte(m.dataPrevista,hoje)<=7?"#2D6A1F":"inherit"}}>

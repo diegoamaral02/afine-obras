@@ -17,6 +17,28 @@ export const ACOES = [
   { id: "paradas",   rotulo: "Pendências e pausadas", cor: "#333",   fundo: "#F1EFE8", passa: m => ["PENDÊNCIAS", "PAUSADO"].includes(m.status) },
 ];
 
+const dataBR = d => String(d).slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+
+// Próximo passo do fiscal em cada demanda (coluna "Ação do fiscal")
+export function acaoDoFiscal(m, hoje, orcado) {
+  if (!aberta(m)) return null;
+  const a = (texto, cor, fundo) => ({ texto, cor, fundo });
+  const urgente = ["#B83232", "#FCEAEA"], atencao = ["#8A5A00", "#FFF3CD"], agir = ["#185FA5", "#E8F1FB"], espera = ["#555", "#F1EFE8"];
+  if (m.status === "AGUARDANDO VALIDAÇÃO") return a("Validar serviço", ...agir);
+  if (m.status === "PENDÊNCIAS") return a("Resolver pendência", ...urgente);
+  if (m.status === "AGUARDANDO PEÇAS") return a("Acompanhar peças", ...espera);
+  if (m.status === "PAUSADO") return a("Retomar serviço", ...atencao);
+  if (m.statusAprovacao === "Rejeitado") return a("Revisar orçamento", ...urgente);
+  if (m.statusAprovacao === "Aguardando Aprovação") return a("Cobrar aprovação", ...espera);
+  if (m.statusAprovacao === "Aprovado") {
+    return m.status === "EM ANDAMENTO" ? a("Acompanhar execução", ...espera) : a("Programar execução", ...agir);
+  }
+  if (orcado) return a("Cobrar aprovação", ...espera);
+  const vistoria = String(m.dataVistoria || "").slice(0, 10);
+  if (!vistoria) return a("Programar vistoria", ...atencao);
+  return vistoria > hoje ? a(`Vistoria em ${dataBR(vistoria)}`, ...espera) : a("Enviar orçamento", ...atencao);
+}
+
 export default function ResumoFiscal({ demandas, selecionado, onSelecionar, acao, onAcao, onAbrir, hoje, foiOrcado }) {
   const grupos = {};
   demandas.filter(aberta).forEach(m => {
