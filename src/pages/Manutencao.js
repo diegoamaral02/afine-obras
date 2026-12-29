@@ -38,6 +38,8 @@ import { valorServicoSugerido } from "../utils/compararImportacao";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alternar } from "../utils/filtroStatus";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
+import ResumoFiscal, { ACOES, chaveFiscal } from "../components/ResumoFiscal";
+import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
@@ -1264,8 +1266,20 @@ export default function Manutencao({ obraAtual }) {
   const [verPreventivas, setVerPreventivas] = useState(false);
   const clientesDaTela = useMemo(()=>clientesDoModulo(clientes,"manutencao"),[clientes]);
   const clienteAtual = clienteSel==="todos" ? null : clientesDaTela.find(c=>c.id===clienteSel) || clientesDaTela[0] || null;
-  const manuts = useMemo(()=>isCampo||!clienteAtual ? todasDemandas : todasDemandas.filter(m=>ehDoCliente(m,clienteAtual)),
+  const manutsDoCliente = useMemo(()=>isCampo||!clienteAtual ? todasDemandas : todasDemandas.filter(m=>ehDoCliente(m,clienteAtual)),
     [todasDemandas,clienteAtual,isCampo]);
+  // Fiscal escolhido vale para a tela toda; quem é fiscal já entra com o próprio nome
+  const [fiscalEscolhido, setFiscalSel] = useState(null);
+  const [acaoFiscal, setAcaoFiscal] = useState("");
+  const meuFiscal = useMemo(()=>{
+    if(getDepartamentoEfetivo(userProfile)!=="fiscal") return "";
+    const nome=(userProfile?.nome||"").trim().toLowerCase();
+    const minha = todasDemandas.find(m=>m.responsavelId===uid||(nome&&chaveFiscal(m)===nome));
+    return minha ? chaveFiscal(minha) : "";
+  },[todasDemandas,userProfile,uid]);
+  const fiscalSel = isCampo ? "" : (fiscalEscolhido ?? meuFiscal);
+  const manuts = useMemo(()=>fiscalSel ? manutsDoCliente.filter(m=>chaveFiscal(m)===fiscalSel) : manutsDoCliente,
+    [manutsDoCliente,fiscalSel]);
   const abertasDe = c => todasDemandas.filter(m=>STATUS_ABERTOS.includes(m.status)&&(!c||ehDoCliente(m,c))).length;
 
   // Demandas alocadas para mim (campo) — excluindo concluídas
@@ -1308,14 +1322,15 @@ export default function Manutencao({ obraAtual }) {
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
       const mStatus = filtros.status.length===0 || filtros.status.includes(m.status);
-      return mQ && mPeriodo && mCliente && mResp && mStatus && passaSituacao(m,situacoes) && passaAlerta(m,alertas,hoje);
+      return mQ && mPeriodo && mCliente && mResp && mStatus && passaSituacao(m,situacoes) && passaAlerta(m,alertas,hoje)
+        && (!acaoFiscal || ACOES.find(a=>a.id===acaoFiscal).passa(m,hoje,foiOrcado(m)));
     };
     const [etapa,faixa] = priFiltro.split(":");
     return [
       base.filter(m=>passa(m) && (!priFiltro || noFunil(m,etapa,faixa,hoje,foiOrcado(m)))),
       base.filter(m=>passa(m) && STATUS_ABERTOS.includes(m.status) && passaAprovacao(m,filtros.processoAprovacao,foiOrcado(m))),
     ];
-  },[manutsAtivas,manutsConcluidas,filtros,search,situacoes,alertas,priFiltro,hoje]);
+  },[manutsAtivas,manutsConcluidas,filtros,search,situacoes,alertas,priFiltro,hoje,acaoFiscal]);
 
   const emFunil = !!priFiltro;
   const [etapaSel, tipoSel] = priFiltro.split(":");
@@ -1341,10 +1356,10 @@ export default function Manutencao({ obraAtual }) {
       {rotulo} <strong>{valor}</strong>{ativo?" ✕":""}
     </button>
   );
-  const limparRapidos = () => { setPriFiltro(""); setSituacoes([]); setAlertas([]); setFiltros(f=>({...f,processoAprovacao:[]})); };
+  const limparRapidos = () => { setAcaoFiscal(""); setPriFiltro(""); setSituacoes([]); setAlertas([]); setFiltros(f=>({...f,processoAprovacao:[]})); };
   const marcarSituacao = id => { setSituacoes(p=>alternar(p,id)); setAba("lista"); };
   const marcarAlerta = id => { setAlertas(p=>alternar(p,id)); setAba("lista"); };
-  const temRapido = !!(priFiltro || situacoes.length || alertas.length || filtros.processoAprovacao.length);
+  const temRapido = !!(acaoFiscal || priFiltro || situacoes.length || alertas.length || filtros.processoAprovacao.length);
   const rotuloFaixa = {width:74,fontSize:11,color:"#7A7A7A",flexShrink:0};
   const celula = (etapa,tipo,cor,fundo) => {
     const ativo = priFiltro===`${etapa}:${tipo}`;
@@ -1467,7 +1482,7 @@ export default function Manutencao({ obraAtual }) {
             const ativo = (c?.id||"todos")===(clienteAtual?.id||"todos");
             return (
               <button key={c?.id||"todos"} type="button" aria-pressed={ativo}
-                onClick={()=>{ setClienteSel(c?.id||"todos"); limparRapidos(); setFiltros(f=>({...f,clienteNome:""})); }}
+                onClick={()=>{ setClienteSel(c?.id||"todos"); limparRapidos(); setFiscalSel(null); setFiltros(f=>({...f,clienteNome:""})); }}
                 style={{border:`1px solid ${ativo?"#1A1A1A":"var(--border)"}`,background:ativo?"#1A1A1A":"#fff",color:ativo?"#fff":"#333",
                   borderRadius:20,padding:"6px 14px",fontSize:13,cursor:"pointer"}}>
                 {c ? (c.razaoSocial||c.nome) : "Todos"} <strong>{abertasDe(c)}</strong>
@@ -1475,6 +1490,13 @@ export default function Manutencao({ obraAtual }) {
             );
           })}
         </div>
+      )}
+
+      {!isCampo && (
+        <ResumoFiscal demandas={manutsDoCliente} selecionado={fiscalSel} acao={acaoFiscal} hoje={hoje} foiOrcado={foiOrcado}
+          onSelecionar={id=>{ limparRapidos(); setFiltros(f=>({...f,responsavelId:""})); setFiscalSel(id); }}
+          onAcao={id=>{ setAcaoFiscal(id); if(id) setAba("lista"); }}
+          onAbrir={m=>setModal({manut:m})}/>
       )}
 
       {/* Prioridades */}
@@ -1547,6 +1569,7 @@ export default function Manutencao({ obraAtual }) {
       {!isCampo && temRapido && (
         <div role="status" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",background:"var(--cinza-lt)",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:12}}>
           <span>Mostrando <strong>{filtered.length}</strong>: {[
+            ACOES.find(a=>a.id===acaoFiscal)?.rotulo,
             priFiltro && `${ETAPAS.find(e=>e.id===etapaSel)?.rotulo.replace(/^\d+\. /,"")} (${{v:"vencidas",a3:"até 3 dias",a7:"4 a 7 dias",t:"todas"}[tipoSel]})`,
             situacoes.map(x=>rotuloStatus(SITUACOES[x])).join(" ou "),
             filtros.processoAprovacao.map(v=>v==="__sem_orcamento__"?"Sem orçamento":v).join(" ou "),
