@@ -252,7 +252,8 @@ function ComparativoManuts({ manuts }) {
 // ─────────────────────────────────────────────────────────────────────────────
 export default function PainelManutencao() {
   const navigate = useNavigate();
-  const [manuts,  setManuts]  = useState([]);
+  const [todas,   setTodas]   = useState([]);
+  const [filtro,  setFiltro]  = useState({ cliente: "", de: "", ate: "" });
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null);
 
@@ -264,7 +265,7 @@ export default function PainelManutencao() {
     const unsub = onSnapshot(
       query(collection(db, "manutencoes"), limit(10000)),
       snap => {
-        setManuts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        setTodas(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         setLoading(false);
       },
       err => {
@@ -276,6 +277,17 @@ export default function PainelManutencao() {
   }, []);
 
   const hoje = hojeBrasilia();
+
+  const clientes = useMemo(() => [...new Set(todas.map(m => m.cliente).filter(Boolean))].sort(), [todas]);
+  // gráficos de 6 meses usam só o cliente, para o período não apagar a comparação
+  const doCliente = useMemo(() => todas.filter(m => !filtro.cliente || m.cliente === filtro.cliente), [todas, filtro.cliente]);
+  // período pelo Limite de Conclusão
+  const manuts = useMemo(() => doCliente.filter(m => {
+    const d = String(m.dataPrevista || "").slice(0, 10);
+    return (!filtro.de || d >= filtro.de) && (!filtro.ate || (d && d <= filtro.ate));
+  }), [doCliente, filtro.de, filtro.ate]);
+  const mudar = k => e => setFiltro(f => ({ ...f, [k]: e.target.value }));
+  const campo = { padding: "6px 9px", borderRadius: 6, border: "1px solid var(--border)", fontSize: 12, background: "#fff" };
 
   const stats = useMemo(() => {
     const abertas       = manuts.filter(m => m.status === "ABERTA");
@@ -305,8 +317,8 @@ export default function PainelManutencao() {
       const label = d.toLocaleDateString("pt-BR", { month: "short" });
       return {
         label,
-        abertas:   manuts.filter(m => { const v=m.createdAt?.toDate?.()?.toISOString()||m.dataAbertura||""; return v.startsWith(mes); }).length,
-        conc:      concluidas.filter(m => (m.dataConclusao || "").startsWith(mes)).length,
+        abertas:   doCliente.filter(m => { const v=m.createdAt?.toDate?.()?.toISOString()||m.dataAbertura||""; return v.startsWith(mes); }).length,
+        conc:      doCliente.filter(m => m.status === "CONCLUÍDA").filter(m => (m.dataConclusao || "").startsWith(mes)).length,
       };
     });
 
@@ -324,7 +336,7 @@ export default function PainelManutencao() {
       atrasadas, aVencer, urgentes, porPrioridade, porMes, tmr,
       txConclusao: manuts.length > 0 ? Math.round(concluidas.length / manuts.length * 100) : 0,
     };
-  }, [manuts, hoje]);
+  }, [manuts, doCliente, hoje]);
 
   // ── Drill-downs ─────────────────────────────────────────────────────────────
   const colBase = [
@@ -408,6 +420,20 @@ export default function PainelManutencao() {
         <span style={{ fontSize: 11, background: "var(--verde-lt)", color: "var(--verde)", padding: "4px 10px", borderRadius: 20, fontWeight: 600 }}>● Online</span>
       </div>
 
+      {/* Filtros do painel */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12, fontSize: 12 }}>
+        <select aria-label="Cliente" value={filtro.cliente} onChange={mudar("cliente")} style={{ ...campo, minWidth: 180 }}>
+          <option value="">Todos os clientes</option>
+          {clientes.map(c => <option key={c}>{c}</option>)}
+        </select>
+        <label>Período de <input type="date" value={filtro.de} onChange={mudar("de")} style={campo} /></label>
+        <label>até <input type="date" value={filtro.ate} onChange={mudar("ate")} style={campo} /></label>
+        {(filtro.cliente || filtro.de || filtro.ate) && (
+          <button type="button" style={{ ...campo, cursor: "pointer" }} onClick={() => setFiltro({ cliente: "", de: "", ate: "" })}>Limpar</button>
+        )}
+        <span style={{ color: "#7A7A7A" }}>período pelo Limite de Conclusão</span>
+      </div>
+
       {/* KPIs */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 20 }}>
         <KPICard label="Total"           valor={stats.total}                icon="🔧" onClick={() => setDrill({ titulo:"🔧 Todas as manutenções", colunas: colBase, linhas: manuts })} />
@@ -420,7 +446,7 @@ export default function PainelManutencao() {
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
       </div>
 
-      <DesempenhoCpaCpc manuts={manuts} hoje={hoje} onAbrir={abrirManut} />
+      <DesempenhoCpaCpc manuts={doCliente} hoje={hoje} onAbrir={abrirManut} />
 
       {/* Alertas */}
       {stats.atrasadas.length > 0 && (
