@@ -40,7 +40,7 @@ import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alter
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
 import ResumoFiscal, { ACOES, chaveFiscal, acaoDoFiscal } from "../components/ResumoFiscal";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
-import { addComAuditoria, updateComAuditoria, deleteComAuditoria } from "../services/auditoria";
+import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
 import { registrarExecutorOffline } from "../hooks/useFilaOffline";
 
@@ -1163,45 +1163,6 @@ function HistoricoCard({ manut, onEdit, onResumo }) {
   );
 }
 
-// ── Página principal ──────────────────────────────────────────────────────────
-// Modal de confirmação de exclusão — requer digitar o nome para confirmar
-function ModalConfirmacaoExclusao({ nome, onConfirmar, onCancelar }) {
-  const [digitado, setDigitado] = React.useState("");
-  const confirmado = digitado.trim().toLowerCase() === (nome||"").trim().toLowerCase();
-  return (
-    <div onClick={onCancelar} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(10,10,10,.65)",backdropFilter:"blur(4px)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
-      <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:12,width:"min(460px,94vw)",boxShadow:"0 24px 64px rgba(0,0,0,.28)",overflow:"hidden"}}>
-        <div style={{background:"#1A1A1A",padding:"14px 20px",display:"flex",alignItems:"center",gap:10}}>
-          <span style={{fontSize:20}}>🗑️</span>
-          <div style={{fontWeight:700,fontSize:15,color:"var(--vermelho,#BD3838)"}}>Excluir demanda</div>
-        </div>
-        <div style={{padding:"20px 20px 16px",display:"flex",flexDirection:"column",gap:14}}>
-          <div style={{background:"#fff0f0",border:"1px solid rgba(189,56,56,.25)",borderRadius:8,padding:"10px 14px",fontSize:13,color:"var(--vermelho,#BD3838)",fontWeight:600}}>
-            ⚠️ Esta ação é <strong>irreversível</strong>. Todos os dados desta demanda serão excluídos permanentemente.
-          </div>
-          <div style={{fontSize:13,color:"#555"}}>
-            Digite o nome abaixo para confirmar a exclusão de <strong>"{nome}"</strong>:
-          </div>
-          <input
-            type="text"
-            value={digitado}
-            onChange={e=>setDigitado(e.target.value)}
-            placeholder={nome}
-            autoFocus
-            style={{padding:"9px 12px",border:`1px solid ${confirmado?"var(--verde,#1E7A3C)":digitado?"var(--vermelho,#BD3838)":"#ddd"}`,borderRadius:7,fontSize:13,outline:"none"}}
-          />
-          {confirmado && <span style={{fontSize:11,color:"var(--verde,#1E7A3C)",fontWeight:600}}>✓ Confirmado — pronto para excluir</span>}
-          <div style={{display:"flex",gap:8,justifyContent:"flex-end",paddingTop:4}}>
-            <button onClick={onCancelar} style={{padding:"9px 20px",border:"1px solid #ddd",borderRadius:8,background:"#fff",cursor:"pointer",fontSize:13}}>Cancelar</button>
-            <button onClick={onConfirmar} disabled={!confirmado} style={{padding:"9px 22px",border:"none",borderRadius:8,background:confirmado?"var(--vermelho,#BD3838)":"#e0e0e0",color:confirmado?"#fff":"#aaa",cursor:confirmado?"pointer":"not-allowed",fontSize:13,fontWeight:700}}>
-              Excluir definitivamente
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function Manutencao({ obraAtual }) {
   const { userProfile, currentUser } = useAuth();
@@ -1220,7 +1181,6 @@ export default function Manutencao({ obraAtual }) {
   const [loading,      setLoading]      = useState(true);
   const [aba,          setAba]          = useState("minhas");
   const [clienteExpandido, setClienteExpandido] = useState(null);
-  const [confirmarExclusao, setConfirmarExclusao] = useState(null);
   const [resumo, setResumo] = useState(null); // modal de resumo rápido
   const [filtros,      setFiltros]      = useState({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] });
   const [priFiltro,    setPriFiltro]    = useState(""); // "etapa:faixa" da tabela de prioridades
@@ -1306,6 +1266,7 @@ export default function Manutencao({ obraAtual }) {
   // Separa ativas x concluídas
   const manutsAtivas     = useMemo(()=>manuts.filter(m=>m.status!=="CONCLUÍDA"&&m.status!=="CANCELADA"),[manuts]);
   const manutsConcluidas = useMemo(()=>manuts.filter(m=>m.status==="CONCLUÍDA"), [manuts]);
+  const manutsCanceladas = useMemo(()=>manuts.filter(m=>m.status==="CANCELADA"), [manuts]);
 
   function buildPorCliente(lista) {
     const map = {};
@@ -1325,8 +1286,13 @@ export default function Manutencao({ obraAtual }) {
   // Cada contagem considera os outros grupos marcados, menos o próprio
   const [semFiltroAprov, baseFunil] = useMemo(()=>{
     const q=search.toLowerCase();
-    const comConcluidas = situacoes.includes("concluidas");
-    const base = !comConcluidas ? manutsAtivas : situacoes.length===1 ? manutsConcluidas : [...manutsAtivas,...manutsConcluidas];
+    // concluídas e canceladas só entram quando o botão delas está marcado
+    const soEncerradas = situacoes.length && situacoes.every(x=>x==="concluidas"||x==="canceladas");
+    const base = [
+      ...(soEncerradas ? [] : manutsAtivas),
+      ...(situacoes.includes("concluidas") ? manutsConcluidas : []),
+      ...(situacoes.includes("canceladas") ? manutsCanceladas : []),
+    ];
     const passa = m => {
       const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q)||[m.responsavelNome,m.fiscalNome].some(v=>(v||"").toLowerCase().includes(q));
       const mPeriodo = dentroPeriodo(m.dataAbertura, filtros.periodo);
@@ -1341,7 +1307,7 @@ export default function Manutencao({ obraAtual }) {
       base.filter(m=>passa(m) && (!priFiltro || noFunil(m,etapa,faixa,hoje,foiOrcado(m)))),
       base.filter(m=>passa(m) && STATUS_ABERTOS.includes(m.status) && passaAprovacao(m,filtros.processoAprovacao,foiOrcado(m))),
     ];
-  },[manutsAtivas,manutsConcluidas,filtros,search,situacoes,alertas,priFiltro,hoje,acaoFiscal]);
+  },[manutsAtivas,manutsConcluidas,manutsCanceladas,filtros,search,situacoes,alertas,priFiltro,hoje,acaoFiscal]);
 
   const emFunil = !!priFiltro;
   const [etapaSel, tipoSel] = priFiltro.split(":");
@@ -1547,6 +1513,7 @@ export default function Manutencao({ obraAtual }) {
           {id:"pecas",     label:"Aguardando peças",     val:pecas,       color:"#A16207"},
           {id:"validacao", label:"Aguardando validação", val:validacao,   color:"#0E7490"},
           {id:"concluidas",label:"Concluídas",           val:concl,       color:"var(--verde)"},
+          {id:"canceladas",label:"Canceladas",           val:manutsCanceladas.length, color:"#6B7280"},
         ].map(k=>chip(k.id,k.label,k.val,k.color,situacoes.includes(k.id),()=>marcarSituacao(k.id)))}
       </div>
 
@@ -2069,7 +2036,6 @@ export default function Manutencao({ obraAtual }) {
             <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
               <div style={{display:"flex",gap:6}}>
                 {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}><span className="emo">📄</span> OS</button>}
-                {isGestor&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);setConfirmarExclusao({id:resumo.id,nome:resumo.titulo});}} style={{color:"var(--vermelho)"}}>🗑️</button>}
               </div>
               <div style={{display:"flex",gap:8}}>
                 <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
@@ -2080,19 +2046,6 @@ export default function Manutencao({ obraAtual }) {
         </div>
       )}
 
-      {confirmarExclusao && (
-        <ModalConfirmacaoExclusao
-          nome={confirmarExclusao.nome}
-          onCancelar={()=>setConfirmarExclusao(null)}
-          onConfirmar={async()=>{
-            try {
-              await deleteComAuditoria("manutencoes", confirmarExclusao.id, currentUser?.uid, userProfile?.nome, confirmarExclusao);
-              addToast(`Manutenção "${confirmarExclusao.nome}" excluída.`);
-            } catch(e) { addToast("Erro ao excluir: "+e.message,"error"); }
-            setConfirmarExclusao(null);
-          }}
-        />
-      )}
       {modal&&(
         <ManutencaoModal
           manut={modal.manut}

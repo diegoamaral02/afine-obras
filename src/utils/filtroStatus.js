@@ -2,7 +2,7 @@
 // entre grupos elas refinam (e).
 export const SITUACOES = {
   abertas: "ABERTA", andamento: "EM ANDAMENTO", pausado: "PAUSADO", pendencias: "PENDÊNCIAS",
-  pecas: "AGUARDANDO PEÇAS", validacao: "AGUARDANDO VALIDAÇÃO", concluidas: "CONCLUÍDA",
+  pecas: "AGUARDANDO PEÇAS", validacao: "AGUARDANDO VALIDAÇÃO", canceladas: "CANCELADA", concluidas: "CONCLUÍDA",
 };
 
 export function temAlerta(m, alerta, hoje) {
