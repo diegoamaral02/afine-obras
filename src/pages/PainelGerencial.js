@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
+import DesempenhoPrazo from "../components/DesempenhoPrazo";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = v => `R$ ${Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0 })}`;
@@ -390,6 +391,8 @@ export default function PainelGerencial() {
         <KPICard label="Emergenciais abertos" valor={emergStats.abertas}              icon="🚨" cor={emergStats.atrasadas.length > 0 ? "var(--vermelho)" : "#1A1A1A"} sub={`${emergStats.atrasadas.length} atrasado(s)`} onClick={drillEmerg} />
         <KPICard label="Emergenciais concl." valor={emergStats.concluidas}            icon="✔️" cor="var(--verde)"                                             sub="concluídos"                                                          onClick={drillEmergConc} />
       </div>
+
+      <DesempenhoPrazo obras={obras} emerg={emerg} hoje={hoje} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 16, marginBottom: 16, alignItems: "start" }}>
         {widgets.obras}
