@@ -1303,7 +1303,7 @@ export default function Manutencao({ obraAtual }) {
     const comConcluidas = situacoes.includes("concluidas");
     const base = !comConcluidas ? manutsAtivas : situacoes.length===1 ? manutsConcluidas : [...manutsAtivas,...manutsConcluidas];
     const passa = m => {
-      const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q);
+      const mQ=!q||m.titulo?.toLowerCase().includes(q)||m.cliente?.toLowerCase().includes(q)||m.agencia?.toLowerCase().includes(q)||(m.numeroOT||"").toLowerCase().includes(q)||[m.responsavelNome,m.fiscalNome].some(v=>(v||"").toLowerCase().includes(q));
       const mPeriodo = dentroPeriodo(m.dataAbertura, filtros.periodo);
       const mCliente = !filtros.clienteNome || m.cliente===filtros.clienteNome;
       const mResp = !filtros.responsavelId || m.responsavelId===filtros.responsavelId;
@@ -1405,7 +1405,8 @@ export default function Manutencao({ obraAtual }) {
 
   const STATUS_MANUT = STATUS_MANUTENCAO;
   const clientesNomes = [...new Set(manuts.map(m=>m.cliente).filter(Boolean))].sort();
-  const responsaveisList = funcionarios.filter(f=>isGestorOuAdm(f));
+  // mesma regra do campo "Responsável" da demanda, que inclui os fiscais
+  const responsaveisList = funcionarios.filter(f=>["fiscal","gestao","gestor","adm"].includes(f.departamento||f.perfil||"")||f.adm===true);
   const camposFiltroManut = [
     { tipo:"periodo", key:"periodo", label:"Período de abertura" },
     { tipo:"select", key:"clienteNome", label:"Cliente", opcoes: clientesNomes.map(c=>({value:c,label:c})) },
@@ -1626,7 +1627,7 @@ export default function Manutencao({ obraAtual }) {
               onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] })}/>
             <BtnExcel onClick={()=>exportarExcel(filtered,"Manutencoes",excelCols)}/>
           </div>
-          <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência ou OT..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
+          <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência, OT ou fiscal/responsável..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
           {loading&&<div className="spinner"/>}
           {!loading&&filtered.length===0&&<div className="empty-state"><div className="empty-icon">🔧</div><p>Nenhuma manutenção encontrada</p></div>}
           {!loading&&filtered.length>0&&(
@@ -1826,7 +1827,7 @@ export default function Manutencao({ obraAtual }) {
               agencias: Object.fromEntries(
                 Object.entries(cli.agencias).map(([ag,items])=>[
                   ag,
-                  items.filter(m=>!search||m.titulo?.toLowerCase().includes(search.toLowerCase())||m.agencia?.toLowerCase().includes(search.toLowerCase()))
+                  items.filter(m=>!search||m.titulo?.toLowerCase().includes(search.toLowerCase())||m.agencia?.toLowerCase().includes(search.toLowerCase())||m.responsavelNome?.toLowerCase().includes(search.toLowerCase()))
                 ]).filter(([,items])=>items.length>0)
               )
             }))
