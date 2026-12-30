@@ -113,7 +113,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
     agenciaId: obra?.agenciaId||"", agenciaNome: obra?.agenciaNome||"",
     gerenciadora: obra?.gerenciadora||"",
     responsavelId: obra?.responsavelId||"", responsavelNome: obra?.responsavelNome||obra?.responsavel||"",
-    contrato: obra?.contrato||"", area: obra?.area||"",
+    contrato: obra?.contrato||"", pedido: obra?.pedido||"", area: obra?.area||"",
     equipeIds: obra?.equipeIds||[],
     // Endereço
     cep: obra?.cep||"", logradouro: obra?.logradouro||"", numero: obra?.numero||"",
@@ -631,6 +631,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
               {form.responsavelNome&&<span style={{fontSize:11,color:"#185FA5",fontWeight:600}}>✓ {form.responsavelNome}</span>}
             </div>
             <div className="form-group"><label>Contrato Nº</label><input value={form.contrato} onChange={e=>set("contrato",e.target.value)}/></div>
+            <div className="form-group"><label>Nº do pedido</label><input value={form.pedido} onChange={e=>set("pedido",e.target.value)}/></div>
             <div className="form-group"><label>Área (m²)</label><input type="number" value={form.area} onChange={e=>set("area",e.target.value)}/></div>
           </div>
           <div className="form-grid">
@@ -1431,7 +1432,7 @@ export default function Obras({ onObraSelect }) {
 
   const filtered = (kpiFiltro==="concluidas" ? obrasConcluidas : obrasAtivas).filter(o=>{
     const q=search.toLowerCase();
-    const mQ=!q||o.nome?.toLowerCase().includes(q)||o.cliente?.toLowerCase().includes(q)||o.contrato?.toLowerCase().includes(q);
+    const mQ=!q||o.nome?.toLowerCase().includes(q)||o.cliente?.toLowerCase().includes(q)||o.contrato?.toLowerCase().includes(q)||String(o.pedido||"").toLowerCase().includes(q);
     const mPeriodo = dentroPeriodo(o.inicio, filtros.periodo);
     const mCliente = !filtros.clienteId || o.clienteId===filtros.clienteId;
     const mResp = !filtros.responsavelId || o.responsavelId===filtros.responsavelId;
@@ -1871,7 +1872,7 @@ export default function Obras({ onObraSelect }) {
             {/* Header */}
             <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"16px 20px 14px",borderBottom:"1px solid #eee",flexShrink:0}}>
               <div style={{flex:1,minWidth:0}}>
-                {resumo.contrato&&<div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>{resumo.contrato}</div>}
+                {(resumo.contrato||resumo.pedido)&&<div style={{fontSize:11,color:"#999",fontWeight:600,letterSpacing:.5,textTransform:"uppercase",marginBottom:4}}>{[resumo.contrato, resumo.pedido&&`Pedido ${resumo.pedido}`].filter(Boolean).join(" · ")}</div>}
                 <div style={{fontWeight:700,fontSize:17,lineHeight:1.3,color:"#1a1a1a"}}>{resumo.nome||"(sem nome)"}</div>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:10,marginLeft:14,flexShrink:0}}>

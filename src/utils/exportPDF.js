@@ -582,6 +582,7 @@ export function exportarObraParaPDF(obra, funcionariosMap = {}) {
   <div class="field"><label>Tipo de obra</label><p>${obra.tipo||"–"}</p></div>
   <div class="field"><label>Responsável técnico</label><p>${obra.responsavelNome||"–"}</p></div>
   <div class="field"><label>Contrato Nº</label><p>${obra.contrato||"–"}</p></div>
+  <div class="field"><label>Nº do pedido</label><p>${obra.pedido||"–"}</p></div>
   <div class="field"><label>Status</label><p>${obra.status||"–"} (${obra.progresso||0}%)</p></div>
   <div class="field"><label>Equipe alocada</label><p>${equipe}</p></div>
   <div class="field"><label>Início</label><p>${fmtDataBR(obra.inicio)}</p></div>
