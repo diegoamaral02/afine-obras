@@ -26,6 +26,8 @@ export default function DemandasProximas({ demanda }) {
   const [manutencoes,  setManutencoes]  = useState([]);
   const [emergenciais, setEmergenciais] = useState([]);
   const [aberto,       setAberto]       = useState(true);
+  const [verProximas,  setVerProximas]  = useState(false); // começa recolhido
+  useEffect(() => setVerProximas(false), [demanda.id]);
 
   useEffect(() => {
     const ler = (tipo, gravar) => s => gravar(s.docs.map(d => ({ id: d.id, ...d.data(), _tipo: tipo })));
@@ -88,8 +90,12 @@ export default function DemandasProximas({ demanda }) {
             {naAgencia.map(d => linha(d, "Mesmo local"))}
           </>}
           {proximas.length > 0 && <>
-            {subtitulo(`Próximas, até ${RAIO_KM}km`)}
-            {proximas.map(d => linha(d, distancia(d._dist)))}
+            <button type="button" aria-expanded={verProximas} onClick={() => setVerProximas(v => !v)}
+              style={{width:"100%",display:"flex",justifyContent:"space-between",padding:"9px 12px",border:"none",borderTop:"1px solid var(--borda)",background:"none",cursor:"pointer",fontSize:11,fontWeight:700,color:"#7A7A7A",textAlign:"left"}}>
+              <span>Próximas, até {RAIO_KM}km ({proximas.length})</span>
+              <span>{verProximas ? "▲" : "▼"}</span>
+            </button>
+            {verProximas && proximas.map(d => linha(d, distancia(d._dist)))}
           </>}
           {naAgencia.length + proximas.length === 0 && (
             <div style={{padding:"10px 12px",fontSize:12,color:"#999"}}>Nenhuma outra demanda aberta nesta agência ou por perto.</div>
