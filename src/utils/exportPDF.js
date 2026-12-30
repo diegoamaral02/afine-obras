@@ -609,7 +609,9 @@ ${materiais.length ? `<table><thead><tr><th>Material</th><th>Qtd.</th><th>Un.</t
 <h3>Subcontratados / empresas envolvidas</h3>
 <p style="font-size:12px">${obra.subcontratados||"–"}</p>
 
-${obra.obs ? `<h3>Observações</h3><p style="font-size:12px;white-space:pre-wrap">${obra.obs}</p>` : ""}
+${obra.obs || obra.observacoesLog?.length ? "<h3>Observações</h3>" : ""}
+${(obra.observacoesLog||[]).map(o => `<p style="font-size:12px;white-space:pre-wrap"><strong>${String(o.autorNome).replace(/</g,"&lt;")} · ${new Date(o.em).toLocaleString("pt-BR")}</strong><br>${String(o.texto).replace(/</g,"&lt;")}</p>`).join("")}
+${obra.obs ? `<p style="font-size:12px;white-space:pre-wrap">${obra.obs}</p>` : ""}
 
 <div class="footer">AFINE — Documento gerado automaticamente · ${data}</div>
 ${BOTOES_PDF}

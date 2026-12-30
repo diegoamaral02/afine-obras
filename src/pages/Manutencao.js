@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
 import Preventivas from "../components/Preventivas";
@@ -674,7 +675,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
               <input type="datetime-local" value={form.fimExecucao} onChange={e=>set("fimExecucao",e.target.value)}/>
             </div>
           </div>
-          <div className="form-group"><label>Observações</label><textarea value={form.obs} onChange={e=>set("obs",e.target.value)} rows={2}/></div>
+          <Observacoes colecao="manutencoes" id={manut?.id} locais={form.observacoesLog} onLocais={v=>set("observacoesLog",v)} antiga={form.obs}/>
         </div>
       )}
 
@@ -2026,10 +2027,10 @@ export default function Manutencao({ obraAtual }) {
               )}
 
               {/* Observações */}
-              {resumo.obs&&(
-                <div className="form-group" style={{margin:0}}>
+              {(resumo.obs||resumo.observacoesLog?.length>0)&&(
+                <div style={{marginBottom:12}}>
                   <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label>
-                  <div style={{fontSize:13,color:"#1a1a1a",background:"#f8f8f8",border:"1px solid #eee",borderRadius:6,padding:"8px 12px",whiteSpace:"pre-wrap",lineHeight:1.5}}>{resumo.obs}</div>
+                  <ListaObservacoes itens={resumo.observacoesLog} antiga={resumo.obs}/>
                 </div>
               )}
             </div>

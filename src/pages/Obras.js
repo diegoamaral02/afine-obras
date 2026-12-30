@@ -1,4 +1,5 @@
 // src/pages/Obras.js — completo com endereço, busca CEP, fotos, medições, subcontratados
+import Observacoes from "../components/Observacoes";
 import FotoDocumento from "../components/FotoDocumento";
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
@@ -672,7 +673,7 @@ function ObraModal({ obra, funcionarios, clientes, onClose, addToast }) {
             {form.equipeIds.length>0&&<div style={{marginTop:6,fontSize:11,color:"var(--afine-yellow-dk)",fontWeight:600}}>✓ {form.equipeIds.length} colaborador(es) alocado(s)</div>}
           </div>
 
-          <div className="form-group"><label>Observações</label><textarea value={form.obs} onChange={e=>set("obs",e.target.value)} rows={3}/></div>
+          <Observacoes colecao="obras" id={obra?.id} locais={form.observacoesLog} onLocais={v=>set("observacoesLog",v)} antiga={form.obs}/>
         </div>
       )}
 

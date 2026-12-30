@@ -1,4 +1,5 @@
 // src/pages/Emergencial.js — Demandas Emergenciais (múltiplos clientes)
+import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { faturavel } from "../utils/emergencial";
 import { lancarReceber } from "../utils/receber";
 import { osAssinada } from "../utils/osAssinada";
@@ -215,6 +216,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
       updatedAt: new Date().toISOString(),
       ...(geo ? { lat: geo.lat, lng: geo.lng } : {}),
     };
+    if (isEdicao) delete payload.observacoesLog; // gravadas na hora; não regravar a cópia antiga
     try {
       if (isEdicao) {
         await updateComAuditoria("emergenciais", item.id, payload, currentUser?.uid, userProfile?.nome);
@@ -484,12 +486,7 @@ export function EmergencialModal({ item, clientes, funcionarios, onClose, addToa
           </div>
         </div>
 
-        {/* Observação */}
-        <div className="form-group" style={{ margin: 0 }}>
-          <label>Observação</label>
-          <textarea value={form.observacao} onChange={e => set("observacao", e.target.value)} rows={4}
-            placeholder={"18/08 - Cobrei novamente um retorno.\n27/08 - ART solicitado..."} />
-        </div>
+        <Observacoes colecao="emergenciais" id={item?.id} locais={form.observacoesLog} onLocais={v => set("observacoesLog", v)} antiga={form.observacao} />
       </div>
       )}
 
@@ -1007,10 +1004,10 @@ export default function Emergencial() {
               )}
 
               {/* Observação */}
-              {resumo.observacao && (
-                <div>
-                  <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 4 }}>Observação</label>
-                  <div style={{ fontSize: 13, background: "#f8f8f8", border: "1px solid #eee", borderRadius: 6, padding: "8px 12px", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{resumo.observacao}</div>
+              {(resumo.observacao || resumo.observacoesLog?.length > 0) && (
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ fontSize: 11, color: "#888", fontWeight: 600, display: "block", marginBottom: 4 }}>Observações</label>
+                  <ListaObservacoes itens={resumo.observacoesLog} antiga={resumo.observacao} />
                 </div>
               )}
             </div>
