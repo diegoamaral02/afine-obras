@@ -498,9 +498,9 @@ export default function PainelManutencao() {
           {stats.atrasadas.slice(0, 6).map(m => (
             <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
               <div>
-                <div style={{ fontWeight: 500, fontSize: 13 }}>{m.titulo || m.nome || "–"}</div>
+                <div style={{ fontWeight: 500, fontSize: 13 }}>{colOT.render(m)} — {m.titulo || m.nome || "–"}</div>
                 <div style={{ fontSize: 11, color: "#7A7A7A" }}>
-                  {m.cliente}{m.agencia ? ` · ${m.agencia}` : ""}{m.cidade ? ` · ${m.cidade}` : ""}
+                  {m.cliente}{m.agencia || m.agenciaNome ? ` · ${m.agencia || m.agenciaNome}` : ""}{m.cidade ? ` · ${m.cidade}` : ""}
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
@@ -525,8 +525,8 @@ export default function PainelManutencao() {
               return (
                 <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--cinza-lt)" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.titulo || m.nome || "–"}</div>
-                    <div style={{ fontSize: 11, color: "#7A7A7A" }}>{m.cliente}{m.cidade ? ` · ${m.cidade}` : ""}</div>
+                    <div style={{ fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{colOT.render(m)} — {m.titulo || m.nome || "–"}</div>
+                    <div style={{ fontSize: 11, color: "#7A7A7A" }}>{m.cliente}{m.agencia || m.agenciaNome ? ` · ${m.agencia || m.agenciaNome}` : ""}{m.cidade ? ` · ${m.cidade}` : ""}</div>
                   </div>
                   <div style={{ textAlign: "right", marginLeft: 12, flexShrink: 0 }}>
                     <div style={{ fontSize: 11, fontWeight: 600, color: atrasada ? "var(--vermelho)" : "#1A6B8A" }}>{fmtDate(m.dataPrevista)}</div>
