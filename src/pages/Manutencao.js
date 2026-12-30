@@ -40,7 +40,7 @@ import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alternar } from "../utils/filtroStatus";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
 import { marcado } from "../utils/cpaCpc";
-import ResumoFiscal, { ACOES, chaveFiscal, acaoDoFiscal } from "../components/ResumoFiscal";
+import { SEM_FISCAL, ACOES, chaveFiscal, acaoDoFiscal } from "../components/ResumoFiscal";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
 import { salvarComFallbackOffline } from "../utils/offlineQueue";
@@ -1311,11 +1311,14 @@ export default function Manutencao({ obraAtual }) {
     ];
   },[manutsAtivas,manutsConcluidas,manutsCanceladas,filtros,search,situacoes,alertas,priFiltro,hoje,acaoFiscal]);
 
+  const [verPrioridades, setVerPrioridades] = useState(()=>localStorage.getItem("manutPrioridades")==="1");
   const emFunil = !!priFiltro;
   const [etapaSel, tipoSel] = priFiltro.split(":");
   const filtered = useMemo(()=>{
     const lista = semFiltroAprov.filter(m=>passaAprovacao(m,filtros.processoAprovacao,foiOrcado(m)));
-    if(!priFiltro) return lista;
+    // sem funil, o mais urgente vem primeiro; encerradas ficam no fim
+    const limite = m => (["CONCLUÍDA","CANCELADA"].includes(m.status) ? "z" : "") + (m.dataPrevista || "9999");
+    if(!priFiltro) return [...lista].sort((a,b)=>limite(a).localeCompare(limite(b)));
     // no funil, o prazo mais antigo vem primeiro
     const etapa = priFiltro.split(":")[0];
     const chave = m => prazoPrioridade(m, etapa) || "9999";
@@ -1338,8 +1341,6 @@ export default function Manutencao({ obraAtual }) {
   const limparRapidos = () => { setAcaoFiscal(""); setPriFiltro(""); setSituacoes([]); setAlertas([]); setFiltros(f=>({...f,processoAprovacao:[]})); };
   const marcarSituacao = id => { setSituacoes(p=>alternar(p,id)); setAba("lista"); };
   const marcarAlerta = id => { setAlertas(p=>alternar(p,id)); setAba("lista"); };
-  const temRapido = !!(acaoFiscal || priFiltro || situacoes.length || alertas.length || filtros.processoAprovacao.length);
-  const rotuloFaixa = {width:74,fontSize:11,color:"#7A7A7A",flexShrink:0};
   const celula = (etapa,tipo,cor,fundo) => {
     const ativo = priFiltro===`${etapa}:${tipo}`;
     return (
@@ -1447,131 +1448,170 @@ export default function Manutencao({ obraAtual }) {
       <div className="panel-header">
         <div>
           <div className="panel-title">Manutenções</div>
-          <div style={{fontSize:12,color:"#7A7A7A"}}>{manuts.length} registros · {emAberto} em aberto</div>
+          <div style={{fontSize:12,color:"#7A7A7A"}}>{emAberto} em aberto · {manuts.length} registros</div>
           {!isCampo && (clienteAtual ? usaSalesforce(clienteAtual) : !clientesDaTela.length || clientesDaTela.some(usaSalesforce)) && <AvisoRobo />}
         </div>
         {!isCampo && <button className="btn btn-primary" onClick={()=>setModal({manut:null})}>+ Nova manutenção</button>}
       </div>
       {!isCampo && <AbasTempos tempos={false} onMudar={setVerTempos} extra={<button type="button" className="btn btn-sm" onClick={()=>setVerPreventivas(true)}>🔁 Preventivas</button>}/>}
 
-      {!isCampo && clientesDaTela.length>0 && (
-        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8,marginBottom:12}}>
-          <span style={{fontSize:12,color:"#7A7A7A"}}>Cliente:</span>
-          {[...clientesDaTela,null].map(c=>{
-            const ativo = (c?.id||"todos")===(clienteAtual?.id||"todos");
-            return (
-              <button key={c?.id||"todos"} type="button" aria-pressed={ativo}
-                onClick={()=>{ setClienteSel(c?.id||"todos"); limparRapidos(); setFiscalSel(null); setFiltros(f=>({...f,clienteNome:""})); }}
-                style={{border:`1px solid ${ativo?"#1A1A1A":"var(--border)"}`,background:ativo?"#1A1A1A":"#fff",color:ativo?"#fff":"#333",
-                  borderRadius:20,padding:"6px 14px",fontSize:13,cursor:"pointer"}}>
-                {c ? (c.razaoSocial||c.nome) : "Todos"} <strong>{abertasDe(c)}</strong>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {!isCampo && (
-        <ResumoFiscal demandas={manutsDoCliente} selecionado={fiscalSel} acao={acaoFiscal} hoje={hoje} foiOrcado={foiOrcado}
-          onSelecionar={id=>{ limparRapidos(); setFiltros(f=>({...f,responsavelId:""})); setFiscalSel(id); }}
-          onAcao={id=>{ setAcaoFiscal(id); if(id) setAba("lista"); }}
-          onAbrir={m=>setModal({manut:m})}/>
-      )}
-
-      {/* Prioridades */}
-      {!isCampo && (
-        <div className="card" style={{padding:"8px 14px",marginBottom:12,background:"#fff",border:"1px solid var(--border)",borderRadius:10}}>
-          <div style={{...grade,fontSize:11,color:"#7A7A7A",paddingBottom:4}}>
-            <span style={{fontWeight:700,textTransform:"uppercase",letterSpacing:".06em"}}>Prioridades</span>
-            <span style={{textAlign:"center"}}>Vencidas</span>
-            <span style={{textAlign:"center"}}>Até 3 dias</span>
-            <span style={{textAlign:"center"}}>4 a 7 dias</span>
-            <span style={{textAlign:"right"}}>Total</span>
-          </div>
-          {ETAPAS.map(e=>(
-            <div key={e.id} style={{...grade,padding:"5px 0",borderTop:"1px solid var(--border)"}}>
-              <span style={{fontSize:13}}>{e.rotulo}</span>
-              {celula(e.id,"v","#B83232","#FCEAEA")}
-              {celula(e.id,"a3","#8A5A00","#FFF3CD")}
-              {celula(e.id,"a7","#2D6A1F","#E8F5E3")}
-              <button type="button" onClick={()=>escolherFunil(e.id,"t")}
-                style={{border:"none",background:"none",textAlign:"right",fontSize:13,cursor:"pointer",padding:0,
-                  fontWeight:priFiltro===`${e.id}:t`?700:400,textDecoration:"underline"}}>
-                {contar(e.id,"t")}
-              </button>
+      {!isCampo && (()=>{
+        const fiscais = {};
+        manutsDoCliente.filter(x=>STATUS_ABERTOS.includes(x.status)).forEach(x=>{
+          const k = chaveFiscal(x);
+          fiscais[k] = fiscais[k] || { nome:x.responsavelNome||"Sem nome", total:0 };
+          fiscais[k].total++;
+        });
+        const semFiscal = fiscais[SEM_FISCAL]?.total || 0;
+        const lista = Object.entries(fiscais).filter(([k])=>k!==SEM_FISCAL).sort((a,b)=>a[1].nome.localeCompare(b[1].nome));
+        const escolher = id => { limparRapidos(); setFiltros(x=>({...x,responsavelId:""})); setFiscalSel(id); };
+        const seletor = {width:"auto",maxWidth:240,fontSize:13,padding:"7px 10px"};
+        const nomeAcao = ACOES.find(a=>a.id===acaoFiscal)?.rotulo;
+        const etiquetas = [
+          ...(nomeAcao ? [{ texto:nomeAcao, tirar:()=>setAcaoFiscal("") }] : []),
+          ...(priFiltro ? [{ texto:`${ETAPAS.find(e=>e.id===etapaSel)?.rotulo.replace(/^\d+\. /,"")} (${{v:"vencidas",a3:"até 3 dias",a7:"4 a 7 dias",t:"todas"}[tipoSel]})`, tirar:()=>setPriFiltro("") }] : []),
+          ...alertas.map(a=>({ texto:{garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"}[a], tirar:()=>marcarAlerta(a) })),
+          ...filtros.processoAprovacao.map(v=>({ texto:v==="__sem_orcamento__"?"Sem orçamento":v, tirar:()=>setFiltros(x=>({...x,processoAprovacao:alternar(x.processoAprovacao,v)})) })),
+          ...filtros.status.map(v=>({ texto:rotuloStatus(v), tirar:()=>setFiltros(x=>({...x,status:alternar(x.status,v)})) })),
+          ...(filtros.clienteNome ? [{ texto:filtros.clienteNome, tirar:()=>setFiltros(x=>({...x,clienteNome:""})) }] : []),
+          ...(filtros.responsavelId ? [{ texto:responsaveisList.find(x=>x.id===filtros.responsavelId)?.nome||"Responsável", tirar:()=>setFiltros(x=>({...x,responsavelId:""})) }] : []),
+          ...(filtros.periodo.de||filtros.periodo.ate ? [{ texto:`Abertura ${fmtDate(filtros.periodo.de)||"…"} a ${fmtDate(filtros.periodo.ate)||"…"}`, tirar:()=>setFiltros(x=>({...x,periodo:{de:"",ate:""}})) }] : []),
+        ];
+        const abas = [
+          { rotulo:"Abertas", sit:[], total:emAberto },
+          { rotulo:"Novo", sit:["abertas"], total:abertas },
+          { rotulo:"Em andamento", sit:["andamento"], total:emAndamento },
+          { rotulo:"Paradas", sit:["pausado","pendencias","pecas"], total:pausados+pendencias+pecas },
+          { rotulo:"Validação", sit:["validacao"], total:validacao },
+          { rotulo:"Concluídas", sit:["concluidas"], total:concl },
+          { rotulo:"Canceladas", sit:["canceladas"], total:manutsCanceladas.length },
+        ];
+        return (
+          <>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",marginBottom:10}}>
+              {clientesDaTela.length>0 && (
+                <select aria-label="Cliente" style={seletor} value={clienteAtual?.id||"todos"}
+                  onChange={e=>{ setClienteSel(e.target.value); limparRapidos(); setFiscalSel(null); setFiltros(x=>({...x,clienteNome:""})); }}>
+                  {clientesDaTela.map(c=><option key={c.id} value={c.id}>{c.razaoSocial||c.nome} ({abertasDe(c)})</option>)}
+                  <option value="todos">Todos os clientes ({abertasDe(null)})</option>
+                </select>
+              )}
+              <select aria-label="Fiscal responsável" style={seletor} value={fiscalSel} onChange={e=>escolher(e.target.value)}>
+                <option value="">Todos os fiscais</option>
+                {lista.map(([k,g])=><option key={k} value={k}>{g.nome} ({g.total})</option>)}
+                {(semFiscal>0||fiscalSel===SEM_FISCAL) && <option value={SEM_FISCAL}>Sem fiscal ({semFiscal})</option>}
+              </select>
+              {semFiscal>0 && fiscalSel!==SEM_FISCAL && (
+                <button type="button" className="btn btn-sm" style={{color:"#B83232",borderColor:"#B83232"}} onClick={()=>escolher(SEM_FISCAL)}>⚠ {semFiscal} sem fiscal</button>
+              )}
+              <div className="search-bar" style={{flex:"1 1 220px",margin:0}}>🔍<input placeholder="OT, agência, título ou fiscal" value={search} onChange={e=>{setSearch(e.target.value);setAba("lista");}}/>{search&&<button type="button" aria-label="Limpar busca" onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer"}}>✕</button>}</div>
+              <FiltroAvancado campos={camposFiltroManut} valores={filtros} onChange={x=>{setFiltros(x);setAba("lista");}}
+                onLimpar={()=>{ limparRapidos(); setSituacoes(situacoes); setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] }); }}
+                ativosExtra={alertas.length+(priFiltro?1:0)}
+                extra={<div style={{display:"flex",flexDirection:"column",gap:10}}>
+                  <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
+                    <strong style={{fontSize:11,color:"#7A7A7A",width:"100%"}}>ALERTAS</strong>
+                    {[{id:"garantia",label:"Em garantia",val:garantia,color:"var(--azul)"},{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)"},
+                      {id:"urgentes",label:"Urgentes",val:urgentes,color:"var(--vermelho)"},{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)"}]
+                      .map(k=>chip(k.id,k.label,k.val,k.color,alertas.includes(k.id),()=>marcarAlerta(k.id)))}
+                  </div>
+                  <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
+                    <strong style={{fontSize:11,color:"#7A7A7A",width:"100%"}}>APROVAÇÃO (quantidades)</strong>
+                    {[{val:"Aprovado",label:"Aprovado",count:aprovados,color:"var(--verde)"},{val:"Aguardando Aprovação",label:"Aguard. aprovação",count:aguardandoAprov,color:"var(--afine-yellow-dk)"},
+                      {val:"Rejeitado",label:"Rejeitado",count:rejeitados,color:"var(--vermelho)"},{val:"__sem_orcamento__",label:"Sem orçamento",count:semOrcamento,color:"#9E9E9E"}]
+                      .map(k=>chip(k.val,k.label,k.count,k.color,filtros.processoAprovacao.includes(k.val),()=>{setFiltros(x=>({...x,processoAprovacao:alternar(x.processoAprovacao,k.val)}));setAba("lista");}))}
+                  </div>
+                </div>}/>
+              <BtnExcel onClick={()=>exportarExcel(filtered.map(x=>({...x,acaoFiscalTexto:acaoDoFiscal(x,hoje,foiOrcado(x))?.texto||""})),"Manutencoes",excelCols)}/>
             </div>
+
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:8,marginBottom:10}}>
+              {["atrasadas","vence3","validar","programar"].map(id=>{
+                const a = ACOES.find(x=>x.id===id);
+                const ativo = acaoFiscal===id;
+                return (
+                  <button key={id} type="button" aria-pressed={ativo} onClick={()=>{ setAcaoFiscal(ativo?"":id); setSituacoes([]); setPriFiltro(""); setAba("lista"); }}
+                    style={{textAlign:"left",border:`2px solid ${ativo?a.cor:"transparent"}`,borderRadius:8,padding:"8px 12px",background:a.fundo,color:a.cor,cursor:"pointer"}}>
+                    <div style={{fontSize:24,fontWeight:700}}>{manuts.filter(x=>a.passa(x,hoje,foiOrcado(x))).length}</div>
+                    <div style={{fontSize:12}}>{a.rotulo}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button type="button" className="btn btn-sm" aria-expanded={verPrioridades} style={{marginBottom:8}}
+              onClick={()=>setVerPrioridades(v=>{ localStorage.setItem("manutPrioridades",v?"0":"1"); return !v; })}>
+              Prioridades por etapa {verPrioridades?"▲":"▼"}
+            </button>
+            {verPrioridades && (
+              <div className="card" style={{padding:"8px 14px",marginBottom:12,border:"1px solid var(--border)",borderRadius:10}}>
+                <div style={{...grade,fontSize:11,color:"#7A7A7A",paddingBottom:4}}>
+                  <span/>
+                  <span style={{textAlign:"center"}}>Vencidas</span>
+                  <span style={{textAlign:"center"}}>Até 3 dias</span>
+                  <span style={{textAlign:"center"}}>4 a 7 dias</span>
+                  <span style={{textAlign:"right"}}>Total</span>
+                </div>
+                {ETAPAS.map(e=>(
+                  <div key={e.id} style={{...grade,padding:"5px 0",borderTop:"1px solid var(--border)"}}>
+                    <span style={{fontSize:13}}>{e.rotulo}</span>
+                    {celula(e.id,"v","#B83232","#FCEAEA")}
+                    {celula(e.id,"a3","#8A5A00","#FFF3CD")}
+                    {celula(e.id,"a7","#2D6A1F","#E8F5E3")}
+                    <button type="button" onClick={()=>escolherFunil(e.id,"t")}
+                      style={{border:"none",background:"none",textAlign:"right",fontSize:13,cursor:"pointer",padding:0,
+                        fontWeight:priFiltro===`${e.id}:t`?700:400,textDecoration:"underline"}}>
+                      {contar(e.id,"t")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="sub-abas" style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:8}}>
+              {abas.map(a=>{
+                const ativa = aba==="lista" && !acaoFiscal && situacoes.join()===a.sit.join();
+                return (
+                  <button key={a.rotulo} type="button" aria-pressed={ativa} className={ativa?"ativa":""}
+                    onClick={()=>{ setSituacoes(a.sit); setAcaoFiscal(""); setAba("lista"); }}
+                    style={{border:"none",cursor:"pointer",padding:"8px 10px",fontSize:13,fontWeight:ativa?700:400,background:ativa?"var(--cinza-lt)":"none"}}>
+                    {a.rotulo} {a.total}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"center",marginBottom:12,fontSize:12,color:"#7A7A7A"}}>
+              <span>Visão:</span>
+              {[["lista","Lista"],["por_agencia","Por agência"],["garantias","Garantias"],["sem_ot",`S/OT (${semOT})`],["concluidas","Histórico"]].map(([id,nome])=>(
+                <button key={id} type="button" aria-pressed={aba===id} onClick={()=>setAba(id)}
+                  style={{border:"none",background:"none",padding:0,cursor:"pointer",fontSize:12,color:aba===id?"#185FA5":"#555",fontWeight:aba===id?700:400,textDecoration:aba===id?"underline":"none"}}>
+                  {nome}
+                </button>
+              ))}
+              {etiquetas.length>0 && <span style={{marginLeft:8}}>Mostrando <strong>{filtered.length}</strong>:</span>}
+              {etiquetas.map(e=>(
+                <button key={e.texto} type="button" onClick={e.tirar} title="Remover filtro"
+                  style={{border:"1px solid var(--border)",background:"var(--cinza-lt)",borderRadius:14,padding:"3px 10px",fontSize:12,cursor:"pointer",color:"#333"}}>
+                  {e.texto} ✕
+                </button>
+              ))}
+            </div>
+          </>
+        );
+      })()}
+
+      {/* Sub-abas do campo */}
+      {isCampo && (
+        <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,flexWrap:"wrap"}}>
+          {ABAS.map(a=>(
+            <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""}
+              style={{padding:"9px 10px",border:"none",cursor:"pointer",background:"none",fontSize:13,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
+              {semEmoji(a.label)}
+            </button>
           ))}
         </div>
       )}
-
-      {/* Status */}
-      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:8}}>
-        <span style={rotuloFaixa}>Status</span>
-        {[
-          {id:"abertas",   label:"Novo",                 val:abertas,     color:"var(--vermelho)"},
-          {id:"andamento", label:"Em andamento",         val:emAndamento, color:"var(--azul)"},
-          {id:"pausado",   label:"Pausado",              val:pausados,    color:"#8B5CF6"},
-          {id:"pendencias",label:"Pendências",           val:pendencias,  color:"#EA580C"},
-          {id:"pecas",     label:"Aguardando peças",     val:pecas,       color:"#A16207"},
-          {id:"validacao", label:"Aguardando validação", val:validacao,   color:"#0E7490"},
-          {id:"concluidas",label:"Concluídas",           val:concl,       color:"var(--verde)"},
-          {id:"canceladas",label:"Canceladas",           val:manutsCanceladas.length, color:"#6B7280"},
-        ].map(k=>chip(k.id,k.label,k.val,k.color,situacoes.includes(k.id),()=>marcarSituacao(k.id)))}
-      </div>
-
-      {/* Alertas */}
-      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:8}}>
-        <span style={rotuloFaixa}>Alertas</span>
-        {[
-          {id:"garantia",  label:"Em garantia",          val:garantia,    color:"var(--azul)"},
-          ...(atrasadas>0?[{id:"atrasadas",label:"Atrasadas",val:atrasadas,color:"var(--laranja)"}]:[]),
-          ...(urgentes>0?[{id:"urgentes",label:"Urgentes",val:urgentes,color:"var(--vermelho)"}]:[]),
-          ...(semOT>0?[{id:"semOT",label:"S/OT pendente",val:semOT,color:"var(--afine-yellow-dk)"}]:[]),
-        ].map(k=>chip(k.id,k.label,k.val,k.color,alertas.includes(k.id),()=>marcarAlerta(k.id)))}
-      </div>
-
-      {/* Processo de aprovação */}
-      {!isCampo && (
-        <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center",marginBottom:14}}>
-          <span style={rotuloFaixa}>Aprovação</span>
-          {[
-            {val:"Aprovado",            label:"Aprovado",          count:aprovados,       color:"var(--verde)"},
-            {val:"Aguardando Aprovação",label:"Aguard. aprovação", count:aguardandoAprov, color:"var(--afine-yellow-dk)"},
-            {val:"Rejeitado",           label:"Rejeitado",         count:rejeitados,      color:"var(--vermelho)"},
-            {val:"__sem_orcamento__",   label:"Sem orçamento",     count:semOrcamento,    color:"#9E9E9E"},
-          ].map(k=>{
-            const ativo = filtros.processoAprovacao.includes(k.val);
-            return chip(k.val,k.label,k.count,k.color,ativo,()=>setFiltros(f=>({...f,processoAprovacao:alternar(f.processoAprovacao,k.val)})));
-          })}
-        </div>
-      )}
-
-      {!isCampo && temRapido && (
-        <div role="status" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",background:"var(--cinza-lt)",borderRadius:8,padding:"8px 12px",marginBottom:12,fontSize:12}}>
-          <span>Mostrando <strong>{filtered.length}</strong>: {[
-            ACOES.find(a=>a.id===acaoFiscal)?.rotulo,
-            priFiltro && `${ETAPAS.find(e=>e.id===etapaSel)?.rotulo.replace(/^\d+\. /,"")} (${{v:"vencidas",a3:"até 3 dias",a7:"4 a 7 dias",t:"todas"}[tipoSel]})`,
-            situacoes.map(x=>rotuloStatus(SITUACOES[x])).join(" ou "),
-            filtros.processoAprovacao.map(v=>v==="__sem_orcamento__"?"Sem orçamento":v).join(" ou "),
-            alertas.map(a=>({garantia:"Em garantia",atrasadas:"Atrasadas",urgentes:"Urgentes",semOT:"S/OT pendente"})[a]).join(" ou "),
-          ].filter(Boolean).join(" + ")}</span>
-          <button type="button" className="btn btn-sm" onClick={limparRapidos}>Limpar tudo</button>
-        </div>
-      )}
-
-      {/* Sub-abas */}
-      <div className="sub-abas" style={{display:"flex",gap:0,marginBottom:16,borderRadius:8,overflow:"hidden",border:"1px solid var(--border)",flexWrap:"wrap"}}>
-        {ABAS.map((a,i)=>(
-          <button key={a.id} onClick={()=>setAba(a.id)} className={aba===a.id?"ativa":""} className={aba===a.id?"ativa":""}
-            style={{flex:"1 1 auto",padding:"9px 10px",border:"none",cursor:"pointer",
-              background:aba===a.id?"#1A1A1A":"var(--cinza-lt)",
-              color:aba===a.id?"#F5C800":"#4A4A4A",
-              borderRight:i<ABAS.length-1?"1px solid var(--border)":"none",
-              transition:"all .15s",fontSize:11,fontWeight:aba===a.id?700:400,whiteSpace:"nowrap"}}>
-            {semEmoji(a.label)}
-          </button>
-        ))}
-      </div>
 
       {/* ── ABA: MINHAS DEMANDAS (campo) ─────────────────── */}
       {aba==="minhas" && (
@@ -1625,30 +1665,18 @@ export default function Manutencao({ obraAtual }) {
       {/* ── ABA: LISTA COMPLETA (gestor) ─────────────────── */}
       {aba==="lista" && (
         <>
-          <div style={{display:"flex",gap:8,marginBottom:10,alignItems:"center",flexWrap:"wrap"}}>
-            <FiltroAvancado campos={camposFiltroManut} valores={filtros} onChange={setFiltros}
-              onLimpar={()=>setFiltros({ periodo:{de:"",ate:""}, clienteNome:"", responsavelId:"", status:[], processoAprovacao:[] })}/>
-            <BtnExcel onClick={()=>exportarExcel(filtered.map(m=>({...m,acaoFiscalTexto:acaoDoFiscal(m,hoje,foiOrcado(m))?.texto||""})),"Manutencoes",excelCols)}/>
-          </div>
-          <div className="search-bar">🔍<input placeholder="Buscar por título, cliente, agência, OT ou fiscal/responsável..." value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch("")} style={{background:"none",border:"none",cursor:"pointer",color:"#7A7A7A"}}>✕</button>}</div>
           {loading&&<div className="spinner"/>}
           {!loading&&filtered.length===0&&<div className="empty-state"><div className="empty-icon">🔧</div><p>Nenhuma manutenção encontrada</p></div>}
           {!loading&&filtered.length>0&&(
             <>
             <div className="table-wrap desktop-only" style={{overflowX:"auto"}}>
-              <table style={{minWidth:1100}}>
+              <table style={{minWidth:720}}>
                 <thead><tr>
-                  <th style={{minWidth:80}}>OT</th>
-                  <th style={{minWidth:160}}>Agência</th>
-                  <th style={{minWidth:120}}>Sintoma</th>
-                  <th style={{minWidth:100}}>Status</th>
+                  <th style={{minWidth:220}}>OT e agência</th>
+                  <th style={{minWidth:150}}>Status</th>
                   <th style={{minWidth:150}}>Ação do fiscal</th>
-                  <th style={{minWidth:140}}>Orçamento / Aprovação</th>
-                  <th style={{minWidth:90}}>Entrada</th>
-                  <th style={{minWidth:140}}>Data Limite 1º Atend.</th>
-                  <th style={{minWidth:100}}>Limite Conclusão</th>
-                  <th style={{minWidth:120}}>Gestor Afine</th>
-                  <th style={{width:80}}></th>
+                  <th style={{minWidth:120}}>Prazo</th>
+                  <th style={{minWidth:110}}>Fiscal</th>
                 </tr></thead>
                 <tbody>
                   {filtered.map(m=>{
@@ -1658,20 +1686,15 @@ export default function Manutencao({ obraAtual }) {
                     const vencido = aberta && prazo && diasAte(prazo, hoje) < 0;
                     return (
                     <tr key={m.id} onClick={(e)=>setResumo({...m,_px:e.clientX,_py:e.clientY})} style={{background:atrasada?"rgba(198,40,40,.04)":"",cursor:"pointer"}} title="Clique para ver resumo">
-                      <td>
-                        {/* OT = numero do caso Salesforce ou OT interno */}
-                        <span style={{fontWeight:600,fontSize:12,color:"#185FA5"}}>{m.numeroCaso||m.numeroOT||"–"}</span>
-                      </td>
                       <td style={{fontSize:12}}>
-                        <div style={{fontWeight:600}}>{m.agencia||m.agenciaNome||m.cliente||"–"}</div>
-                        {(m.agencia||m.agenciaNome)&&m.clienteNome&&<div style={{fontSize:11,color:"#7A7A7A"}}>{m.clienteNome}</div>}
+                        <div><span style={{fontWeight:700,color:"#185FA5"}}>{m.numeroCaso||m.numeroOT||"S/OT"}</span> · <strong>{m.agencia||m.agenciaNome||m.cliente||"–"}</strong></div>
+                        <div style={{color:"#7A7A7A"}}>{m.sintoma||m.tipoServico||m.titulo||"–"}</div>
                       </td>
-                      <td style={{fontSize:12,color:"#555"}}>{m.sintoma||m.tipoServico||"–"}</td>
-                      <td><span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span></td>
+                      <td>
+                        <span className={`badge ${statusBadge(m.status)}`} style={{fontSize:10}}>{rotuloStatus(m.status)}</span>
+                        <div style={{marginTop:4}}><SeloOrcamento m={m}/></div>
+                      </td>
                       <td><SeloAcao m={m} hoje={hoje}/></td>
-                      <td><SeloOrcamento m={m}/></td>
-                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataCriacao||m.dataAbertura)||"–"}</td>
-                      <td style={{fontSize:12,whiteSpace:"nowrap"}}>{fmtDate(m.dataLimiteAtendimento||m.inicioExecucao)||"–"}</td>
                       <td style={{fontSize:12,whiteSpace:"nowrap",color:atrasada?"var(--vermelho)":"inherit",fontWeight:atrasada?700:400}}>
                         {fmtDate(m.dataPrevista)||"–"}
                         {aberta&&prazo&&(vencido||diasAte(prazo,hoje)<=7)&&(
@@ -1679,9 +1702,9 @@ export default function Manutencao({ obraAtual }) {
                             {prazo!==m.dataPrevista?"1º atend. ":""}{textoPrazo(prazo,hoje)}
                           </span>
                         )}
+                        {aberta&&m.dataLimiteAtendimento&&<span style={{fontSize:10,display:"block",color:"#7A7A7A",fontWeight:400}}>1º atend. {fmtDate(m.dataLimiteAtendimento)}</span>}
                       </td>
                       <td style={{fontSize:12}}>{m.responsavelNome||"–"}</td>
-                      <td/>
                     </tr>
                   )})}
                 </tbody>

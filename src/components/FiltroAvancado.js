@@ -17,9 +17,9 @@ export function contarFiltrosAtivos(filtros) {
   }).length;
 }
 
-export default function FiltroAvancado({ campos, valores, onChange, onLimpar }) {
+export default function FiltroAvancado({ campos, valores, onChange, onLimpar, extra, ativosExtra = 0 }) {
   const [aberto, setAberto] = useState(false);
-  const ativos = contarFiltrosAtivos(valores);
+  const ativos = contarFiltrosAtivos(valores) + ativosExtra;
 
   function set(key, v) {
     onChange({ ...valores, [key]: v });
@@ -30,7 +30,7 @@ export default function FiltroAvancado({ campos, valores, onChange, onLimpar }) 
   }
 
   return (
-    <div style={{position:"relative",marginBottom:12}}>
+    <div style={{position:"relative",marginBottom:extra?0:12,flexBasis:extra&&aberto?"100%":"auto",order:extra&&aberto?1:0}}>
       <div style={{display:"flex",gap:8,alignItems:"center"}}>
         <button className={"btn btn-sm"+(ativos>0?" sel-on":"")} onClick={()=>setAberto(v=>!v)}
           style={{background:ativos>0?"#1A1A1A":"",color:ativos>0?"var(--afine-yellow)":"",display:"flex",alignItems:"center",gap:6}}>
@@ -116,6 +116,7 @@ export default function FiltroAvancado({ campos, valores, onChange, onLimpar }) 
             }
             return null;
           })}
+          {extra&&<div style={{gridColumn:"1 / -1"}}>{extra}</div>}
         </div>
       )}
     </div>

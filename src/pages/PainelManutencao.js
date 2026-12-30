@@ -7,6 +7,7 @@ import { collection, doc, onSnapshot, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
+import { indicador, mesDe, META } from "../utils/cpaCpc";
 import CpaDoRobo from "../components/CpaDoRobo";
 
 
@@ -257,6 +258,7 @@ export default function PainelManutencao() {
   const [filtro,  setFiltro]  = useState({ cliente: "", de: "", ate: "" });
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null);
+  const [aba,     setAba]     = useState("hoje");
 
   const abrirManut = useCallback((row) => {
     navigate("/manutencao", { state: { abrirId: row.id } });
@@ -435,71 +437,62 @@ export default function PainelManutencao() {
         <span style={{ color: "#7A7A7A" }}>período pelo Limite de Conclusão</span>
       </div>
 
-      {/* KPIs */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 20 }}>
-        <KPICard label="Total"           valor={stats.total}                icon="🔧" onClick={() => setDrill({ titulo:"🔧 Todas as manutenções", colunas: colBase, linhas: manuts })} />
-        <KPICard label="Novas"           valor={stats.abertas.length}       icon="🔓" cor="#F5C800"            sub="aguardando início"       onClick={drillAbertas} />
-        <KPICard label="Em andamento"    valor={stats.emAndamento.length}   icon="⚙️" cor="#1A6B8A"            sub="em execução"             onClick={drillAndamento} />
-        <KPICard label="Concluídas"      valor={stats.concluidas.length}    icon="✅" cor="var(--verde)"       sub={`${stats.txConclusao}% do total`} onClick={drillConcluidas} />
-        <KPICard label="Atrasadas"       valor={stats.atrasadas.length}     icon="⚠️" cor={stats.atrasadas.length > 0 ? "var(--vermelho)" : "var(--verde)"} sub="prazo vencido" onClick={stats.atrasadas.length > 0 ? drillAtrasadas : undefined} />
-        <KPICard label="A vencer (3 dias)" valor={stats.aVencer.length}    icon="⏰" cor={stats.aVencer.length > 0 ? "#E65100" : "var(--verde)"} sub="próximo vencimento" />
-        <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
-        <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
+      {/* Números principais */}
+      {(() => {
+        const doMes = doCliente.filter(m => mesDe(m) === hoje.slice(0, 7));
+        const cpa = indicador(doMes, "cpa", hoje), cpc = indicador(doMes, "cpc", hoje);
+        const pct = i => i.pct === null ? "–" : `${String(i.pct).replace(".", ",")}%`;
+        const cartao = (rotulo, valor, detalhe, alerta, aoClicar) => (
+          <button type="button" onClick={aoClicar} style={{ textAlign: "left", border: `1px solid ${alerta ? "#B83232" : "var(--border)"}`, borderRadius: 10, padding: "10px 14px", background: alerta ? "#FCEAEA" : "#fff", color: alerta ? "#B83232" : "#333", cursor: "pointer" }}>
+            <div style={{ fontSize: 12 }}>{rotulo}</div>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{valor}</div>
+            <div style={{ fontSize: 11, color: "#7A7A7A" }}>{detalhe}</div>
+          </button>
+        );
+        return (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 14 }}>
+            {cartao("Abertas", stats.ativas.length, `${stats.abertas.length} novas · ${stats.emAndamento.length} em andamento`, false, drillAbertas)}
+            {cartao("Atrasadas", stats.atrasadas.length, `${stats.aVencer.length} vencem em 3 dias`, stats.atrasadas.length > 0, drillAtrasadas)}
+            {cartao("CPA no mês", pct(cpa), `meta ${META}% · CPC ${pct(cpc)}`, cpa.pct !== null && cpa.pct < META, () => setAba("indicadores"))}
+            {cartao("Concluídas", stats.concluidas.length, `${stats.txConclusao}% do total${stats.tmr != null ? ` · média ${stats.tmr} dias` : ""}`, false, drillConcluidas)}
+          </div>
+        );
+      })()}
+
+      <div className="sub-abas" style={{ display: "flex", gap: 4, marginBottom: 14 }}>
+        {[["hoje", "Hoje"], ["indicadores", "Indicadores"], ["comparativo", "Comparativo"]].map(([id, nome]) => (
+          <button key={id} type="button" aria-pressed={aba === id} className={aba === id ? "ativa" : ""} onClick={() => setAba(id)}
+            style={{ border: "none", background: "none", cursor: "pointer", padding: "8px 12px", fontSize: 13, fontWeight: aba === id ? 700 : 400 }}>{nome}</button>
+        ))}
       </div>
 
+      {aba === "hoje" && (<>
       <CpaDoRobo manuts={todas} hoje={hoje} onAbrir={abrirManut} />
-
-      <DesempenhoCpaCpc manuts={doCliente} hoje={hoje} onAbrir={abrirManut} />
-
-      {/* Alertas */}
-      {stats.atrasadas.length > 0 && (
-        <div className="alert alert-danger" style={{ marginBottom: 16, cursor: "pointer" }} onClick={drillAtrasadas}>
-          ⚠️ <strong>{stats.atrasadas.length} manutenção(ões) com prazo vencido</strong> — clique para ver detalhes.
-        </div>
-      )}
       {stats.urgentes.length > 0 && (
-        <div className="alert" style={{ background: "#FFF3E0", border: "1px solid #FFB300", borderRadius: 8, padding: "10px 16px", marginBottom: 16, cursor: "pointer", color: "#E65100" }} onClick={drillUrgentes}>
-          🚨 <strong>{stats.urgentes.length} manutenção(ões) urgentes/alta prioridade</strong> em aberto.
+        <button type="button" className="btn btn-sm" style={{ marginBottom: 14, color: "#E65100" }} onClick={drillUrgentes}>🚨 {stats.urgentes.length} urgentes/alta prioridade em aberto</button>
+      )}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16, alignItems: "start" }}>
+      {/* Alertas atrasadas detalhado */}
+      {stats.atrasadas.length > 0 && (
+        <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🔧</span> Atrasadas ({stats.atrasadas.length})</div>
+          {stats.atrasadas.slice(0, 6).map(m => (
+            <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
+              <div>
+                <div style={{ fontWeight: 500, fontSize: 13 }}>{m.titulo || m.nome || "–"}</div>
+                <div style={{ fontSize: 11, color: "#7A7A7A" }}>
+                  {m.cliente}{m.agencia ? ` · ${m.agencia}` : ""}{m.cidade ? ` · ${m.cidade}` : ""}
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 11, color: "var(--vermelho)", fontWeight: 600 }}>Previsto: {fmtDate(m.dataPrevista)}</div>
+                <span className="badge badge-red">ATRASADA</span>
+              </div>
+            </div>
+          ))}
+          {stats.atrasadas.length > 6 && <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} onClick={drillAtrasadas}>Ver todas</button>}
         </div>
       )}
-
-      {/* Distribuição por status */}
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📊</span> Distribuição por status</div>
-        <StatusBar manuts={manuts} />
-      </div>
-
-      {/* Widgets — 2 colunas */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-
-        {/* Por prioridade */}
-        <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">🚦</span> Ativas por prioridade</div>
-          <MiniBarChart dados={stats.porPrioridade} cor="#1A6B8A" altura={90} />
-        </div>
-
-        {/* Volume mensal */}
-        <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📅</span> Volume mensal (6 meses)</div>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 90 }}>
-            {stats.porMes.map((m, i) => {
-              const max = Math.max(...stats.porMes.map(x => Math.max(x.abertas, x.conc)), 1);
-              return (
-                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                  <div style={{ width: "100%", display: "flex", gap: 2, alignItems: "flex-end", height: 70 }}>
-                    <div style={{ flex: 1, background: "#1A6B8A", borderRadius: "2px 2px 0 0", height: `${(m.abertas / max) * 68}px`, opacity: .8 }} />
-                    <div style={{ flex: 1, background: "var(--verde)", borderRadius: "2px 2px 0 0", height: `${(m.conc / max) * 68}px`, opacity: .8 }} />
-                  </div>
-                  <span style={{ fontSize: 9, color: "#7A7A7A" }}>{m.label}</span>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 6, fontSize: 11 }}>
-            <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#1A6B8A", borderRadius: 2, marginRight: 4 }} />Abertas</span>
-            <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--verde)", borderRadius: 2, marginRight: 4 }} />Concluídas</span>
-          </div>
-        </div>
 
         {/* Próximas a vencer */}
         <div className="card">
@@ -532,53 +525,56 @@ export default function PainelManutencao() {
           )}
         </div>
 
-        {/* Recentes concluídas */}
-        <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12 }}><span className="emo">✅</span> Recém concluídas</div>
-          {stats.concluidas
-            .sort((a, b) => (b.dataConclusao || "").localeCompare(a.dataConclusao || ""))
-            .slice(0, 6)
-            .map(m => (
-              <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--cinza-lt)" }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.titulo || m.nome || "–"}</div>
-                  <div style={{ fontSize: 11, color: "#7A7A7A" }}>{m.cliente}{m.cidade ? ` · ${m.cidade}` : ""}</div>
-                </div>
-                <div style={{ textAlign: "right", marginLeft: 12, flexShrink: 0 }}>
-                  <div style={{ fontSize: 11, color: "#7A7A7A" }}>{fmtDate(m.dataConclusao)}</div>
-                </div>
-              </div>
-            ))
-          }
-          {stats.concluidas.length === 0 && (
-            <div style={{ color: "#7A7A7A", fontSize: 13, textAlign: "center", padding: "16px 0" }}>Nenhuma concluída ainda</div>
-          )}
-        </div>
+      </div>
+      </>)}
+
+      {aba === "indicadores" && (<>
+      <DesempenhoCpaCpc manuts={doCliente} hoje={hoje} onAbrir={abrirManut} />
+      <button type="button" className="btn btn-sm" style={{ marginBottom: 12 }} onClick={() => setDrill({ titulo: "🔧 Todas as manutenções", colunas: colBase, linhas: manuts })}>Ver todas as {stats.total} manutenções</button>
+      {/* Distribuição por status */}
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📊</span> Distribuição por status</div>
+        <StatusBar manuts={manuts} />
       </div>
 
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16, marginBottom: 16 }}>
+        {/* Por prioridade */}
+        <div className="card">
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">🚦</span> Ativas por prioridade</div>
+          <MiniBarChart dados={stats.porPrioridade} cor="#1A6B8A" altura={90} />
+        </div>
+
+        {/* Volume mensal */}
+        <div className="card">
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 14 }}><span className="emo">📅</span> Volume mensal (6 meses)</div>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 90 }}>
+            {stats.porMes.map((m, i) => {
+              const max = Math.max(...stats.porMes.map(x => Math.max(x.abertas, x.conc)), 1);
+              return (
+                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+                  <div style={{ width: "100%", display: "flex", gap: 2, alignItems: "flex-end", height: 70 }}>
+                    <div style={{ flex: 1, background: "#1A6B8A", borderRadius: "2px 2px 0 0", height: `${(m.abertas / max) * 68}px`, opacity: .8 }} />
+                    <div style={{ flex: 1, background: "var(--verde)", borderRadius: "2px 2px 0 0", height: `${(m.conc / max) * 68}px`, opacity: .8 }} />
+                  </div>
+                  <span style={{ fontSize: 9, color: "#7A7A7A" }}>{m.label}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 12, marginTop: 6, fontSize: 11 }}>
+            <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#1A6B8A", borderRadius: 2, marginRight: 4 }} />Abertas</span>
+            <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--verde)", borderRadius: 2, marginRight: 4 }} />Concluídas</span>
+          </div>
+        </div>
+
+      </div>
+      </>)}
+
+      {aba === "comparativo" && (<>
       {/* Comparativo por grupo */}
       <ComparativoManuts manuts={manuts} />
 
-      {/* Alertas atrasadas detalhado */}
-      {stats.atrasadas.length > 0 && (
-        <div className="card" style={{ borderLeft: "4px solid var(--vermelho)" }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}><span className="emo">🔧</span> Manutenções com desvio de prazo</div>
-          {stats.atrasadas.map(m => (
-            <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}>
-              <div>
-                <div style={{ fontWeight: 500, fontSize: 13 }}>{m.titulo || m.nome || "–"}</div>
-                <div style={{ fontSize: 11, color: "#7A7A7A" }}>
-                  {m.cliente}{m.agencia ? ` · ${m.agencia}` : ""}{m.cidade ? ` · ${m.cidade}` : ""}
-                </div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 11, color: "var(--vermelho)", fontWeight: 600 }}>Previsto: {fmtDate(m.dataPrevista)}</div>
-                <span className="badge badge-red">ATRASADA</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      </>)}
     </div>
   );
 }
