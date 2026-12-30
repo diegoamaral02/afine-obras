@@ -24,6 +24,7 @@ const TRACOS = {
   "/checklist-templates": "M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2",
   "/analistas": "M5 3h14v18H5zM12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 17c1-3 7-3 8 0",
   "/garantias": "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5",
+  "/robo": "M5 9h14v10H5zM12 9V5M12 4v.5M9 13v.5M15 13v.5M9 16h6M2 13v3M22 13v3",
   "/audit-log": "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 15l6 6",
 };
 

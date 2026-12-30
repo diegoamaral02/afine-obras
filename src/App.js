@@ -33,6 +33,7 @@ import NotFound from "./pages/NotFound";
 import "./index.css";
 import telaSobDemanda from "./utils/telaSobDemanda";
 import AvisoFotos from "./components/AvisoFotos";
+import PonteRobo from "./components/PonteRobo";
 
 const PainelGerencial = telaSobDemanda(() => import("./pages/PainelGerencial"));
 const PainelManutencao = telaSobDemanda(() => import("./pages/PainelManutencao"));
@@ -52,6 +53,7 @@ const Rastreamento = telaSobDemanda(() => import("./pages/Rastreamento"));
 const Garantias = telaSobDemanda(() => import("./pages/Garantias"));
 const BITendencias = telaSobDemanda(() => import("./pages/BITendencias"));
 const AnalistasContatos = telaSobDemanda(() => import("./pages/AnalistasContatos"));
+const PainelRobo = telaSobDemanda(() => import("./pages/PainelRobo"));
 const AuditLog = telaSobDemanda(() => import("./pages/AuditLog"));
 const SeedPage = telaSobDemanda(() => import("./pages/SeedPage"));
 
@@ -65,6 +67,7 @@ const MENU = [
     { to:"/",                    icon:"🏠", label:"Painel",               roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/painel-manutencao",   icon:"🔧", label:"Painel Manutenção",    roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/importacao-salesforce", icon:"🔄", label:"Importar Salesforce", roles:["gestor","encarregado"], hideDepts:["financeiro","comercial","estoquista","encarregado"] },
+    { to:"/robo",                 icon:"🤖", label:"Robô AFINE",          roles:["gestor","encarregado"], onlyDepts:["adm","gestao","gestor"] },
     { to:"/rastreamento",        icon:"📍", label:"Rastreamento",         roles:["gestor","encarregado"], onlyDepts:["adm","gestao","gestor","financeiro","comercial","fiscal","compras"] },
     { to:"/programar",           icon:"📅", label:"Programar o dia",      roles:["gestor","encarregado"], hideDepts:["estoquista"] },
     { to:"/calendario",          icon:"📅", label:"Calendário",           roles:["gestor","encarregado","campo"], hideDepts:["estoquista"] },
@@ -538,6 +541,7 @@ function AppShell() {
             <Route path="/painel"             element={<Navigate to="/" replace/>}/>
             <Route path="/painel-manutencao"     element={<PainelManutencao/>}/>
             <Route path="/importacao-salesforce" element={<ImportacaoSalesforce/>}/>
+            <Route path="/robo"               element={<PainelRobo/>}/>
             <Route path="/programar"          element={<ProgramarDia/>}/>
             <Route path="/calendario"         element={<Calendario/>}/>
             <Route path="/comercial"          element={<Comercial subpagina="funil"/>}/>
@@ -588,6 +592,7 @@ function AppRoot() {
               <AgendaProvider>
                 <AppShell/>
                 <AvisoFotos/>
+                <PonteRobo/>
               </AgendaProvider>
             </Protected>
           }/>
