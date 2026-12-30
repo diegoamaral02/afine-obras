@@ -65,7 +65,7 @@ function KPISkeleton() {
 function DrillModal({ titulo, colunas, linhas, onFechar, onRowClick }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: "#fff", borderRadius: 14, width: "100%", maxWidth: 760, maxHeight: "82vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ background: "#fff", borderRadius: 14, width: "100%", maxWidth: 1100, maxHeight: "82vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 16 }}>{titulo}</div>
@@ -73,7 +73,7 @@ function DrillModal({ titulo, colunas, linhas, onFechar, onRowClick }) {
           </div>
           <button onClick={onFechar} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#7A7A7A" }}>×</button>
         </div>
-        <div style={{ overflowY: "auto", padding: "12px 20px" }}>
+        <div style={{ overflow: "auto", padding: "12px 20px" }}>
           {linhas.length === 0
             ? <div style={{ color: "#7A7A7A", textAlign: "center", padding: 32 }}>Sem registros</div>
             : (
@@ -353,8 +353,12 @@ export default function PainelManutencao() {
   }, [manuts, doCliente, hoje]);
 
   // ── Drill-downs ─────────────────────────────────────────────────────────────
+  const colOT = { key: "numeroOT", label: "OT", render: r => r.numeroOT || r.numeroCaso || "S/OT" };
+  const colAg = { key: "agencia", label: "Agência / Loja", render: r => r.agencia || r.agenciaNome || "–" };
   const colBase = [
+    colOT,
     { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+    colAg,
     { key: "cliente",        label: "Cliente" },
     { key: "cidade",         label: "Cidade" },
     { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
@@ -378,7 +382,9 @@ export default function PainelManutencao() {
   const drillConcluidas = useCallback(() => setDrill({
     titulo: "✅ Concluídas",
     colunas: [
+      colOT,
       { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+      colAg,
       { key: "cliente",        label: "Cliente" },
       { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
       { key: "dataConclusao",  label: "Conclusão", render: r => fmtDate(r.dataConclusao) },
@@ -389,7 +395,7 @@ export default function PainelManutencao() {
   const drillAtrasadas = useCallback(() => setDrill({
     titulo: "⚠️ Atrasadas",
     colunas: [
-      ...colBase.slice(0, 4),
+      ...colBase.slice(0, -2),
       { key: "dataPrevista", label: "Prev.", render: r => fmtDate(r.dataPrevista), cor: () => "var(--vermelho)" },
       { key: "prioridade",   label: "Prioridade", cor: r => PRIORIDADE_COR[prio(r).toUpperCase()] || "#1A1A1A" },
     ],
@@ -399,7 +405,9 @@ export default function PainelManutencao() {
   const drillUrgentes = useCallback(() => setDrill({
     titulo: "🚨 Alta prioridade / Urgentes",
     colunas: [
+      colOT,
       { key: "titulo",         label: "Título", render: r => r.titulo || r.nome || "–" },
+      colAg,
       { key: "cliente",        label: "Cliente" },
       { key: "responsavelNome",label: "Responsável", render: r => r.responsavelNome || "–" },
       { key: "prioridade",     label: "Prioridade", cor: r => PRIORIDADE_COR[prio(r).toUpperCase()] || "#1A1A1A" },
