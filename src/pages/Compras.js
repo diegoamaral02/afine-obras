@@ -548,6 +548,11 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#999"}}>✕</button>
         </div>
 
+        <div style={{position:"sticky",top:-20,zIndex:2,background:"#fff",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8}}>
+          <button className="btn btn-sm" onClick={onClose}>Cancelar</button>
+          <button className="btn btn-sm btn-primary" onClick={()=>onSave({...grupo,itensIdx,cotacoes:cots})}>Salvar grupo</button>
+        </div>
+
         {/* Itens do grupo */}
         <div style={{marginBottom:14}}>
           <div style={{fontSize:11,fontWeight:700,color:"#7A7A7A",textTransform:"uppercase",letterSpacing:".06em",marginBottom:6}}>Itens incluídos neste grupo</div>
@@ -718,10 +723,6 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
           </div>
         )}
 
-        <div style={{display:"flex",justifyContent:"flex-end",gap:8}}>
-          <button className="btn btn-sm" onClick={onClose}>Cancelar</button>
-          <button className="btn btn-sm btn-primary" onClick={()=>onSave({...grupo,itensIdx,cotacoes:cots})}>Salvar grupo</button>
-        </div>
 
         {mfIdx!==null&&(
           <ModalBuscaFornecedor fornecedores={fornecedores} demandaSelecionada={demandaSelecionada}

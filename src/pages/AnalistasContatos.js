@@ -524,6 +524,11 @@ export default function AnalistasContatos() {
               <div style={{ fontWeight:700,fontSize:16 }}>{editando?"Editar analista":"Novo analista"}</div>
               <button onClick={() => setModalOpen(false)} style={{ background:"none",border:"none",fontSize:20,cursor:"pointer",color:"var(--cinza-med)" }}>×</button>
             </div>
+
+            <div style={{position:"sticky",top:-24,zIndex:2,background:"var(--bg-card)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",gap:8,justifyContent:"flex-end"}}>
+              <button className="btn" onClick={()=>setModalOpen(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar"}</button>
+            </div>
             <div style={{ display:"flex",flexDirection:"column",gap:14 }}>
               {/* 1. Cliente — primeiro campo */}
               <div className="form-group" style={{margin:0}}>
@@ -586,10 +591,6 @@ export default function AnalistasContatos() {
                 <label>Observações</label>
                 <input value={form.obs} onChange={e=>set("obs",e.target.value)} />
               </div>
-            </div>
-            <div style={{display:"flex",gap:8,marginTop:20,justifyContent:"flex-end"}}>
-              <button className="btn" onClick={()=>setModalOpen(false)}>Cancelar</button>
-              <button className="btn btn-primary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar"}</button>
             </div>
           </div>
         </div>

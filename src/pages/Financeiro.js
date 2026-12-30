@@ -441,6 +441,21 @@ function AbaLancamentos({ lancs, obras, addToast }) {
                 <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
               </div>
             </div>
+
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcarRapido(resumo,resumo.tipo==="PAGAR"?"PAGO":"RECEBIDO");setResumo(null);}}
+                    style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>
+                    ✓ {resumo.tipo==="PAGAR"?"Marcar pago":"Marcar recebido"}
+                  </button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label>
@@ -468,20 +483,6 @@ function AbaLancamentos({ lancs, obras, addToast }) {
               {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label>
                 <div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div>
               </div>}
-            </div>
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
-                  <button className="btn btn-sm" onClick={()=>{marcarRapido(resumo,resumo.tipo==="PAGAR"?"PAGO":"RECEBIDO");setResumo(null);}}
-                    style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>
-                    ✓ {resumo.tipo==="PAGAR"?"Marcar pago":"Marcar recebido"}
-                  </button>
-                )}
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
-              </div>
             </div>
           </div>
         </div>
@@ -598,6 +599,18 @@ function AbaContasPagar({ lancs, obras, addToast }) {
               </div>
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
             </div>
+
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar pago</button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label><div style={{fontSize:18,fontWeight:700,color:"var(--vermelho)"}}>{fmt(resumo.valor)}</div></div>
@@ -612,17 +625,6 @@ function AbaContasPagar({ lancs, obras, addToast }) {
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Forma pagamento</label><div style={{fontSize:13}}>{resumo.formaPag||"–"}</div></div>
               </div>
               {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label><div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div></div>}
-            </div>
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(resumo.status)&&(
-                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar pago</button>
-                )}
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
-              </div>
             </div>
           </div>
         </div>
@@ -734,6 +736,18 @@ function AbaContasReceber({ lancs, obras, addToast }) {
               </div>
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
             </div>
+
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
+                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar recebido</button>
+                )}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Valor</label><div style={{fontSize:18,fontWeight:700,color:"var(--verde)"}}>{fmt(resumo.valor)}</div></div>
@@ -748,17 +762,6 @@ function AbaContasReceber({ lancs, obras, addToast }) {
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Forma pagamento</label><div style={{fontSize:13}}>{resumo.formaPag||"–"}</div></div>
               </div>
               {resumo.obs&&<div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Observações</label><div style={{fontSize:13,background:"#f7f7f7",border:"1px solid #eee",borderRadius:6,padding:"8px 10px",whiteSpace:"pre-wrap"}}>{resumo.obs}</div></div>}
-            </div>
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
-                  <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar recebido</button>
-                )}
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                {!isFiscal&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({lanc:resumo});}}>✏️ Editar</button>}
-              </div>
             </div>
           </div>
         </div>

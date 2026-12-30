@@ -897,6 +897,15 @@ export default function Emergencial() {
             </div>
 
             {/* Corpo */}
+            <div style={{ padding: "12px 20px", borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa" }}>
+              <div style={{ display: "flex", gap: 6 }}>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
+                {(isGestor || souCampo) && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
+              </div>
+            </div>
+
             <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
 
               {/* Agências */}
@@ -1018,15 +1027,6 @@ export default function Emergencial() {
                 <DemandasProximas demanda={resumo}/>
               </div>
             )}
-            {/* Footer */}
-            <div style={{ padding: "12px 20px", borderTop: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa", borderRadius: "0 0 10px 10px" }}>
-              <div style={{ display: "flex", gap: 6 }}>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn" onClick={() => setResumo(null)}>Fechar</button>
-                {(isGestor || souCampo) && <button className="btn btn-primary" onClick={() => { setResumo(null); setModal({ item: resumo }); }}>✏️ Editar</button>}
-              </div>
-            </div>
           </div>
         </div>
       )}

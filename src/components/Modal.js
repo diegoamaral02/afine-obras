@@ -19,10 +19,10 @@ export default function Modal({ title, onClose, children, footer }) {
           <button className="btn-close" onClick={onClose}>×</button>
         </div>
         <div className="modal-header-bar" />
-        <div className="modal-body">{children}</div>
         {footer && (
           <div className="modal-footer">{footer}</div>
         )}
+        <div className="modal-body">{children}</div>
       </div>
     </div>
   );

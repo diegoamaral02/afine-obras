@@ -772,6 +772,19 @@ export default function Despesas() {
               </div>
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2,marginLeft:14}}>×</button>
             </div>
+
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                {podeEditarDespesas&&<button className="btn btn-sm" onClick={()=>{setResumo(null);alternarRevisado(resumo);}} style={{fontSize:11,background:resumo.revisado?"var(--cinza-lt)":"var(--verde-lt)",color:resumo.revisado?"#7A7A7A":"var(--verde)"}}>
+                  {resumo.revisado?"Desrevisar":"✓ Marcar revisado"}
+                </button>}
+                {podeEditarDespesas&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);excluir(resumo);}} style={{color:"var(--vermelho)"}}>🗑️</button>}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                {podeEditarDespesas&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({despesa:resumo});}}>✏️ Editar</button>}
+              </div>
+            </div>
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                 <div><label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>Funcionário</label>
@@ -817,18 +830,6 @@ export default function Despesas() {
                   <button className="btn btn-sm" onClick={()=>setPreview(resumo.comprovante)} style={{fontSize:12}}><span className="emo">🧾</span> Ver comprovante</button>
                 </div>
               )}
-            </div>
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                {podeEditarDespesas&&<button className="btn btn-sm" onClick={()=>{setResumo(null);alternarRevisado(resumo);}} style={{fontSize:11,background:resumo.revisado?"var(--cinza-lt)":"var(--verde-lt)",color:resumo.revisado?"#7A7A7A":"var(--verde)"}}>
-                  {resumo.revisado?"Desrevisar":"✓ Marcar revisado"}
-                </button>}
-                {podeEditarDespesas&&<button className="btn btn-sm btn-icon" title="Excluir" onClick={()=>{setResumo(null);excluir(resumo);}} style={{color:"var(--vermelho)"}}>🗑️</button>}
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                {podeEditarDespesas&&<button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({despesa:resumo});}}>✏️ Editar</button>}
-              </div>
             </div>
           </div>
         </div>

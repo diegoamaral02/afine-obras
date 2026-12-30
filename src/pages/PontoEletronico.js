@@ -963,6 +963,17 @@ function ModalCorrecaoPonto({ linha, obras, manutencoes, currentUser, userProfil
           <button onClick={onFechar} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "var(--afine-gray)" }}>×</button>
         </div>
 
+        <div style={{position:"sticky",top:-28,zIndex:2,background:"var(--surface)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)", display: "flex", gap: 10 }}>
+          <button onClick={salvarTodos} disabled={salvando}
+            className="btn btn-primary" style={{ flex: 1 }}>
+            {salvando ? "Salvando..." : "✅ Salvar Correções"}
+          </button>
+          <button onClick={onFechar} disabled={salvando}
+            className="btn" style={{ padding: "10px 20px" }}>
+            Cancelar
+          </button>
+        </div>
+
         {erro && <div style={{ background: "#FFEBEE", color: "#C62828", borderRadius: 6, padding: "8px 12px", marginBottom: 14, fontSize: 13 }}>{erro}</div>}
 
         {/* Lista de todos os registros do dia */}
@@ -1031,16 +1042,6 @@ function ModalCorrecaoPonto({ linha, obras, manutencoes, currentUser, userProfil
           </button>
         </div>
 
-        <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={salvarTodos} disabled={salvando}
-            className="btn btn-primary" style={{ flex: 1 }}>
-            {salvando ? "Salvando..." : "✅ Salvar Correções"}
-          </button>
-          <button onClick={onFechar} disabled={salvando}
-            className="btn" style={{ padding: "10px 20px" }}>
-            Cancelar
-          </button>
-        </div>
       </div>
     </div>
     </>

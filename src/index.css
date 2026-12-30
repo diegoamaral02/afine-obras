@@ -380,7 +380,8 @@ textarea { resize: vertical; min-height: 80px; }
 .modal-header h2 { font-size: 17px; font-weight: 700; color: var(--afine-black); letter-spacing: -.01em; }
 .modal-header-bar { height: 3px; background: var(--afine-yellow); border-radius: var(--r-full); margin: 12px 24px 0; }
 .modal-body   { padding: 20px 24px; }
-.modal-footer { padding: 0 24px 20px; display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 4px; }
+/* botões no topo da janela; continuam visíveis ao rolar */
+.modal-footer { padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; border-bottom: 1px solid var(--border); position: sticky; top: -40px; z-index: 5; background: var(--afine-white); }
 .btn-close    { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--afine-gray); line-height: 1; transition: color .15s var(--ease); border-radius: var(--r-sm); }
 .btn-close:hover { color: var(--afine-black); }
 
@@ -744,7 +745,7 @@ textarea { resize: vertical; min-height: 80px; }
   .modal-header { padding: 14px 14px 0; }
   .modal-header-bar { margin: 10px 14px 0; }
   .modal-body   { padding: 14px; }
-  .modal-footer { position: sticky; bottom: 0; z-index: 5; background: var(--afine-white); flex-wrap: wrap; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .modal-footer { top: -12px; padding: 10px 12px; }
   .modal-footer .btn { flex: 1 1 auto; justify-content: center; }
 }
 

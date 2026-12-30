@@ -1881,6 +1881,18 @@ export default function Obras({ onObraSelect }) {
                 <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2}}>×</button>
               </div>
             </div>
+
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("ocorrencias");}}>⚠️</button>
+                <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("acompanhamento");}}>📐</button>
+                <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("diario");}}>📓</button>
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({obra:resumo});}}>▶ Executar / Editar</button>
+              </div>
+            </div>
             {/* Body */}
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
@@ -1962,18 +1974,6 @@ export default function Obras({ onObraSelect }) {
                 <DemandasProximas demanda={resumo}/>
               </div>
             )}
-            {/* Footer */}
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                <button className="btn btn-sm btn-icon" title="Ocorrências" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("ocorrencias");}}>⚠️</button>
-                <button className="btn btn-sm btn-icon" title="Acompanhamento" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("acompanhamento");}}>📐</button>
-                <button className="btn btn-sm btn-icon" title="Diário" onClick={()=>{setResumo(null);setObraAberta(resumo);setAbaDrawer("diario");}}>📓</button>
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({obra:resumo});}}>▶ Executar / Editar</button>
-              </div>
-            </div>
           </div>
         </div>
       )}
