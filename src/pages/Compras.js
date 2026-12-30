@@ -548,7 +548,7 @@ function ModalCotacaoGrupo({ grupoIdx, grupo, todosItens, fornecedores, demandaS
           <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"#999"}}>✕</button>
         </div>
 
-        <div style={{position:"sticky",top:-20,zIndex:2,background:"#fff",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8}}>
+        <div className="barra-acoes" style={{"--base":"-20px",position:"sticky",top:-20,zIndex:2,background:"#fff",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"flex-end",gap:8}}>
           <button className="btn btn-sm" onClick={onClose}>Cancelar</button>
           <button className="btn btn-sm btn-primary" onClick={()=>onSave({...grupo,itensIdx,cotacoes:cots})}>Salvar grupo</button>
         </div>

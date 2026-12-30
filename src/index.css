@@ -745,7 +745,7 @@ textarea { resize: vertical; min-height: 80px; }
   .modal-header { padding: 14px 14px 0; }
   .modal-header-bar { margin: 10px 14px 0; }
   .modal-body   { padding: 14px; }
-  .modal-footer { top: -12px; padding: 10px 12px; }
+  .modal-footer { top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--border); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .modal-footer .btn { flex: 1 1 auto; justify-content: center; }
 }
 
@@ -912,3 +912,11 @@ textarea { resize: vertical; min-height: 80px; }
 .planta-momento button[aria-pressed="true"] { background: #1A1A1A; border-color: #1A1A1A; color: #F5C800; }
 .planta-amb.falta { background: #FDF3D1; border-color: #9A6B00; color: #7B4F00; font-weight: 600; }
 .planta-amb.falta.sel { border-color: #185FA5; }
+
+/* No celular os botões das janelas ficam embaixo, perto do polegar */
+@media (max-width: 768px) {
+  .modal, :has(> .barra-acoes) { display: flex !important; flex-direction: column; }
+  .modal > *, :has(> .barra-acoes) > * { flex-shrink: 0; }
+  .modal > .modal-footer, .barra-acoes { order: 10; }
+  .barra-acoes { top: auto !important; bottom: var(--base, 0); margin: 0 !important; border-bottom: 0 !important; border-top: 1px solid var(--border) !important; }
+}

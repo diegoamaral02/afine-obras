@@ -525,7 +525,7 @@ export default function AnalistasContatos() {
               <button onClick={() => setModalOpen(false)} style={{ background:"none",border:"none",fontSize:20,cursor:"pointer",color:"var(--cinza-med)" }}>×</button>
             </div>
 
-            <div style={{position:"sticky",top:-24,zIndex:2,background:"var(--bg-card)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",gap:8,justifyContent:"flex-end"}}>
+            <div className="barra-acoes" style={{"--base":"-24px",position:"sticky",top:-24,zIndex:2,background:"var(--bg-card)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)",display:"flex",gap:8,justifyContent:"flex-end"}}>
               <button className="btn" onClick={()=>setModalOpen(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={saving}>{saving?"Salvando...":"Salvar"}</button>
             </div>

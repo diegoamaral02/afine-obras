@@ -442,7 +442,7 @@ function AbaLancamentos({ lancs, obras, addToast }) {
               </div>
             </div>
 
-            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+            <div className="barra-acoes" style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
               <div style={{display:"flex",gap:6}}>
                 {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
                   <button className="btn btn-sm" onClick={()=>{marcarRapido(resumo,resumo.tipo==="PAGAR"?"PAGO":"RECEBIDO");setResumo(null);}}
@@ -600,7 +600,7 @@ function AbaContasPagar({ lancs, obras, addToast }) {
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
             </div>
 
-            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+            <div className="barra-acoes" style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
               <div style={{display:"flex",gap:6}}>
                 {!isFiscal&&["ABERTO","VENCIDO","PARCIAL"].includes(resumo.status)&&(
                   <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar pago</button>
@@ -737,7 +737,7 @@ function AbaContasReceber({ lancs, obras, addToast }) {
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",marginLeft:14}}>×</button>
             </div>
 
-            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+            <div className="barra-acoes" style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
               <div style={{display:"flex",gap:6}}>
                 {!isFiscal&&["ABERTO","VENCIDO"].includes(resumo.status)&&(
                   <button className="btn btn-sm" onClick={()=>{marcar(resumo);setResumo(null);}} style={{background:"var(--verde-lt)",borderColor:"rgba(45,106,31,.3)",fontSize:11}}>✓ Marcar recebido</button>

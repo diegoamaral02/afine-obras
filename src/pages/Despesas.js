@@ -773,7 +773,7 @@ export default function Despesas() {
               <button onClick={()=>setResumo(null)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#aaa",lineHeight:1,padding:2,marginLeft:14}}>×</button>
             </div>
 
-            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+            <div className="barra-acoes" style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
               <div style={{display:"flex",gap:6}}>
                 {podeEditarDespesas&&<button className="btn btn-sm" onClick={()=>{setResumo(null);alternarRevisado(resumo);}} style={{fontSize:11,background:resumo.revisado?"var(--cinza-lt)":"var(--verde-lt)",color:resumo.revisado?"#7A7A7A":"var(--verde)"}}>
                   {resumo.revisado?"Desrevisar":"✓ Marcar revisado"}

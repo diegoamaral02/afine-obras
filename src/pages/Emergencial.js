@@ -897,7 +897,7 @@ export default function Emergencial() {
             </div>
 
             {/* Corpo */}
-            <div style={{ padding: "12px 20px", borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa" }}>
+            <div className="barra-acoes" style={{ padding: "12px 20px", borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: "#fafafa" }}>
               <div style={{ display: "flex", gap: 6 }}>
               </div>
               <div style={{ display: "flex", gap: 8 }}>

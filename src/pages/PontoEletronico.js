@@ -963,7 +963,7 @@ function ModalCorrecaoPonto({ linha, obras, manutencoes, currentUser, userProfil
           <button onClick={onFechar} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "var(--afine-gray)" }}>×</button>
         </div>
 
-        <div style={{position:"sticky",top:-28,zIndex:2,background:"var(--surface)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)", display: "flex", gap: 10 }}>
+        <div className="barra-acoes" style={{"--base":"-28px",position:"sticky",top:-28,zIndex:2,background:"var(--surface)",padding:"10px 0",marginBottom:12,borderBottom:"1px solid var(--border)", display: "flex", gap: 10 }}>
           <button onClick={salvarTodos} disabled={salvando}
             className="btn btn-primary" style={{ flex: 1 }}>
             {salvando ? "Salvando..." : "✅ Salvar Correções"}
