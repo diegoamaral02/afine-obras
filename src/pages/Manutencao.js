@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import { veioDoSales, podeDestravar, campoTravado, semCamposDoSales } from "../utils/travaSalesforce";
 import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
@@ -114,6 +115,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const isExternoUser = (userProfile?.departamento==="empreiteiro"||userProfile?.departamento==="terceiro"||userProfile?.departamento==="campo"||userProfile?.perfil==="campo");
   const uid     = currentUser?.uid;
   const nomeUser= userProfile?.nome || currentUser?.email || "–";
+  const travaSales = veioDoSales(manut) && !podeDestravar(userProfile);
+  const travado = campo => travaSales && campoTravado(manut, campo);
 
   const [passo, setPasso] = useState(isCampo ? 3 : 1); // campo começa em Materiais (Custos ocultado)
   const [noMenu, setNoMenu] = useState(isCampo);        // campo entra pelos botões grandes
@@ -343,10 +346,11 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
     }
     // Ao concluir, remove da visão do campo automaticamente
     if(statusFinal==="CONCLUÍDA") payload.concluidaEm=agora;
+    const gravar = travaSales ? semCamposDoSales(payload, manut, !!(opts.entrega || opts.status)) : payload;
     try {
       const resultado = await salvarComFallbackOffline(
         manut?.id ? "manutencao:update" : "manutencao:create",
-        { id: manut?.id, payload, uid, nome: nomeUser },
+        { id: manut?.id, payload: gravar, uid, nome: nomeUser },
         async ({ id, payload, uid, nome }) => {
           if (id) await updateComAuditoria("manutencoes", id, payload, uid, nome);
           else    await addComAuditoria("manutencoes", payload, uid, nome);
@@ -455,11 +459,12 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       {/* ── PASSO 1 — DADOS ─────────────────────────────── */}
       {passo===1 && (
         <div style={{display:"flex",flexDirection:"column",gap:14}}>
+          {travaSales && <div className="alert alert-warning" style={{fontSize:12}}>Demanda do Salesforce: os dados que vêm de lá (inclusive o status) só mudam no Salesforce. A conclusão é feita pelo botão "Concluir manutenção".</div>}
           <div className="form-grid">
             <div className="form-group span-2"><label className="required">Título</label>
-              <input value={form.titulo} onChange={e=>set("titulo",e.target.value)}/></div>
+              <input value={form.titulo} disabled={travado("titulo")} onChange={e=>set("titulo",e.target.value)}/></div>
             <div className="form-group"><label className="required">Cliente</label>
-              <select value={form.clienteId} onChange={e=>{
+              <select value={form.clienteId} disabled={travado("clienteId")} onChange={e=>{
                 const id=e.target.value;
                 const c=(clientes||[]).find(x=>x.id===id);
                 set("clienteId",id);
@@ -470,7 +475,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 {clientesDoModulo((clientes||[]),"manutencao").concat((clientes||[]).filter(c=>c.id===form.clienteId&&!apareceEm(c,"manutencao"))).map(c=><option key={c.id} value={c.id}>{c.razaoSocial}</option>)}
               </select>
               {!form.clienteId && (
-                <input value={form.cliente} onChange={e=>set("cliente",e.target.value)} placeholder="Ou digite (cliente não cadastrado)" style={{marginTop:6}}/>
+                <input value={form.cliente} disabled={travado("cliente")} onChange={e=>set("cliente",e.target.value)} placeholder="Ou digite (cliente não cadastrado)" style={{marginTop:6}}/>
               )}
             </div>
             <div className="form-group"><label><span className="emo">🏢</span> Agência / Loja / Filial</label>
@@ -481,7 +486,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                   const aSel = agencias.find(x=>x.id===form.agenciaId);
                   return (
                     <>
-                      <select value={form.agenciaId} onChange={e=>{
+                      <select value={form.agenciaId} disabled={travado("agencia")} onChange={e=>{
                         const id=e.target.value;
                         const a=agencias.find(x=>x.id===id);
                         set("agenciaId",id);
@@ -510,7 +515,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                     </>
                   );
                 }
-                return <input value={form.agencia} onChange={e=>set("agencia",e.target.value)} placeholder={form.clienteId?"Cliente sem agências cadastradas — digite aqui":"Selecione um cliente primeiro"}/>;
+                return <input value={form.agencia} disabled={travado("agencia")} onChange={e=>set("agencia",e.target.value)} placeholder={form.clienteId?"Cliente sem agências cadastradas — digite aqui":"Selecione um cliente primeiro"}/>;
               })()}
             </div>
             <div className="form-group"><label>Tipo</label>
@@ -518,11 +523,11 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 {["corretiva","preventiva","emergencial"].map(t=><option key={t}>{t}</option>)}
               </select></div>
             <div className="form-group"><label>Prioridade</label>
-              <select value={form.prioridade} onChange={e=>set("prioridade",e.target.value)}>
+              <select value={form.prioridade} disabled={travado("prioridade")} onChange={e=>set("prioridade",e.target.value)}>
                 {["baixa","normal","alta","urgente"].map(t=><option key={t}>{t}</option>)}
               </select></div>
             <div className="form-group"><label>Status</label>
-              <select value={form.status} onChange={e=>set("status",e.target.value)}
+              <select value={form.status} disabled={travaSales} onChange={e=>set("status",e.target.value)}
                 style={{background:form.status==="CONCLUÍDA"?"var(--verde-lt)":form.status==="ABERTA"?"var(--afine-yellow-lt)":""}}>
                 {STATUS_MANUTENCAO.map(s=><option key={s} value={s}>{rotuloStatus(s)}</option>)}
               </select></div>
@@ -598,9 +603,9 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
               <div style={{fontSize:12,fontWeight:600,color:"#854F0B",marginBottom:8}}>⚠️ ITAÚ — Número da OT obrigatório</div>
               <div className="form-grid">
                 <div className="form-group"><label className="required">Número da OT</label>
-                  <input value={form.numeroOT} onChange={e=>set("numeroOT",e.target.value)} placeholder="OT-2025-00123" disabled={form.semOT} style={{opacity:form.semOT?.4:1}}/></div>
+                  <input value={form.numeroOT} onChange={e=>set("numeroOT",e.target.value)} placeholder="OT-2025-00123" disabled={form.semOT||travado("numeroOT")} style={{opacity:form.semOT?.4:1}}/></div>
                 <label style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer",marginTop:20,fontSize:13}}>
-                  <input type="checkbox" checked={form.semOT} onChange={e=>{set("semOT",e.target.checked);if(e.target.checked)set("numeroOT","S/OT");}} style={{width:16,height:16}}/>
+                  <input type="checkbox" disabled={travado("semOT")} checked={form.semOT} onChange={e=>{set("semOT",e.target.checked);if(e.target.checked)set("numeroOT","S/OT");}} style={{width:16,height:16}}/>
                   S/OT (sem número ainda)
                 </label>
               </div>
@@ -653,12 +658,12 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
           }}/>
 
           <div className="form-group"><label>Descrição adicional</label>
-            <textarea value={form.descExtra} onChange={e=>set("descExtra",e.target.value)} rows={2} placeholder="Detalhe o serviço..."/></div>
+            <textarea value={form.descExtra} disabled={travado("descExtra")} onChange={e=>set("descExtra",e.target.value)} rows={2} placeholder="Detalhe o serviço..."/></div>
 
           {/* Datas */}
           <div className="form-grid">
-            <div className="form-group"><label>Abertura</label><input type="date" value={form.dataAbertura} onChange={e=>set("dataAbertura",e.target.value)}/></div>
-            <div className="form-group"><label>Previsão</label><input type="date" value={form.dataPrevista} onChange={e=>set("dataPrevista",e.target.value)}/></div>
+            <div className="form-group"><label>Abertura</label><input type="date" value={form.dataAbertura} disabled={travado("dataAbertura")} onChange={e=>set("dataAbertura",e.target.value)}/></div>
+            <div className="form-group"><label>Previsão</label><input type="date" value={form.dataPrevista} disabled={travado("dataPrevista")} onChange={e=>set("dataPrevista",e.target.value)}/></div>
             <div className="form-group"><label>Conclusão real</label><input type="date" value={form.dataConclusao} onChange={e=>set("dataConclusao",e.target.value)}/></div>
             <div className="form-group"><label>Garantia?</label>
               <select value={form.garantia} onChange={e=>set("garantia",e.target.value)}><option>NÃO</option><option>SIM</option></select>
