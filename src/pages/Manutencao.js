@@ -1926,6 +1926,17 @@ export default function Manutencao({ obraAtual }) {
               </div>
             </div>
 
+            {/* Botões no topo; continuam visíveis ao rolar */}
+            <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",position:"sticky",top:0,zIndex:2,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa"}}>
+              <div style={{display:"flex",gap:6}}>
+                {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}><span className="emo">📄</span> OS</button>}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
+                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
+              </div>
+            </div>
+
             {/* Body */}
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:16,flex:1}}>
 
@@ -2069,16 +2080,6 @@ export default function Manutencao({ obraAtual }) {
                 <DemandasProximas demanda={resumo}/>
               </div>
             )}
-            {/* Footer */}
-            <div style={{padding:"12px 20px",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexShrink:0,background:"#fafafa",borderRadius:"0 0 10px 10px"}}>
-              <div style={{display:"flex",gap:6}}>
-                {resumo.osDigital&&<button className="btn btn-sm" onClick={()=>{exportarOSParaPDF(resumo.osDigital,resumo);}} style={{fontSize:11}}><span className="emo">📄</span> OS</button>}
-              </div>
-              <div style={{display:"flex",gap:8}}>
-                <button className="btn" onClick={()=>setResumo(null)}>Fechar</button>
-                <button className="btn btn-primary" onClick={()=>{setResumo(null);setModal({manut:resumo});}}>✏️ Editar</button>
-              </div>
-            </div>
           </div>
         </div>
       )}
