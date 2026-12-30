@@ -11,8 +11,16 @@ export const emModoRobo = () => { try { return sessionStorage.getItem("afineRobo
 // O programa lê este valor para saber se terminou
 export const avisarRobo = resultado => { window.__afineRobo = { ...resultado, em: Date.now() }; };
 
-export const registrarAtualizacao = resumo =>
-  setDoc(doc(db, "agendamentos", "_robo"), { ultima: new Date().toISOString(), ...resumo }).catch(() => {});
+// O robô entrega as OTs em que salvou o CPA hoje; o Painel de Manutenção lê daqui
+function registrarCpaDoDia() {
+  try {
+    const dia = JSON.parse(sessionStorage.getItem("afineRoboCpa") || "null");
+    if (dia?.data) setDoc(doc(db, "agendamentos", "_cpa"), dia).catch(() => {});
+  } catch {}
+}
+
+export const registrarAtualizacao = resumo => (registrarCpaDoDia(),
+  setDoc(doc(db, "agendamentos", "_robo"), { ultima: new Date().toISOString(), ...resumo }).catch(() => {}));
 
 export async function notificarFiscais(mudancas) {
   if (!mudancas.length) return;

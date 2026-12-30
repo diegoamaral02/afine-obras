@@ -3,10 +3,11 @@ import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { rotuloStatus } from "../constants/manutencao";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { collection, onSnapshot, query, limit } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
+import CpaDoRobo from "../components/CpaDoRobo";
 
 
 const prio = m => String(m.prioridade || "").toLowerCase();
@@ -445,6 +446,8 @@ export default function PainelManutencao() {
         <KPICard label="Alta prioridade" valor={stats.urgentes.length}      icon="🚨" cor={stats.urgentes.length > 0 ? "#C62828" : "var(--verde)"} sub="urgente ou alta"  onClick={stats.urgentes.length > 0 ? drillUrgentes : undefined} />
         <KPICard label="TMR"             valor={stats.tmr != null ? `${stats.tmr} dias` : "–"} icon="⏱️" sub="tempo médio resolução" />
       </div>
+
+      <CpaDoRobo manuts={todas} hoje={hoje} onAbrir={abrirManut} />
 
       <DesempenhoCpaCpc manuts={doCliente} hoje={hoje} onAbrir={abrirManut} />
 
