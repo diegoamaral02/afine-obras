@@ -8,6 +8,7 @@ import { db } from "../firebase";
 import { fmtDate } from "../utils/helpers";
 import DesempenhoCpaCpc from "../components/DesempenhoCpaCpc";
 import { indicador, mesDe, META } from "../utils/cpaCpc";
+import { clientesDoModulo, ehDoCliente } from "../utils/clientesModulo";
 import CpaDoRobo from "../components/CpaDoRobo";
 
 
@@ -254,7 +255,17 @@ function ComparativoManuts({ manuts }) {
 // ─────────────────────────────────────────────────────────────────────────────
 export default function PainelManutencao() {
   const navigate = useNavigate();
-  const [todas,   setTodas]   = useState([]);
+  const [brutas,  setTodas]   = useState([]);
+  const [cadastro, setCadastro] = useState([]);
+  useEffect(() => onSnapshot(collection(db, "clientes"), s => setCadastro(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => {}), []);
+  const clientesManut = useMemo(() => clientesDoModulo(cadastro, "manutencao"), [cadastro]);
+  // nas importadas o campo "cliente" traz a agência: vale o cliente do cadastro
+  const todas = useMemo(() => brutas.map(m => {
+    const c = clientesManut.find(x => ehDoCliente(m, x));
+    if (!c) return m;
+    const nome = c.razaoSocial || c.nome;
+    return { ...m, cliente: nome, agencia: m.agencia || m.agenciaNome || (m.cliente !== nome ? m.cliente : "") };
+  }), [brutas, clientesManut]);
   const [filtro,  setFiltro]  = useState({ cliente: "", de: "", ate: "" });
   const [loading, setLoading] = useState(true);
   const [drill,   setDrill]   = useState(null);
@@ -281,7 +292,7 @@ export default function PainelManutencao() {
 
   const hoje = hojeBrasilia();
 
-  const clientes = useMemo(() => [...new Set(todas.map(m => m.cliente).filter(Boolean))].sort(), [todas]);
+  const clientes = useMemo(() => [...new Set(clientesManut.map(c => c.razaoSocial || c.nome).filter(Boolean))].sort(), [clientesManut]);
   // gráficos de 6 meses usam só o cliente, para o período não apagar a comparação
   const doCliente = useMemo(() => todas.filter(m => !filtro.cliente || m.cliente === filtro.cliente), [todas, filtro.cliente]);
   // período pelo Limite de Conclusão
@@ -425,12 +436,12 @@ export default function PainelManutencao() {
 
       {/* Filtros do painel */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 12, fontSize: 12 }}>
-        <select aria-label="Cliente" value={filtro.cliente} onChange={mudar("cliente")} style={{ ...campo, minWidth: 180 }}>
+        <select aria-label="Cliente" value={filtro.cliente} onChange={mudar("cliente")} style={{ ...campo, width: "auto", minWidth: 180, maxWidth: 320 }}>
           <option value="">Todos os clientes</option>
           {clientes.map(c => <option key={c}>{c}</option>)}
         </select>
-        <label>Período de <input type="date" value={filtro.de} onChange={mudar("de")} style={campo} /></label>
-        <label>até <input type="date" value={filtro.ate} onChange={mudar("ate")} style={campo} /></label>
+        <label>Período de <input type="date" value={filtro.de} onChange={mudar("de")} style={{ ...campo, width: "auto" }} /></label>
+        <label>até <input type="date" value={filtro.ate} onChange={mudar("ate")} style={{ ...campo, width: "auto" }} /></label>
         {(filtro.cliente || filtro.de || filtro.ate) && (
           <button type="button" style={{ ...campo, cursor: "pointer" }} onClick={() => setFiltro({ cliente: "", de: "", ate: "" })}>Limpar</button>
         )}
