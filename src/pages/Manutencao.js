@@ -38,6 +38,7 @@ import { valorServicoSugerido } from "../utils/compararImportacao";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import { SITUACOES, passaSituacao, passaAlerta, passaAprovacao, temAlerta, alternar } from "../utils/filtroStatus";
 import { ETAPAS, prazoPrioridade, diasAte, textoPrazo, noFunil } from "../utils/prioridades";
+import { marcado } from "../utils/cpaCpc";
 import ResumoFiscal, { ACOES, chaveFiscal, acaoDoFiscal } from "../components/ResumoFiscal";
 import { getDepartamentoEfetivo } from "../constants/departamentos";
 import { addComAuditoria, updateComAuditoria } from "../services/auditoria";
@@ -1933,13 +1934,20 @@ export default function Manutencao({ obraAtual }) {
                 {["cpcAtendido","cpaAtendido"].map(key=>{
                   const val = resumo[key];
                   const label = key==="cpcAtendido"?"CPC Atendido":"CPA Atendido";
-                  const atendido = val==="1"||val===1||val==="Sim"||val==="sim";
-                  const naoAtendido = val==="0"||val===0||val==="Não"||val==="nao"||val==="Nao";
+                  const marca = marcado(val);
+                  const prazo = String((key==="cpaAtendido"&&resumo.dataLimiteAtendimento)||resumo.dataPrevista||"").slice(0,10);
+                  const aberta = !["CONCLUÍDA","CANCELADA"].includes(resumo.status);
+                  const atendido = marca===true;
+                  // enquanto o limite não vence, fica "no prazo"; depois de vencido, "não atendido"
+                  const noPrazo = !atendido && aberta && !!prazo && prazo>=hoje;
+                  const naoAtendido = !atendido && !noPrazo && (marca===false || (aberta && !!prazo));
                   return (
                     <div key={key} style={{margin:0}}>
                       <label style={{fontSize:11,color:"#888",fontWeight:600,display:"block",marginBottom:4}}>{label}</label>
                       {atendido
                         ? <span style={{fontSize:12,background:"#E8F5E9",color:"#2E7D32",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✓ ATENDIDO</span>
+                        : noPrazo
+                          ? <span style={{fontSize:12,background:"#E8F1FB",color:"#185FA5",padding:"2px 10px",borderRadius:10,fontWeight:700}}>NO PRAZO</span>
                         : naoAtendido
                           ? <span style={{fontSize:12,background:"#FEEBEE",color:"#C62828",padding:"2px 10px",borderRadius:10,fontWeight:700}}>✗ NÃO ATENDIDO</span>
                           : <span style={{fontSize:12,color:"#aaa"}}>–</span>}
