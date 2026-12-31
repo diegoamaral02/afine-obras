@@ -1,5 +1,6 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
 import JuntarDemandas from "../components/JuntarDemandas";
+import SemOrcamento from "../components/SemOrcamento";
 import { veioDoSales, podeDestravar, campoTravado, semCamposDoSales, aprovacaoOk } from "../utils/travaSalesforce";
 import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { osAssinada } from "../utils/osAssinada";
@@ -976,7 +977,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 {!matOk&&<li>Materiais utilizados</li>}
                 {!osOk&&<li>Foto da OS assinada</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}
-                {!aprovOk&&<li>Orçamento aprovado (situação atual: {manut?.statusAprovacao||"sem aprovação"})</li>}
+                {!aprovOk&&<li>Orçamento aprovado (situação atual: {manut?.statusAprovacao||"sem aprovação"}){travaSales||veioDoSales(manut)?". Se não precisar de orçamento, ADM ou Gestão libera no resumo da demanda":""}</li>}
               </ul>
             </div>
           )}
@@ -1944,6 +1945,7 @@ export default function Manutencao({ obraAtual }) {
             {/* Body */}
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:16,flex:1}}>
 
+              <SemOrcamento demanda={resumo} addToast={addToast} onLiberou={()=>setResumo(null)}/>
               <JuntarDemandas demanda={resumo} todas={manutsBrutas} addToast={addToast} onJuntou={()=>setResumo(null)}/>
 
               {/* Agência / Gestor */}
