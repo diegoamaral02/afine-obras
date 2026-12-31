@@ -1371,7 +1371,8 @@ export default function Manutencao({ obraAtual }) {
   const pausados   = manuts.filter(m=>m.status==="PAUSADO").length;
   const pendencias = manuts.filter(m=>m.status==="PENDÊNCIAS").length;
   const pecas      = manuts.filter(m=>m.status==="AGUARDANDO PEÇAS").length;
-  const validacao  = manuts.filter(m=>m.status==="AGUARDANDO VALIDAÇÃO").length;
+  const validacao  = manuts.filter(m=>passaSituacao(m,["validacao"])).length;
+  const faltaOrc   = manuts.filter(m=>passaSituacao(m,["faltaorc"])).length;
   const garantia   = manuts.filter(m=>m.garantia==="SIM").length;
   const semOT      = manuts.filter(m=>m.semOT).length;
   const urgentes   = manuts.filter(m=>m.prioridade==="urgente"&&!["CONCLUÍDA","CANCELADA"].includes(m.status)).length;
@@ -1493,6 +1494,7 @@ export default function Manutencao({ obraAtual }) {
           { rotulo:"Em andamento", sit:["andamento"], total:emAndamento },
           { rotulo:"Paradas", sit:["pausado","pendencias","pecas"], total:pausados+pendencias+pecas },
           { rotulo:"Validação", sit:["validacao"], total:validacao },
+          { rotulo:"Falta orçamento", sit:["faltaorc"], total:faltaOrc },
           { rotulo:"Concluídas", sit:["concluidas"], total:concl },
           { rotulo:"Canceladas", sit:["canceladas"], total:manutsCanceladas.length },
         ];
