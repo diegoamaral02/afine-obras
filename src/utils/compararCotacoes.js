@@ -58,7 +58,8 @@ export function compararCotacoes(linhas, cols, existentes) {
   let semDemanda = 0;
   const itens = [];
   escolherCotacoes(linhas, cols).forEach(c => {
-    const atual = porId.get(idDocumento(c.ot)) || mapa.get(c.ot);
+    let atual = porId.get(idDocumento(c.ot)) || mapa.get(c.ot);
+    if (atual?.juntadaEm) atual = porId.get(atual.juntadaEm) || atual;
     if (!atual) { semDemanda++; return; }
     const antes = Number(atual.valorOrcamento) || 0;
     const mudancas = {};

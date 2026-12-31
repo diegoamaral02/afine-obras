@@ -1,4 +1,5 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
+import JuntarDemandas from "../components/JuntarDemandas";
 import { veioDoSales, podeDestravar, campoTravado, semCamposDoSales } from "../utils/travaSalesforce";
 import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { osAssinada } from "../utils/osAssinada";
@@ -1207,7 +1208,7 @@ export default function Manutencao({ obraAtual }) {
       ? query(collection(db,"manutencoes"),where("obraId","==",obraAtual))
       : collection(db,"manutencoes");
     return onSnapshot(col,snap=>{
-      const data=snap.docs.map(d=>({id:d.id,...d.data()}));
+      const data=snap.docs.map(d=>({id:d.id,...d.data()})).filter(d=>!d.juntadaEm); // cópias juntadas não aparecem
       const ts=v=>v?.toMillis?.()??(v?new Date(v).getTime():0);
       data.sort((a,b)=>ts(b.createdAt)-ts(a.createdAt));
       setManuts(data);setLoading(false);
@@ -1939,6 +1940,8 @@ export default function Manutencao({ obraAtual }) {
 
             {/* Body */}
             <div style={{padding:"18px 20px",display:"flex",flexDirection:"column",gap:16,flex:1}}>
+
+              <JuntarDemandas demanda={resumo} todas={manutsBrutas} addToast={addToast} onJuntou={()=>setResumo(null)}/>
 
               {/* Agência / Gestor */}
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>

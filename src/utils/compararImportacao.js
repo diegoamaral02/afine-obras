@@ -39,9 +39,19 @@ export function valorServicoSugerido(status, orcamento, servico, orcamentoAnteri
 
 const vazio = v => v === undefined || v === null || v === "" || v === "(sem título)";
 
+// OT só com números, sem zeros à esquerda ("04241383" = "4241383")
+export const chaveOT = v => (/^\s*\d{5,20}\s*$/.test(String(v || "")) ? String(v).trim().replace(/^0+/, "") : "");
+
 export function compararImportacao(linhas, existentes) {
   const porId = new Map(existentes.map(d => [d.id, d]));
   const porSf = new Map(existentes.filter(d => d.salesforceId).map(d => [d.salesforceId, d]));
+
+  // demandas criadas à mão, que recebem os dados do Sales quando a OT bate
+  const manuais = new Map();
+  existentes.forEach(d => {
+    const k = !d.salesforceId && !d.juntadaEm && !/^CANCELAD/.test(d.status || "") && chaveOT(d.numeroOT || d.numeroCaso);
+    if (k) manuais.set(k, d);
+  });
 
   const unicas = new Map();
   let ignoradas = 0;
@@ -53,7 +63,10 @@ export function compararImportacao(linhas, existentes) {
 
   const itens = [...unicas.values()].map(linha => {
     const { statusLido, prioridadeLida, ...dados } = linha;
-    const atual = porId.get(idDocumento(dados.salesforceId)) || porSf.get(dados.salesforceId);
+    let atual = porId.get(idDocumento(dados.salesforceId)) || porSf.get(dados.salesforceId);
+    if (atual?.juntadaEm) atual = porId.get(atual.juntadaEm) || atual; // cópia já juntada: atualiza a que ficou
+    const vincular = !atual && manuais.get(chaveOT(dados.salesforceId));
+    if (vincular) atual = vincular;
 
     if (!atual) {
       const servico = valorServicoSugerido(dados.statusAprovacao, dados.valorOrcamento, "", "");
@@ -64,7 +77,9 @@ export function compararImportacao(linhas, existentes) {
       };
     }
 
-    const mudancas = {};
+    const mudancas = vincular
+      ? { salesforceId: dados.salesforceId, origem: "salesforce", numeroOT: dados.salesforceId, numeroCaso: dados.salesforceId, semOT: false }
+      : {};
     CAMPOS_COMPARADOS.forEach(c => {
       if (!vazio(dados[c]) && String(dados[c]) !== String(atual[c] ?? "")) mudancas[c] = dados[c];
     });

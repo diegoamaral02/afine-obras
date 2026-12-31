@@ -279,7 +279,7 @@ export default function PainelManutencao() {
     const unsub = onSnapshot(
       query(collection(db, "manutencoes"), limit(10000)),
       snap => {
-        setTodas(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        setTodas(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !d.juntadaEm));
         setLoading(false);
       },
       err => {
