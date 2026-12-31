@@ -1,6 +1,7 @@
 // src/utils/exportPDF.js
 // Gera e exporta OS como PDF usando canvas + window.print()
 // Sem bibliotecas externas — funciona 100% no browser
+import { lerData } from "./helpers";
 import { LOGO_BASE64 } from "./assets";
 import { BRADESCO_BASE64, AFINE_TERMO_BASE64, BARRA_BRADESCO_BASE64 } from "./assetsTermo";
 import { CHAVES_LOGO1_BASE64, CHAVES_LOGO2_BASE64, CHAVES_BARRA_BASE64 } from "./assetsChaves";
@@ -142,7 +143,7 @@ export function exportarRDOParaPDF(rdos, obraInfo) {
     <div class="rdo">
       <div class="rdo-header">
         <div>
-          <span class="rdo-date">${new Date(r.data).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</span>
+          <span class="rdo-date">${lerData(r.data).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</span>
           <span class="clima">${r.clima||""}</span>
         </div>
         <div class="autor">por ${r.autorNome||"–"}</div>

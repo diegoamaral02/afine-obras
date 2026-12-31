@@ -1,4 +1,5 @@
 // src/pages/SLADashboard.js — dashboard de conformidade de SLA
+import { lerData } from "../utils/helpers";
 import React, { useEffect, useState } from "react";
 import { collection, onSnapshot, doc, query, limit } from "firebase/firestore";
 import { db } from "../firebase";
@@ -86,7 +87,7 @@ export default function SLADashboard() {
 
   function fmtData(val) {
     if (!val) return "–";
-    const d = new Date(val);
+    const d = lerData(val);
     return isNaN(d) ? "–" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
   }
 

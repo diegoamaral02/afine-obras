@@ -1,4 +1,5 @@
 // src/components/KanbanBoard.js — v2: mobile-first + scroll snap + indicadores
+import { lerData } from "../utils/helpers";
 import React, { useState, useRef } from "react";
 
 export function KanbanCard({ card, onEdit, colColor }) {
@@ -34,7 +35,7 @@ export function KanbanCard({ card, onEdit, colColor }) {
       )}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:4}}>
         {card.valor&&<span style={{fontSize:11,fontWeight:700,color:"var(--verde)"}}>R$ {Number(card.valor).toLocaleString("pt-BR",{minimumFractionDigits:0})}</span>}
-        {card.prazo&&<span style={{fontSize:10,color:"#7A7A7A",marginLeft:"auto"}}><span className="emo">📅</span> {new Date(card.prazo).toLocaleDateString("pt-BR")}</span>}
+        {card.prazo&&<span style={{fontSize:10,color:"#7A7A7A",marginLeft:"auto"}}><span className="emo">📅</span> {lerData(card.prazo).toLocaleDateString("pt-BR")}</span>}
         {card.responsavel&&(
           <span style={{width:22,height:22,borderRadius:"50%",background:"#1A1A1A",color:"#F5C800",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",marginLeft:6,flexShrink:0}}>
             {card.responsavel.split(" ").map(p=>p[0]).join("").slice(0,2).toUpperCase()}

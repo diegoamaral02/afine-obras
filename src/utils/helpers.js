@@ -35,9 +35,12 @@ export function pctColor(pct) {
   return "red";
 }
 
+// Data sem hora ("2026-12-14") lida direto vira meia-noite UTC e aparece como o dia anterior
+export const lerData = v => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00" : v);
+
 export function fmtDate(iso) {
   if (!iso) return "–";
-  const d = iso.toDate ? iso.toDate() : new Date(iso);
+  const d = iso.toDate ? iso.toDate() : lerData(iso);
   return d.toLocaleDateString("pt-BR");
 }
 

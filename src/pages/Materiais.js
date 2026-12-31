@@ -1,4 +1,5 @@
 // src/pages/Materiais.js — controle global de estoque + por demanda
+import { lerData } from "../utils/helpers";
 import { hojeBrasilia } from "../utils/hojeBrasilia";
 import React, { useEffect, useState, useMemo } from "react";
 import { useConfirm } from "../hooks/useConfirm";
@@ -745,7 +746,7 @@ function NovoMaterialModal({ onClose, addToast, material }) {
             <div style={{display:"flex",flexDirection:"column",gap:4}}>
               {historicoPreco.map(h => (
                 <div key={h.id} style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}>
-                  <span style={{color:"var(--cinza-med)",minWidth:90}}>{h.data ? new Date(h.data).toLocaleDateString("pt-BR") : "—"}</span>
+                  <span style={{color:"var(--cinza-med)",minWidth:90}}>{h.data ? lerData(h.data).toLocaleDateString("pt-BR") : "—"}</span>
                   <span style={{color:"var(--vermelho)",textDecoration:"line-through"}}>R$ {Number(h.precoAnterior||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}</span>
                   <span style={{color:"var(--cinza-med)"}}>→</span>
                   <span style={{color:"var(--verde)",fontWeight:600}}>R$ {Number(h.precoNovo||0).toLocaleString("pt-BR",{minimumFractionDigits:2})}</span>
