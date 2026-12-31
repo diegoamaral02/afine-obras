@@ -1,6 +1,6 @@
 // src/pages/Manutencao.js — v2: sub-abas, alocação de campo, rastreio de criador, demandas filtradas
 import JuntarDemandas from "../components/JuntarDemandas";
-import { veioDoSales, podeDestravar, campoTravado, semCamposDoSales } from "../utils/travaSalesforce";
+import { veioDoSales, podeDestravar, campoTravado, semCamposDoSales, aprovacaoOk } from "../utils/travaSalesforce";
 import Observacoes, { ListaObservacoes } from "../components/Observacoes";
 import { osAssinada } from "../utils/osAssinada";
 import TemposDoProcesso, { AbasTempos } from "../components/TemposDoProcesso";
@@ -298,7 +298,8 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
   const osOk    = osAssinada(osDigital, form.assinaturaFotos);
   const endOk   = form.logradouro&&form.numero&&form.cep;
   const matOk   = isCampo || form.materiais.length>0 || (form.semMaterial && form.motivoSemMaterial?.trim());
-  const podeConcluir = fotosOk&&osOk&&otOk&&matOk;
+  const aprovOk = !manut?.id || aprovacaoOk(manut);
+  const podeConcluir = fotosOk&&osOk&&otOk&&matOk&&aprovOk;
 
   // Itens obrigatórios do template não marcados
   const itensObrigatoriosPendentes = templateInfo
@@ -325,6 +326,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
       if(!fotosOk) msgs.push(`• Fotos: ${textoPendencias(fotos)}`);
       if(!osOk)    msgs.push("• Foto da OS assinada");
       if(!otOk)    msgs.push("• Número da OT ou S/OT");
+      if(!aprovOk) msgs.push("• Orçamento aprovado");
       if(!matOk)   msgs.push("• Materiais utilizados (ou justificar ausência)");
       alert("Para concluir:\n"+msgs.join("\n"));return;
     }
@@ -974,6 +976,7 @@ export function ManutencaoModal({ manut, obraId, funcionarios, clientes, criadoP
                 {!matOk&&<li>Materiais utilizados</li>}
                 {!osOk&&<li>Foto da OS assinada</li>}
                 {!otOk&&<li>Número da OT ou S/OT</li>}
+                {!aprovOk&&<li>Orçamento aprovado (situação atual: {manut?.statusAprovacao||"sem aprovação"})</li>}
               </ul>
             </div>
           )}

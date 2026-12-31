@@ -2,6 +2,9 @@
 export const veioDoSales = m => !!m?.id && (m.origem === "salesforce" || !!m.salesforceId);
 export const podeDestravar = u => !!u?.adm || ["adm", "gestao", "gestor"].includes(u?.departamento || u?.perfil);
 
+// Para validar é preciso orçamento aprovado. Demanda criada à mão não tem processo de aprovação, a menos que esteja preenchido
+export const aprovacaoOk = m => m?.statusAprovacao === "Aprovado" || (!veioDoSales(m) && !m?.statusAprovacao);
+
 // campo do formulário -> campos da demanda que dizem se o Salesforce já preencheu
 const ORIGEM = {
   titulo: ["titulo"], cliente: ["cliente"], clienteId: ["clienteId", "cliente"], clienteNome: ["clienteNome"],
